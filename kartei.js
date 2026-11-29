@@ -132,7 +132,7 @@ function checks(m){
   if(needT)add('Uhrzeit (Mittel ist auf Tageszeit beschränkt)',m.uhrzeit);
   add('Schlag und behandelte Fläche',s&&pn(m.flaeche)>0);
   add('Geografische Lage (FLIK oder Koordinaten)',s&&(s.flik||(s.lat&&s.lng)),s?'beim Schlag ergänzen':'');
-  add('Kultur als EPPO-Code',s&&s.eppo,s?'beim Schlag ergänzen':'');
+  add('Kultur als EPPO-Code',m.eppo||(s&&s.eppo),s?'beim Schlag ergänzen':'');
   add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null);
   return list;
 }
@@ -272,7 +272,7 @@ ${f?`<div class="card"><h3 style="margin-bottom:12px">${f.id?'Mittel bearbeiten'
 function exportRows(){
   return psmAll().filter(m=>(!EX.jahr||m.datum.startsWith(EX.jahr))&&(!EX.schlag||m.schlagId===EX.schlag)).sort((a,b)=>a.datum.localeCompare(b.datum))
   .flatMap(m=>{const s=schlag(m.schlagId)||{};return (m.mittel||[]).filter(x=>x.mittelId).map(x=>{const mi=mittel(x.mittelId)||{};const fl=pn(m.flaeche);
-  return [m.anwender,mi.name,mi.znr,m.datum,m.uhrzeit||'',pn(x.menge),mi.einheit,fl!=null&&pn(x.menge)!=null?+(pn(x.menge)*fl).toFixed(3):'',fl,s.name,s.flik||'',s.lat??'',s.lng??'',s.kultur,s.eppo,m.bbch??'',m.wasser??'',m.maschine||'']})});
+  return [m.anwender,mi.name,mi.znr,m.datum,m.uhrzeit||'',pn(x.menge),mi.einheit,fl!=null&&pn(x.menge)!=null?+(pn(x.menge)*fl).toFixed(3):'',fl,s.name,s.flik||'',s.lat??'',s.lng??'',m.kultur||s.kultur,m.eppo||s.eppo,m.bbch??'',m.wasser??'',m.maschine||'']})});
 }
 const HEAD=['Anwender','Pflanzenschutzmittel','Zulassungsnummer','Datum','Uhrzeit','Aufwand je ha','Einheit','Gesamtmenge','Behandelte Fläche (ha)','Schlag','FLIK','Breitengrad','Längengrad','Kultur','EPPO-Code','BBCH','Wassermenge (l/ha)','Maschine'];
 function toCSV(rows,head=HEAD){const c=v=>{v=v==null?'':typeof v==='number'?String(v).replace('.',','):String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '﻿'+[head,...rows].map(r=>r.map(c).join(';')).join('\r\n')}
@@ -546,6 +546,8 @@ ROOT_ON('click',e=>{
     if(F.art==='Duengung'){m.duengerId=F.duengerId;m.dmenge=pn(F.dmenge)}
     if(F.art==='PSM'){m.mittel=F.mittel.filter(x=>x.mittelId).map(x=>({mittelId:x.mittelId,menge:pn(x.menge)}));m.bbch=F.bbch===''?'':pn(F.bbch);m.wasser=pn(F.wasser)}else m.beschreibung=F.beschreibung.trim();
     const old=S.massnahmen.find(x=>x.id===m.id);m.erfasst=old&&old.erfasst||TODAY;
+    /* Kultur zum Zeitpunkt der Maßnahme festhalten – im nächsten Jahr steht auf dem Schlag etwas anderes */
+    if(!old||!old.kultur){const sx=schlag(m.schlagId);if(sx){m.kultur=sx.kultur||'';m.eppo=sx.eppo||''}}
     if(m.anwender&&!S.anwender.includes(m.anwender))S.anwender.push(m.anwender);
     if(m.maschine&&!S.maschinen.includes(m.maschine))S.maschinen.push(m.maschine);
     if(old)Object.assign(old,m);else S.massnahmen.push(m);
