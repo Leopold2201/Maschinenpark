@@ -18,6 +18,10 @@ const fmt=s=>s?new Date(s+'T12:00').toLocaleDateString('de-DE',{day:'2-digit',mo
 const fmtS=s=>s?new Date(s+'T12:00').toLocaleDateString('de-DE',{day:'2-digit',month:'2-digit'}):'–';
 const num=n=>n==null||n===''?'–':Number(n).toLocaleString('de-DE',{maximumFractionDigits:3});
 const pn=v=>{if(v===''||v==null)return null;const n=parseFloat(String(v).replace(',','.'));return isNaN(n)?null:n};
+/* Erntejahr wie in MyFarm24: Maßnahmen ab August gehören zur nächsten Ernte (Ernte selbst zur laufenden) */
+const ejVon=(d,art)=>{if(!d)return '';const y=+d.slice(0,4),mo=+d.slice(5,7);return String(art!=='Ernte'&&mo>=8?y+1:y)};
+const ejOf=m=>String(m.ej||ejVon(m.datum,m.art));
+const EJ0=ejVon(new Date().toISOString().slice(0,10),'');
 const ARTEN={PSM:'Pflanzenschutz',Duengung:'Düngung',Aussaat:'Aussaat',Boden:'Bodenbearbeitung',Ernte:'Ernte',Sonst:'Sonstiges'};
 const EPPO=[['TRZAW','Winterweichweizen'],['HORVW','Wintergerste'],['BRSNW','Winterraps'],['SECCW','Winterroggen'],['ZEAMX','Mais'],['BEAVA','Zuckerrübe'],['AVESA','Hafer'],['SOLTU','Kartoffel'],['BRSOL','Kohl']];
 const CROPC={TRZAW:'#e3b457',HORVW:'#d2c27a',BRSNW:'#f0d23a',SECCW:'#c4a66a',ZEAMX:'#b5d16a',BEAVA:'#9fc9a0',AVESA:'#dccf9a',SOLTU:'#c9b38a',BRSOL:'#8fc39a'};
@@ -93,6 +97,7 @@ const mittel=id=>S.mittel.find(m=>m.id===id);
 const cropColor=s=>CROPC[s.eppo]||(/grünland|wiese/i.test(s.kultur||'')?'#a6cf8e':/stillleg/i.test(s.kultur||'')?'#ddd5c3':/weihnacht|tanne/i.test(s.kultur||'')?'#5f9a6e':s.kultur?'#c9d6a3':'#ebe6dc');
 const byName=(a,b)=>a.name.localeCompare(b.name,'de');
 const sorted=()=>[...S.schlaege].sort(byName);
+const snm=s=>s.name+(s.nr?' (Nr. '+s.nr+')':'');
 const KULT=[...EPPO.map(e=>e[1]),'Grünland','Stilllegung','Weihnachtsbäume'];
 const eppoFor=k=>{const e=EPPO.find(x=>x[1].toLowerCase()===String(k||'').trim().toLowerCase());return e?e[0]:''};
 function mapSVG(){
@@ -157,9 +162,9 @@ const VIEWS={start:'Übersicht',erfassen:'Erfassen',journal:'Journal',schlaege:'
 let view='start';
 const blankF=()=>({id:null,art:'PSM',datum:TODAY,uhrzeit:'',schlagId:'',flaeche:'',anwender:S.anwender[0]||'',maschine:'',mittel:[{mittelId:'',menge:''}],bbch:'',wasser:'',beschreibung:'',notiz:'',duengerId:'',dmenge:''});
 let F=blankF(),QT='',aiNote='',aiBusy=false;
-let JF={schlag:'',art:'',jahr:String(new Date().getFullYear()),q:''};
+let JF={schlag:'',art:'',jahr:EJ0,q:''};
 let SQ='',BULK=new Set(),BK={kultur:'',eppo:''},SEL=null,NEXT_SE=null;
-let SE=null,ME=null,pendingDel=null,EX={jahr:String(new Date().getFullYear()),schlag:''},exOut='';
+let SE=null,ME=null,pendingDel=null,EX={jahr:EJ0,schlag:''},exOut='';
 
 function render(){
   if(KAPP.view()!=='kartei')return;
@@ -171,12 +176,12 @@ function go(v){view=VIEWS[v]?v:'start';SE=NEXT_SE;NEXT_SE=null;DE=null;DG=null;B
 KarteiRender=render;
 
 function vStart(){
-  const yr=String(new Date().getFullYear());
-  const psm=psmAll().filter(m=>m.datum.startsWith(yr));
+  const yr=EJ0;
+  const psm=psmAll().filter(m=>ejOf(m)===yr);
   const bad=psm.filter(m=>gaps(m).length);
   const ha=S.schlaege.reduce((t,s)=>t+(pn(s.ha)||0),0);
   const left=diff(TODAY,'2027-01-01');
-  const title=!psm.length?'Noch keine Pflanzenschutz-Anwendung in '+yr+' erfasst':bad.length?`${psm.length-bad.length} von ${psm.length} Pflanzenschutz-Einträgen ${psm.length-bad.length===1?'ist':'sind'} kontrollfest`:(psm.length===1?`Der Pflanzenschutz-Eintrag ${yr} ist kontrollfest`:`Alle ${psm.length} Pflanzenschutz-Einträge ${yr} sind kontrollfest`);
+  const title=!psm.length?'Noch keine Pflanzenschutz-Anwendung im Erntejahr '+yr+' erfasst':bad.length?`${psm.length-bad.length} von ${psm.length} Pflanzenschutz-Einträgen ${psm.length-bad.length===1?'ist':'sind'} kontrollfest`:(psm.length===1?`Der Pflanzenschutz-Eintrag im Erntejahr ${yr} ist kontrollfest`:`Alle ${psm.length} Pflanzenschutz-Einträge im Erntejahr ${yr} sind kontrollfest`);
   const low=S.mittel.filter(m=>pn(m.zugang)!=null&&pn(m.zugang)-used(m.id)<0);
   const noK=S.schlaege.filter(s=>!s.kultur).length,mp=mapSVG();
   const todo=[!S.mittel.length?'eure Pflanzenschutzmittel unter <a href="#" data-kv="mittel">Mittel & Lager</a> anlegen':'',noK?`${noK} Schlägen unter <a href="#" data-kv="schlaege">Schläge</a> ihre Kultur zuweisen`:''].filter(Boolean);
@@ -186,7 +191,7 @@ ${mp?`<div class="grid2 mapwrap"><div>${mp.svg}${mp.far.length?`<p class="note">
  return `<button class="fld" style="flex-grow:${Math.max(pn(s.ha)||1,1)};--c:${cropColor(s)}" data-act="showSchlag" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${num(s.ha)} ha · ${esc(s.kultur||'ohne Kultur')}</span><span>${l?'letzte PSM '+fmtS(l.datum)+(l.bbch!==''&&l.bbch!=null?' · BBCH '+esc(l.bbch):''):'keine PSM'}</span><span class="chip">${wa?'Wartezeit bis '+fmtS(w.d):'erntefrei'}</span></button>`}).join('')||'<div class="empty">Noch keine Schläge angelegt.</div>'}</div>`}
 <div class="kpis">
 <div class="kpi ${bad.length?'warn':'ok'}"><strong>${bad.length}</strong><small>Einträge mit fehlenden Pflichtangaben</small></div>
-<div class="kpi"><strong>${psm.length}</strong><small>PSM-Anwendungen ${yr}</small></div>
+<div class="kpi"><strong>${psm.length}</strong><small>PSM-Anwendungen Erntejahr ${yr}</small></div>
 <div class="kpi ${low.length?'warn':''}"><strong>${low.length}</strong><small>Mittel mit negativem Lagerbestand</small></div></div>
 ${left>0?`<div class="count"><strong>${left} Tage</strong><span>bis zum 1.1.2027 – ab dann muss die Dokumentation elektronisch und maschinenlesbar sein. Diese Kartei exportiert schon jetzt im passenden Format.</span></div>`:''}
 <h2>Offene Pflichtangaben</h2>
@@ -200,8 +205,8 @@ function vErfassen(){
 
 <div class="grid2"><div class="card">
 <div class="seg" role="group" aria-label="Art der Maßnahme">${Object.entries(ARTEN).map(([k,v])=>`<button class="small ${F.art===k?'on':''}" data-act="art" data-v="${k}">${v}</button>`).join('')}</div>
-<div class="row"><label>Datum<input type="date" data-f="datum" value="${esc(F.datum)}"></label><label>Uhrzeit<input type="time" data-f="uhrzeit" value="${esc(F.uhrzeit)}"></label></div>
-<div class="row"><label>Schlag<select data-f="schlagId">${opt(sorted().map(s=>[s.id,s.name+' ('+num(s.ha)+' ha)']),F.schlagId,'Schlag wählen')}</select></label><label>Behandelte Fläche (ha)<input inputmode="decimal" data-f="flaeche" value="${esc(F.flaeche)}"></label></div>
+<div class="row"><label>Datum<input type="date" data-f="datum" value="${esc(F.datum)}"></label><label>Uhrzeit<input type="time" data-f="uhrzeit" value="${esc(F.uhrzeit)}"></label><label>Erntejahr<input inputmode="numeric" data-f="ej" value="${esc(F.ej||ejVon(F.datum,F.art))}"></label></div>
+<div class="row"><label>Schlag<select data-f="schlagId">${opt(sorted().map(s=>[s.id,snm(s)+' – '+num(s.ha)+' ha']),F.schlagId,'Schlag wählen')}</select></label><label>Behandelte Fläche (ha)<input inputmode="decimal" data-f="flaeche" value="${esc(F.flaeche)}"></label></div>
 <div class="row"><label>Anwender<input list="dl-anw" data-f="anwender" value="${esc(F.anwender)}"></label><label>Maschine<input list="dl-ma" data-f="maschine" value="${esc(F.maschine)}"></label></div>
 <datalist id="dl-anw">${S.anwender.map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dl-ma">${S.maschinen.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
 ${isP?`<h3 style="margin:8px 0 10px">Mittel und Aufwand je ha</h3>${S.mittel.length?'':'<p class="banner">Noch keine Mittel angelegt – zuerst unter <a href="#" data-kv="mittel">Mittel & Lager</a> eintragen.</p>'}${F.mittel.map((x,i)=>{const mi=mittel(x.mittelId);return `<div class="mrow"><label style="margin:0">Mittel<select data-mr="${i}" data-mk="mittelId">${opt(S.mittel.map(m=>[m.id,m.name]),x.mittelId,'Mittel wählen')}</select></label><label style="margin:0">${mi?esc(mi.einheit):'Menge'}/ha<input inputmode="decimal" data-mr="${i}" data-mk="menge" value="${esc(x.menge)}"></label><button class="ghost small" data-act="mdel" data-i="${i}" aria-label="Mittel entfernen" ${F.mittel.length<2?'disabled':''}>✕</button></div>`}).join('')}
@@ -226,13 +231,13 @@ ${auf.filter(m=>m.auflagen).map(m=>`<p class="note"><b>Auflagen ${esc(m.name)}:<
 }
 
 function vJournal(){
-  const years=[...new Set(S.massnahmen.map(m=>m.datum.slice(0,4)))].sort().reverse();
+  const years=[...new Set(S.massnahmen.map(ejOf))].sort().reverse();
   const q=JF.q.toLowerCase();
-  const list=S.massnahmen.filter(m=>(!JF.schlag||m.schlagId===JF.schlag)&&(!JF.art||m.art===JF.art)&&(!JF.jahr||m.datum.startsWith(JF.jahr))&&(!q||detail(m).toLowerCase().includes(q)||(m.anwender||'').toLowerCase().includes(q)||(m.notiz||'').toLowerCase().includes(q))).sort((a,b)=>b.datum.localeCompare(a.datum));
+  const list=S.massnahmen.filter(m=>(!JF.schlag||m.schlagId===JF.schlag)&&(!JF.art||m.art===JF.art)&&(!JF.jahr||ejOf(m)===JF.jahr)&&(!q||detail(m).toLowerCase().includes(q)||(m.anwender||'').toLowerCase().includes(q)||(m.notiz||'').toLowerCase().includes(q))).sort((a,b)=>b.datum.localeCompare(a.datum));
   const sel=(k,arr,ph)=>`<select data-jf="${k}">${`<option value="">${ph}</option>`+arr.map(([v,t])=>`<option value="${esc(v)}"${JF[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   return `<h1>Journal</h1><p class="lead">Alle Maßnahmen, neueste zuerst.</p>
-<div class="filters"><label>Schlag${sel('schlag',sorted().map(s=>[s.id,s.name]),'Alle Schläge')}</label><label>Art${sel('art',Object.entries(ARTEN),'Alle Arten')}</label><label>Jahr${sel('jahr',years.map(y=>[y,y]),'Alle Jahre')}</label><label>Suche<input type="search" data-jf="q" value="${esc(JF.q)}" placeholder="Mittel, Anwender …"></label></div>
-${list.length?list.map(m=>{const s=schlag(m.schlagId),g=gaps(m),late=m.erfasst&&diff(m.datum,m.erfasst)>30;return `<div class="entry"><div class="d">${fmtS(m.datum)}<small>${m.datum.slice(0,4)}${m.uhrzeit?' · '+esc(m.uhrzeit):''}</small></div>
+<div class="filters"><label>Schlag${sel('schlag',sorted().map(s=>[s.id,snm(s)]),'Alle Schläge')}</label><label>Art${sel('art',Object.entries(ARTEN),'Alle Arten')}</label><label>Erntejahr${sel('jahr',years.map(y=>[y,y]),'Alle Erntejahre')}</label><label>Suche<input type="search" data-jf="q" value="${esc(JF.q)}" placeholder="Mittel, Anwender …"></label></div>
+${list.length?list.map(m=>{const s=schlag(m.schlagId),g=gaps(m),late=m.erfasst&&diff(m.datum,m.erfasst)>30;return `<div class="entry"><div class="d">${fmtS(m.datum)}<small>${m.datum.slice(0,4)} · EJ ${esc(ejOf(m))}${m.uhrzeit?' · '+esc(m.uhrzeit):''}</small></div>
 <div><span class="chip ${m.art==='PSM'?'psm':''}">${ARTEN[m.art]||esc(m.art)}</span> <b>${esc(s?s.name:'unbekannter Schlag')}</b> · ${num(m.flaeche)} ha
 <p>${esc(detail(m))}</p><p>${esc([m.anwender,m.maschine].filter(Boolean).join(' · '))}${m.notiz?' — '+esc(m.notiz):''}</p>
 ${m.art==='PSM'?(g.length?`<span class="chip no">Fehlt: ${g.map(x=>esc(x.label)).join(', ')}</span>`:'<span class="chip ok">kontrollfest</span>'):''}${late?' <span class="chip no">mehr als 30 Tage nach Anwendung erfasst</span>':''}</div>
@@ -276,17 +281,17 @@ ${f?`<div class="card"><h3 style="margin-bottom:12px">${f.id?'Mittel bearbeiten'
 }
 
 function exportRows(){
-  return psmAll().filter(m=>(!EX.jahr||m.datum.startsWith(EX.jahr))&&(!EX.schlag||m.schlagId===EX.schlag)).sort((a,b)=>a.datum.localeCompare(b.datum))
+  return psmAll().filter(m=>(!EX.jahr||ejOf(m)===EX.jahr)&&(!EX.schlag||m.schlagId===EX.schlag)).sort((a,b)=>a.datum.localeCompare(b.datum))
   .flatMap(m=>{const s=schlag(m.schlagId)||{};return (m.mittel||[]).filter(x=>x.mittelId).map(x=>{const mi=mittel(x.mittelId)||{};const fl=pn(m.flaeche);
   return [m.anwender,mi.name,mi.znr,m.datum,m.uhrzeit||'',pn(x.menge),mi.einheit,fl!=null&&pn(x.menge)!=null?+(pn(x.menge)*fl).toFixed(3):'',fl,s.name,s.flik||'',s.lat??'',s.lng??'',m.kultur||s.kultur,m.eppo||s.eppo,m.bbch??'',m.wasser??'',m.maschine||'']})});
 }
 const HEAD=['Anwender','Pflanzenschutzmittel','Zulassungsnummer','Datum','Uhrzeit','Aufwand je ha','Einheit','Gesamtmenge','Behandelte Fläche (ha)','Schlag','FLIK','Breitengrad','Längengrad','Kultur','EPPO-Code','BBCH','Wassermenge (l/ha)','Maschine'];
 function toCSV(rows,head=HEAD){const c=v=>{v=v==null?'':typeof v==='number'?String(v).replace('.',','):String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '﻿'+[head,...rows].map(r=>r.map(c).join(';')).join('\r\n')}
 function vExport(){
-  const years=[...new Set(S.massnahmen.map(m=>m.datum.slice(0,4)))].sort().reverse();
-  const rows=exportRows(),bad=psmAll().filter(m=>(!EX.jahr||m.datum.startsWith(EX.jahr))&&gaps(m).length).length;
+  const years=[...new Set(S.massnahmen.map(ejOf))].sort().reverse();
+  const rows=exportRows(),bad=psmAll().filter(m=>(!EX.jahr||ejOf(m)===EX.jahr)&&gaps(m).length).length;
   return `<h1>Export für Kontrolle und Behörde</h1><p class="lead">Maschinenlesbare CSV-Datei (Semikolon, UTF-8) mit allen Angaben nach § 11 PflSchG und DVO (EU) 2023/564 – eine Zeile je Mittel und Anwendung. Öffnet sich auch in Excel.</p>
-<div class="filters"><label>Jahr<select data-ex="jahr"><option value="">Alle Jahre</option>${years.map(y=>`<option${EX.jahr===y?' selected':''}>${y}</option>`).join('')}</select></label><label>Schlag<select data-ex="schlag"><option value="">Alle Schläge</option>${sorted().map(s=>`<option value="${esc(s.id)}"${EX.schlag===s.id?' selected':''}>${esc(s.name)}</option>`).join('')}</select></label></div>
+<div class="filters"><label>Erntejahr<select data-ex="jahr"><option value="">Alle Erntejahre</option>${years.map(y=>`<option${EX.jahr===y?' selected':''}>${y}</option>`).join('')}</select></label><label>Schlag<select data-ex="schlag"><option value="">Alle Schläge</option>${sorted().map(s=>`<option value="${esc(s.id)}"${EX.schlag===s.id?' selected':''}>${esc(snm(s))}</option>`).join('')}</select></label></div>
 ${bad?`<div class="banner">${bad} Anwendung${bad>1?'en haben':' hat'} noch Lücken – vor der Abgabe im Journal ergänzen.</div>`:''}
 <div class="acts" style="margin-bottom:14px">${DL?'<button data-act="csvSave">CSV-Datei speichern</button>':''}<button class="${DL?'ghost':''}" data-act="csvCopy">CSV kopieren</button></div>
 <div class="card scroll"><table><thead><tr>${HEAD.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(r=>`<tr>${r.map(v=>`<td class="${typeof v==='number'?'n':''}">${esc(typeof v==='number'?num(v):v)}</td>`).join('')}</tr>`).join('')||`<tr><td colspan="${HEAD.length}">Keine Anwendungen im Zeitraum.</td></tr>`}</tbody></table></div>
@@ -328,7 +333,7 @@ const duenger=id=>S.duenger.find(d=>d.id===id);
 const isGruen=s=>!!s&&(s.nutz==='gruen'||/grünland|wiese|weide/i.test(s.kultur||''));
 const isFrei=s=>!!s&&(['still','baeume','wald'].includes(s.nutz)||/stillleg|weihnacht|tanne|wald/i.test(s.kultur||''));
 const kdFor=s=>{if(!s)return '';const k=String(s.kultur||'').toLowerCase();const byName=KD.find(c=>k&&(c.n.toLowerCase()===k||k.startsWith(c.n.toLowerCase().split(' ')[0])&&c.e&&c.e===s.eppo));if(byName)return byName.k;const byE=KD.find(c=>c.e&&c.e===s.eppo);return byE?byE.k:''};
-const DJ0=String(new Date().getFullYear()+(new Date().getMonth()>=9?1:0));
+const DJ0=EJ0;
 
 function dbeCalc(d){
   const c=KD.find(x=>x.k===d.kultur);if(!c)return null;
@@ -354,8 +359,8 @@ function dNut(m){
 }
 const dbeOf=(sid,j)=>S.dbe.find(x=>x.schlagId===sid&&x.jahr===j);
 const dueAll=()=>S.massnahmen.filter(m=>m.art==='Duengung');
-function konto(sid,j,skip){let nW=0,p=0,nG=0;dueAll().filter(m=>m.schlagId===sid&&m.datum.startsWith(j)&&m.id!==skip).forEach(m=>{const x=dNut(m);if(x){nW+=x.nW;p+=x.p;nG+=x.nG}});return {nW,p,nG}}
-function orgVorjahr(sid,j){let t=0;dueAll().filter(m=>m.schlagId===sid&&m.datum.startsWith(String(+j-1))).forEach(m=>{const x=dNut(m);if(x&&x.d.typ==='org')t+=x.nG});return Math.round(t)}
+function konto(sid,j,skip){let nW=0,p=0,nG=0;dueAll().filter(m=>m.schlagId===sid&&ejOf(m)===j&&m.id!==skip).forEach(m=>{const x=dNut(m);if(x){nW+=x.nW;p+=x.p;nG+=x.nG}});return {nW,p,nG}}
+function orgVorjahr(sid,j){let t=0;dueAll().filter(m=>m.schlagId===sid&&ejOf(m)===String(+j-1)).forEach(m=>{const x=dNut(m);if(x&&x.d.typ==='org')t+=x.nG});return Math.round(t)}
 function sperrHinweis(m){
   const s=schlag(m.schlagId),d=duenger(m.duengerId);if(!m.datum||!d||!(pn(d.n)>0))return '';
   const md=m.datum.slice(5),fest=/festmist|kompost|trockenkot/i.test((MW.find(x=>x[0]===d.mw)||[])[1]||'');
@@ -365,7 +370,7 @@ function sperrHinweis(m){
   return '';
 }
 function duengPanel(){
-  const s=schlag(F.schlagId),j=(F.datum||'').slice(0,4),x=dNut({duengerId:F.duengerId,dmenge:F.dmenge,schlagId:F.schlagId});
+  const s=schlag(F.schlagId),j=String(F.ej||ejVon(F.datum,F.art)),x=dNut({duengerId:F.duengerId,dmenge:F.dmenge,schlagId:F.schlagId});
   const L=[];
   if(!s)return '<h3>Nährstoffe</h3><p class="note">Schlag wählen, dann zeige ich den Stand gegenüber der Düngebedarfsermittlung.</p>';
   const db=dbeOf(s.id,j),k=konto(s.id,j,F.id);
@@ -383,7 +388,7 @@ function duengPanel(){
 
 let DE=null,DG=null,DJ=DJ0,BVLP=null;
 function vDuengung(){
-  const yrs=[...new Set([DJ0,String(+DJ0-1),...S.dbe.map(d=>d.jahr),...dueAll().map(m=>m.datum.slice(0,4))])].sort().reverse();
+  const yrs=[...new Set([DJ0,String(+DJ0-1),...S.dbe.map(d=>d.jahr),...dueAll().map(ejOf)])].sort().reverse();
   const acker=sorted().filter(s=>!isGruen(s)&&!isFrei(s));
   const withD=sorted().map(s=>({s,d:dbeOf(s.id,DJ)})).filter(x=>x.d);
   const sumN=withD.reduce((t,x)=>t+x.d.calc.n*(pn(x.s.ha)||0),0),sumP=withD.reduce((t,x)=>t+x.d.calc.p*(pn(x.s.ha)||0),0);
@@ -393,11 +398,11 @@ function vDuengung(){
   const c=DE?dbeCalc(DE):null;
   return `<h1>Düngung ${esc(DJ)}: ${withD.length} Düngebedarfsermittlung${withD.length===1?'':'en'} erstellt</h1>
 <p class="lead">N- und P-Düngebedarf nach § 4 und Anlage 4 DüV je Schlag, mit nachvollziehbarer Berechnung. Jede Düngung unter „Erfassen“ wird gegen den Bedarf gebucht.</p>
-<div class="filters" style="max-width:340px"><label>Düngejahr<select data-dj>${yrs.map(y=>`<option${y===DJ?' selected':''}>${y}</option>`).join('')}</select></label></div>
+<div class="filters" style="max-width:340px"><label>Erntejahr<select data-dj>${yrs.map(y=>`<option${y===DJ?' selected':''}>${y}</option>`).join('')}</select></label></div>
 <div class="kpis"><div class="kpi"><strong>${num(Math.round(sumN))} kg</strong><small>N-Düngebedarf Betrieb (Gesamtsumme)</small></div><div class="kpi"><strong>${num(Math.round(sumP))} kg</strong><small>P₂O₅-Düngebedarf Betrieb</small></div><div class="kpi"><strong>${num(Math.round(usedN))} kg</strong><small>N anrechenbar ausgebracht</small></div><div class="kpi ${missing.length?'warn':'ok'}"><strong>${missing.length}</strong><small>Ackerschläge ohne Ermittlung</small></div></div>
 ${hePanel()}
 ${DE?`<div class="grid2"><div class="card"><h3 style="margin-bottom:12px">${DE.id?'Ermittlung bearbeiten':'Neue Düngebedarfsermittlung'}</h3>
-<div class="row"><label>Schlag<select data-de="schlagId">${opt([['','Schlag wählen'],...sorted().map(s=>[s.id,s.name+' ('+num(s.ha)+' ha)'])],DE.schlagId)}</select></label><label>Düngejahr<input data-de="jahr" inputmode="numeric" value="${esc(DE.jahr)}"></label><label>Ermittelt am<input type="date" data-de="datum" value="${esc(DE.datum)}"></label></div>
+<div class="row"><label>Schlag<select data-de="schlagId">${opt([['','Schlag wählen'],...sorted().map(s=>[s.id,snm(s)+' – '+num(s.ha)+' ha'])],DE.schlagId)}</select></label><label>Erntejahr<input data-de="jahr" inputmode="numeric" value="${esc(DE.jahr)}"></label><label>Ermittelt am<input type="date" data-de="datum" value="${esc(DE.datum)}"></label></div>
 <div class="row"><label>Kultur (Anlage 4 Tab. 2)<select data-de="kultur">${opt([['','Kultur wählen'],...KD.map(k=>[k.k,k.n+' – '+k.bed+' kg N bei '+k.ert+' dt'])],DE.kultur)}</select></label><label>Ø Ertrag letzte 5 Jahre (dt/ha)<input inputmode="decimal" data-de="ertrag" value="${esc(DE.ertrag)}"></label></div>
 <div class="row"><label>Nmin 0–90 cm (kg N/ha)<input inputmode="decimal" data-de="nmin" value="${esc(DE.nmin)}" placeholder="Analyse oder Richtwert der Landesstelle"></label><label>Herkunft Nmin<input data-de="nminQ" value="${esc(DE.nminQ)}" placeholder="z. B. eigene Probe, LLH-Richtwert"></label></div>
 <label>Vorfrucht<select data-de="vf">${opt(VF.map(v=>[v[0],v[1]+' (−'+v[2]+')']),DE.vf)}</select></label>
@@ -501,7 +506,7 @@ const normDate=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2}
 ROOT_ON('input',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='qtext'){QT=t.value;return}
-  if(d.f){F[d.f]=t.value;if(d.f==='duengerId'){render();return}if(d.f==='schlagId'){const s=schlag(t.value);if(s&&!F.flaeche){F.flaeche=String(s.ha);const fi=$('[data-f="flaeche"]');if(fi)fi.value=F.flaeche}}upCheck()}
+  if(d.f){F[d.f]=t.value;if(d.f==='datum'&&!F.ejHand){F.ej='';const e=$('[data-f="ej"]');if(e)e.value=ejVon(t.value,F.art)}if(d.f==='ej')F.ejHand=true;if(d.f==='duengerId'){render();return}if(d.f==='schlagId'){const s=schlag(t.value);if(s&&!F.flaeche){F.flaeche=String(s.ha);const fi=$('[data-f="flaeche"]');if(fi)fi.value=F.flaeche}}upCheck()}
   else if(d.mr!=null){F.mittel[+d.mr][d.mk]=t.value;if(d.mk==='mittelId'){render();return}upCheck()}
   else if(d.se){SE[d.se]=t.type==='checkbox'?t.checked:t.value}
   else if(d.he){S.he[d.he]=t.checked;save(t.checked?'Zusatzauflagen werden geprüft':'Zusatzauflagen werden nicht geprüft')}
@@ -552,6 +557,7 @@ ROOT_ON('click',e=>{
     const m={id:F.id||uid(),art:F.art,datum:F.datum,uhrzeit:F.uhrzeit,schlagId:F.schlagId,flaeche:pn(F.flaeche),anwender:F.anwender.trim(),maschine:F.maschine.trim(),notiz:F.notiz.trim()};
     if(F.art==='Duengung'){m.duengerId=F.duengerId;m.dmenge=pn(F.dmenge)}
     if(F.art==='PSM'){m.mittel=F.mittel.filter(x=>x.mittelId).map(x=>({mittelId:x.mittelId,menge:pn(x.menge)}));m.bbch=F.bbch===''?'':pn(F.bbch);m.wasser=pn(F.wasser)}else m.beschreibung=F.beschreibung.trim();
+    m.ej=String(F.ej||ejVon(F.datum,F.art));
     const old=S.massnahmen.find(x=>x.id===m.id);m.erfasst=old&&old.erfasst||TODAY;
     /* Kultur zum Zeitpunkt der Maßnahme festhalten – im nächsten Jahr steht auf dem Schlag etwas anderes */
     if(!old||!old.kultur){const sx=schlag(m.schlagId);if(sx){m.kultur=sx.kultur||'';m.eppo=sx.eppo||''}}
@@ -561,7 +567,7 @@ ROOT_ON('click',e=>{
     const g=gaps(m).length;F=blankF();QT='';aiNote='';
     if(old)go('journal');
     save(g?'Gespeichert – '+g+' Pflichtangabe'+(g>1?'n fehlen':' fehlt')+' noch':'Gespeichert – kontrollfest');return}
-  if(a==='edit'){const m=S.massnahmen.find(x=>x.id===id);if(!m)return;F={...blankF(),...JSON.parse(JSON.stringify(m))};F.flaeche=m.flaeche??'';F.dmenge=m.dmenge??'';F.duengerId=m.duengerId||'';F.bbch=m.bbch??'';F.wasser=m.wasser??'';if(!F.mittel||!F.mittel.length)F.mittel=[{mittelId:'',menge:''}];go('erfassen');if(view==='erfassen')render();return}
+  if(a==='edit'){const m=S.massnahmen.find(x=>x.id===id);if(!m)return;F={...blankF(),...JSON.parse(JSON.stringify(m))};F.flaeche=m.flaeche??'';F.ej=ejOf(m);F.ejHand=!!m.ej;F.dmenge=m.dmenge??'';F.duengerId=m.duengerId||'';F.bbch=m.bbch??'';F.wasser=m.wasser??'';if(!F.mittel||!F.mittel.length)F.mittel=[{mittelId:'',menge:''}];go('erfassen');if(view==='erfassen')render();return}
   if(a==='del'){if(pendingDel!==id){pendingDel=id;render();return}const i=S.massnahmen.findIndex(x=>x.id===id);if(i<0)return;const [rm]=S.massnahmen.splice(i,1);pendingDel=null;save('Eintrag gelöscht',()=>{S.massnahmen.splice(i,0,rm);save('Eintrag wiederhergestellt')});return}
   if(a==='pick'){SEL=id;if(view==='start'){render()}return}
   if(a==='newHere'){const s=schlag(id);F=blankF();F.schlagId=id;F.flaeche=s?String(s.ha):'';go('erfassen');return}
@@ -582,7 +588,7 @@ ROOT_ON('click',e=>{
   if(a==='bvlCancel'){BVLP=null;render();return}
   if(a==='bvlTake'){const m=BVLP.map,seen=new Set(),L=[];BVLP.rows.forEach(r=>{const n=String(r[m.name]??'').trim(),z=String(r[m.znr]??'').trim();if(!n||!z||seen.has(n+'|'+z))return;seen.add(n+'|'+z);L.push([n,z,m.ende?normDate(r[m.ende]):''])});L.sort((x,y)=>x[0].localeCompare(y[0],'de'));const old=S.bvl;S.bvl={stand:TODAY,list:L,quelle:'manuell'};S.mittel.forEach(mi=>{const b=L.find(x=>x[1]===mi.znr);if(b)mi.ende=b[2]});BVLP=null;save(num(L.length)+' Mittel aus den BVL-Daten übernommen',()=>{S.bvl=old;save('BVL-Daten zurückgesetzt')});return}
   if(a==='csvDbe'){const R=S.dbe.filter(d=>!EX.jahr||d.jahr===EX.jahr).map(d=>{const s=schlag(d.schlagId)||{},vf=VF.find(x=>x[0]===d.vf),zf=ZF.find(x=>x[0]===d.zf);return [d.jahr,s.name,pn(s.ha),d.calc.kn,d.datum,pn(d.ertrag),pn(d.nmin),d.nminQ||'',vf?vf[1]:'',zf?zf[1]:'',d.humos?'ja':'nein',pn(d.orgVj),pn(d.herbst),d.rot?'ja':'nein',d.calc.n,Math.round(d.calc.n*(pn(s.ha)||0)),d.calc.p,Math.round(d.calc.p*(pn(s.ha)||0)),d.calc.rows.map(r=>r[0]+': '+r[1]).join(' | ')]});const sN=R.reduce((t,r)=>t+r[15],0),sP=R.reduce((t,r)=>t+r[17],0);R.push(['Gesamtsumme Betrieb','','','','','','','','','','','','','','',sN,'',sP,'']);const csv=toCSV(R,['Düngejahr','Schlag','Fläche (ha)','Kultur','Ermittelt am','Ø Ertrag 5 Jahre (dt/ha)','Nmin (kg N/ha)','Herkunft Nmin','Vorfrucht','Zwischenfrucht','Humus > 4 %','Org. N Vorjahr (kg N/ha)','N aus Herbstdüngung (kg/ha)','Nitratbelastetes Gebiet','N-Düngebedarf (kg N/ha)','N-Düngebedarf Schlag (kg N)','P2O5-Düngebedarf (kg/ha)','P2O5-Düngebedarf Schlag (kg)','Berechnung']);if(DL)saveFile('duengebedarf-teigeler-'+(EX.jahr||'alle')+'.csv',csv);else copyText(csv,'Düngebedarf');return}
-  if(a==='csvDue'){const R=dueAll().filter(m=>!EX.jahr||m.datum.startsWith(EX.jahr)).sort((x,y)=>x.datum.localeCompare(y.datum)).map(m=>{const s=schlag(m.schlagId)||{},x=dNut(m);return [m.datum,s.name,pn(m.flaeche),x?x.d.name:(m.beschreibung||''),x?(x.d.typ==='org'?'organisch':'mineralisch'):'',pn(m.dmenge),x?x.d.einheit:'',x?Math.round(x.nG):'',x?Math.round(x.nW):'',x?Math.round(x.p):'',m.anwender||'',m.maschine||'']});const csv=toCSV(R,['Datum','Schlag','Fläche (ha)','Düngemittel','Art','Menge je ha','Einheit','N gesamt (kg/ha)','N anrechenbar (kg/ha)','P2O5 (kg/ha)','Anwender','Maschine']);if(DL)saveFile('duengung-teigeler-'+(EX.jahr||'alle')+'.csv',csv);else copyText(csv,'Düngemaßnahmen');return}
+  if(a==='csvDue'){const R=dueAll().filter(m=>!EX.jahr||ejOf(m)===EX.jahr).sort((x,y)=>x.datum.localeCompare(y.datum)).map(m=>{const s=schlag(m.schlagId)||{},x=dNut(m);return [m.datum,s.name,pn(m.flaeche),x?x.d.name:(m.beschreibung||''),x?(x.d.typ==='org'?'organisch':'mineralisch'):'',pn(m.dmenge),x?x.d.einheit:'',x?Math.round(x.nG):'',x?Math.round(x.nW):'',x?Math.round(x.p):'',m.anwender||'',m.maschine||'']});const csv=toCSV(R,['Datum','Schlag','Fläche (ha)','Düngemittel','Art','Menge je ha','Einheit','N gesamt (kg/ha)','N anrechenbar (kg/ha)','P2O5 (kg/ha)','Anwender','Maschine']);if(DL)saveFile('duengung-teigeler-'+(EX.jahr||'alle')+'.csv',csv);else copyText(csv,'Düngemaßnahmen');return}
   if(a==='seNew'){SE={id:null,name:'',ha:'',flik:'',lat:'',lng:'',kultur:'',eppo:'',sorte:''};render();return}
   if(a==='seEdit'){SE={...schlag(id)};render();return}
   if(a==='seCancel'){SE=null;render();return}
