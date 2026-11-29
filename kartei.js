@@ -31,10 +31,16 @@ let AI=null,DICT=null,listening=false;
 const DL={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:/\.json$/.test(filename)?'application/json':'text/csv;charset=utf-8'}));a.download=filename;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}};
 const db=()=>KAPP.db(),dref=p=>db().doc(p);
 const clean=o=>JSON.parse(JSON.stringify(o));
-const attrOf=s=>{const a={};ATTRK.forEach(k=>{const v=s[k];if(v!==undefined&&v!==null&&v!==''&&v!==false)a[k]=v});return a};
+const OWNK=['own','name','ha','nr','punkte'];
+const attrOf=s=>{const a={};(s.own?OWNK.concat(ATTRK):ATTRK).forEach(k=>{const v=s[k];if(v!==undefined&&v!==null&&v!==''&&v!==false)a[k]=v});return a};
 const setOf=()=>({anwender:S.anwender,maschinen:S.maschinen,he:S.he});
 function mitte(p){let a=0,b=0;p.forEach(q=>{a+=+q.lat;b+=+q.lng});return {lat:+(a/p.length).toFixed(5),lng:+(b/p.length).toFixed(5)}}
 function buildSchlaege(){
+  /* Eigene Schläge (z. B. aus MyFarm24 übernommen) haben Vorrang vor den Feldern der Karte */
+  const own=Object.entries(ATTR).filter(([,a])=>a.own);
+  if(own.length){S.schlaege=own.map(([id,a])=>{const p=Array.isArray(a.punkte)?a.punkte:[],c=p.length>=3?mitte(p):{lat:null,lng:null};
+    const s={id,own:true,nr:a.nr||'',name:a.name||'Schlag',ha:+a.ha||0,punkte:p,nutz:/grünland|wiese/i.test(a.kultur||'')?'gruen':/stillleg/i.test(a.kultur||'')?'still':'acker',flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||'',eppo:a.eppo||'',sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:p.length>=3?[p.map(q=>[+q.lng,+q.lat])]:null};
+    LAST.schlaege[id]=JSON.stringify(attrOf(s));return s});return}
   S.schlaege=FELDER.filter(f=>Array.isArray(f.punkte)&&f.punkte.length>=3).map(f=>{const a=ATTR[f.id]||{},n=KAPP.nutz(f),c=mitte(f.punkte);
     const def=n==='gruen'?'Grünland':n==='still'?'Stilllegung':n==='baeume'?'Weihnachtsbäume':n==='wald'?'Wald':'';
     const s={id:f.id,name:f.name||'Feld',ha:Math.round(KAPP.ha(f.punkte)*100)/100,nutz:n,flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||f.kultur||def,eppo:a.eppo||'',sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:[f.punkte.map(q=>[+q.lng,+q.lat])]};
@@ -171,7 +177,7 @@ function vStart(){
   const ha=S.schlaege.reduce((t,s)=>t+(pn(s.ha)||0),0);
   const left=diff(TODAY,'2027-01-01');
   const title=!psm.length?'Noch keine Pflanzenschutz-Anwendung in '+yr+' erfasst':bad.length?`${psm.length-bad.length} von ${psm.length} Pflanzenschutz-Einträgen ${psm.length-bad.length===1?'ist':'sind'} kontrollfest`:(psm.length===1?`Der Pflanzenschutz-Eintrag ${yr} ist kontrollfest`:`Alle ${psm.length} Pflanzenschutz-Einträge ${yr} sind kontrollfest`);
-  const low=S.mittel.filter(m=>(pn(m.zugang)||0)-used(m.id)<0);
+  const low=S.mittel.filter(m=>pn(m.zugang)!=null&&pn(m.zugang)-used(m.id)<0);
   const noK=S.schlaege.filter(s=>!s.kultur).length,mp=mapSVG();
   const todo=[!S.mittel.length?'eure Pflanzenschutzmittel unter <a href="#" data-kv="mittel">Mittel & Lager</a> anlegen':'',noK?`${noK} Schlägen unter <a href="#" data-kv="schlaege">Schläge</a> ihre Kultur zuweisen`:''].filter(Boolean);
   return `${S.sample?'<div class="banner">Beispieldaten – trag unter „Schläge“ und „Mittel & Lager“ eure echten Daten ein, dann verschwinden sie.</div>':todo.length?'<div class="banner">Als Nächstes: '+todo.join(' und ')+'.</div>':''}
@@ -242,7 +248,7 @@ function vSchlaege(){
   const f=SE;
   return `<h1>Schläge</h1><p class="lead">Lage (FLIK oder Koordinaten) und der EPPO-Code der Kultur sind seit 2026 Pflicht bei jeder Pflanzenschutz-Anwendung. Die Lage kommt bei importierten Schlägen aus der Feldgrenze.</p>
 ${f?`<div class="card"><h3 style="margin-bottom:12px">${f.id?'Schlag bearbeiten':'Neuer Schlag'}</h3>
-<p class="note" style="margin-top:0">${esc(f.name)} · ${num(f.ha)} ha – Name, Größe und Grenze pflegst du in der Karte. Die Lage für die Dokumentation kommt aus der Feldgrenze.</p>
+<p class="note" style="margin-top:0">${esc(f.name)} · ${num(f.ha)} ha – ${f.own?'Schlag aus MyFarm24'+(f.nr?' (Nr. '+esc(f.nr)+')':'')+(f.geo?', Lage aus der Schlaggrenze.':', ohne Schlaggrenze – bitte FLIK eintragen.'):'Name, Größe und Grenze pflegst du in der Karte. Die Lage für die Dokumentation kommt aus der Feldgrenze.'}</p>
 <div class="row"><label>FLIK (optional)<input data-se="flik" value="${esc(f.flik)}"></label></div>
 <div class="row"><label>Kultur<input list="dl-kult" data-se="kultur" value="${esc(f.kultur)}"></label><label>EPPO-Code<input list="dl-eppo" data-se="eppo" value="${esc(f.eppo)}"></label><label>Sorte<input data-se="sorte" value="${esc(f.sorte)}"></label></div>
 <label><input type="checkbox" data-se="rot" ${f.rot?'checked':''}>Liegt im nitratbelasteten (roten) Gebiet</label><label><input type="checkbox" data-se="gelb" ${f.gelb?'checked':''}>Liegt im phosphatbelasteten (gelben) Gebiet</label>
@@ -517,7 +523,8 @@ ROOT_ON('change',e=>{
   if(t.id==='bvlimp'&&t.files[0]){const f=t.files[0],r=new FileReader();r.onload=()=>{try{BVLP=parseBVL(r.result,f.name);render()}catch(err){toast('Die Datei konnte nicht gelesen werden – bitte JSON oder CSV der BVL-Mittelliste wählen.')}};r.readAsText(f);return}
   if(t.id==='imp'&&t.files[0]){const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);if(!Array.isArray(d.schlaege)||!Array.isArray(d.massnahmen))throw 0;
     const map={};let ohne=0;
-    d.schlaege.forEach(x=>{const jd=x.jd?'jd-'+String(x.jd).replace(/[^\w-]/g,''):null;const t2=(jd&&schlag(jd))||schlag(x.id)||S.schlaege.find(y=>y.name===x.name);if(!t2){ohne++;return}map[x.id]=t2.id;ATTRK.forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='')t2[k]=x[k]})});
+    d.schlaege.filter(x=>x.own||Array.isArray(x.punkte)).forEach(x=>{const p=Array.isArray(x.punkte)?x.punkte:[],c=p.length>=3?mitte(p):{lat:null,lng:null};const s={id:x.id,own:true,nr:x.nr||'',name:x.name,ha:+x.ha||0,punkte:p,nutz:'acker',flik:x.flik||'',lat:c.lat,lng:c.lng,kultur:x.kultur||'',eppo:x.eppo||'',sorte:x.sorte||'',rot:!!x.rot,gelb:!!x.gelb,geo:p.length>=3?[p.map(q=>[+q.lng,+q.lat])]:null};const i3=S.schlaege.findIndex(y=>y.id===s.id);if(i3>=0)S.schlaege[i3]=s;else S.schlaege.push(s);map[x.id]=x.id});
+    d.schlaege.filter(x=>!(x.own||Array.isArray(x.punkte))).forEach(x=>{const jd=x.jd?'jd-'+String(x.jd).replace(/[^\w-]/g,''):null;const t2=(jd&&schlag(jd))||schlag(x.id)||S.schlaege.find(y=>y.name===x.name);if(!t2){ohne++;return}map[x.id]=t2.id;ATTRK.forEach(k=>{if(x[k]!==undefined&&x[k]!==null&&x[k]!=='')t2[k]=x[k]})});
     const add=(c,arr,fix)=>(arr||[]).forEach(x=>{const y=fix?fix(clean(x)):clean(x);if(!y||!y.id)return;const i2=S[c].findIndex(z=>z.id===y.id);if(i2>=0)S[c][i2]=y;else S[c].push(y)});
     let weg=0;const zu=x=>{x.schlagId=map[x.schlagId]||null;if(!x.schlagId){weg++;return null}return x};
     add('mittel',d.mittel);add('duenger',d.duenger);add('massnahmen',d.massnahmen,zu);add('dbe',d.dbe,zu);
