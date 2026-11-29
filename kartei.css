@@ -1,0 +1,82 @@
+/* Schlagkartei – Bereich in der Maschinenpark-App. Alles auf #vKartei beschränkt, Farben aus dem App-Thema. */
+#vKartei{--grn:var(--accent);--card:var(--surface);--mut:var(--muted);--red:var(--bad);--redbg:var(--bad-bg);--okbg:var(--ok-bg);--grnbg:var(--sunk);--yel:#f2c230;--soil:#6b4a2b;min-width:0}
+#vKartei *{box-sizing:border-box;min-width:0}
+#vKartei h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.08;white-space:normal;margin:6px 0 0;text-wrap:balance}
+#vKartei h2{margin-bottom:10px}
+#vKartei h3{font-family:var(--f-display);font-weight:700;font-size:1.15rem;margin:0;line-height:1.15}
+#vKartei .khead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+#vKartei .khead h2{margin:0}
+#vKartei .ksync{font-size:.8rem;color:var(--muted)}
+#vKartei .kvnav{display:flex;gap:6px;overflow-x:auto;padding:10px 0 4px;margin-bottom:8px;scrollbar-width:none}
+#vKartei .kvnav button{flex:none;background:var(--sunk);color:var(--ink);border:1px solid var(--line);border-radius:999px;padding:7px 14px;font-size:.9rem}
+#vKartei .kvnav button.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#vKartei .lead{color:var(--muted);margin:6px 0 18px;max-width:70ch}
+#vKartei .note{font-size:.85rem;color:var(--muted)}
+#vKartei a{color:var(--accent)}
+#vKartei .banner{background:var(--yel);color:#1c1a16;border-radius:var(--r);padding:10px 14px;margin:0 0 14px;font-weight:600}
+#vKartei .banner a{color:inherit}
+#vKartei .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;margin-bottom:14px}
+#vKartei .grid2{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:760px){#vKartei .grid2{grid-template-columns:minmax(0,1fr)}}
+#vKartei label{display:block;font-size:.85rem;font-weight:600;margin-bottom:12px}
+#vKartei label>input,#vKartei label>select,#vKartei label>textarea{margin-top:4px}
+#vKartei input,#vKartei select,#vKartei textarea{width:100%;font:16px var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;min-height:44px}
+#vKartei textarea{min-height:70px;resize:vertical}
+#vKartei input[type=checkbox]{width:22px;min-height:22px;height:22px;vertical-align:middle;margin:0 8px 0 0;accent-color:var(--accent)}
+#vKartei .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:0 12px}
+#vKartei button{min-height:44px;display:inline-flex;align-items:center;gap:8px}
+#vKartei :where(button:not(.ghost,.danger,.linkb)){background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
+#vKartei .kvnav button:not(.on){background:var(--sunk);color:var(--ink);border-color:var(--line)}
+#vKartei button.small{min-height:36px;padding:6px 12px;font-size:.9rem}
+#vKartei button:disabled{opacity:.5;cursor:default}
+#vKartei .btn{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+#vKartei .seg{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:14px}
+#vKartei .seg button:not(.on){background:var(--bg);color:var(--ink);border-color:var(--line)}
+#vKartei .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+#vKartei .mrow{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:8px;align-items:end;margin-bottom:8px}
+#vKartei .chk{list-style:none;padding:0;margin:0}
+#vKartei .chk li{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+#vKartei .chk li:last-child{border:0}
+#vKartei .chk .s{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:700;color:#fff}
+#vKartei .chk .y{background:var(--ok)}#vKartei .chk .n{background:var(--bad)}
+#vKartei .verdict{border-radius:var(--r);padding:10px 12px;margin-bottom:12px;font-weight:600}
+#vKartei .verdict.ok{background:var(--ok-bg);color:var(--ok)}#vKartei .verdict.no{background:var(--bad-bg);color:var(--bad)}
+#vKartei .chip{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--sunk);white-space:nowrap}
+#vKartei .chip.psm{background:var(--yel);color:#1c1a16}#vKartei .chip.ok{background:var(--ok-bg);color:var(--ok)}#vKartei .chip.no{background:var(--bad-bg);color:var(--bad);white-space:normal}
+#vKartei .entry{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:4px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:start}
+#vKartei .entry .d{font-family:var(--f-display);font-size:1.25rem;font-weight:700;white-space:nowrap}
+#vKartei .entry .d small{display:block;font:.8rem var(--f-body);color:var(--muted)}
+#vKartei .entry p{margin:2px 0;color:var(--muted);font-size:.9rem}
+@media(max-width:600px){#vKartei .entry{grid-template-columns:minmax(0,1fr)}}
+#vKartei .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:0 12px}
+#vKartei .list .it{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+#vKartei .tab{border-left:6px solid var(--c,var(--accent));padding-left:10px}
+#vKartei .meter{height:8px;border-radius:4px;background:var(--sunk);overflow:hidden;margin-top:6px;width:min(260px,100%)}
+#vKartei .meter i{display:block;height:100%;background:var(--ok)}#vKartei .meter.low i{background:var(--bad)}
+#vKartei .scroll{overflow-x:auto}
+#vKartei table{border-collapse:collapse;width:100%;font-size:.85rem}
+#vKartei th,#vKartei td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);white-space:nowrap}
+#vKartei th{font-weight:600;color:var(--muted)}#vKartei td.n{text-align:right}
+#vKartei .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:22px}
+#vKartei .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px}
+#vKartei .kpi strong{display:block;font-family:var(--f-display);font-size:2rem;line-height:1.1;white-space:nowrap}
+#vKartei .kpi small{color:var(--muted);font-size:.82rem}
+#vKartei .kpi.warn{background:var(--bad-bg);border-color:transparent}#vKartei .kpi.ok{background:var(--ok-bg);border-color:transparent}
+#vKartei .count{display:flex;gap:14px;align-items:center;background:var(--band);color:var(--band-ink);border-radius:var(--r);padding:14px 16px;margin-bottom:22px;flex-wrap:wrap}
+#vKartei .count strong{font-family:var(--f-display);font-size:2rem;line-height:1;white-space:nowrap}
+#vKartei .empty{padding:24px;text-align:center;color:var(--muted);background:var(--sunk);border-radius:var(--r)}
+#vKartei .fields{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 22px}
+#vKartei .fld{flex-basis:130px;min-height:140px;border:0;border-radius:6px;padding:12px;text-align:left;color:#1c1a16;flex-direction:column;align-items:flex-start;gap:2px;background:repeating-linear-gradient(90deg,var(--c) 0 13px,color-mix(in srgb,var(--c) 82%,#000) 13px 15px)!important}
+#vKartei .map{display:block;width:100%;height:auto;max-height:72vh;background:var(--sunk);border-radius:var(--r)}
+#vKartei .map path{stroke:#4a3a26;stroke-width:1;vector-effect:non-scaling-stroke;stroke-linejoin:round;cursor:pointer}
+#vKartei .map path:hover{filter:brightness(.9)}#vKartei .map path.wz{stroke:var(--bad);stroke-width:2.5}#vKartei .map path.sel{stroke:var(--yel);stroke-width:4}
+#vKartei .mapwrap{margin-bottom:22px}
+#vKartei .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem;margin-top:10px}
+#vKartei .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-right:6px;vertical-align:-2px;border:1px solid #4a3a2655}
+#vKartei .linkb{background:none!important;border:0;padding:0;min-height:0;color:var(--accent)!important;font:inherit;text-decoration:underline;cursor:pointer;display:inline}
+#vKartei .bulk{position:sticky;bottom:10px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:0 4px 16px #0003;z-index:2}
+#vKartei details summary{cursor:pointer}
+#ktoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:60;max-width:92vw;font-weight:600}
+#ktoast button{background:var(--yel);color:#1c1a16;border:0;min-height:34px;padding:4px 12px}
+/* Sechs Reiter oben: Schrift etwas kleiner, damit „Maschinen“ auf schmalen Handys passt */
+.viewnav:has(>[data-view=kartei]:not([hidden])) button{font-size:clamp(.7rem,3vw,1.05rem);letter-spacing:-.015em}

@@ -280,6 +280,7 @@ body.kvoll-an{overflow:hidden}
 .kaltr{position:absolute;left:118px;right:52px;max-width:340px;margin:0 auto;bottom:14px;z-index:6;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);color:#fff;border-radius:20px;padding:5px 12px;font:700 11px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}.kaltr select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:10px;padding:2px 4px;font:700 11px system-ui,sans-serif}.kaltr select option{color:#222}.kaltr small{position:absolute;left:0;right:0;bottom:100%;text-align:center;margin-bottom:3px;font-weight:700;font-size:11px;text-shadow:0 0 3px #000}.kaltr input{flex:1;min-width:0;accent-color:#f6c400}.kwrap.voll .kaltr{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
 </style>
+<link rel="stylesheet" href="kartei.css">
 </head>
 <body>
 
@@ -314,7 +315,7 @@ body.kvoll-an{overflow:hidden}
   <button type="button" class="ghost" id="warteAus">Abmelden</button></div>
 </section>
 <main id="app" hidden><div class="wrap">
-  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
+  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button></nav>
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
   <div id="vMasch" class="vgrid">
   <section>
@@ -357,6 +358,7 @@ body.kvoll-an{overflow:hidden}
     <div id="hlist"></div>
   </section>
   <section id="vKarte" hidden></section>
+  <section id="vKartei" hidden></section>
   <section id="vKohl" hidden>
     <div class="sechead">
       <h2>Kohl-Vorbestellungen</h2>
@@ -410,7 +412,9 @@ const EINHEITEN=["Stk","l","kg","Kanister","Eimer","Packung"];
   aus(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches("input,textarea")&&!n.hasAttribute("autocomplete"))n.setAttribute("autocomplete","off");aus(n)}}))).observe(document.documentElement,{childList:true,subtree:true})})();
 let VIEW="maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
-const BEREICHE=[["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"]];
+const BEREICHE=[["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kartei","Schlagkartei"]];
+/* Schlagkartei: eigenes Recht, der gemeinsame Hof-Login sieht sie nie (siehe kartei.js) */
+const sieht=v=>v==="kartei"?typeof darfKartei==="function"&&darfKartei():darf(v);
 let ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""},HOFAUS=false;
 const feldRecht=()=>ICH.hof||ICH.admin?"schreiben":((ICH.rechte||{}).felder||"auftrag");
 const darfFelder=w=>w?feldRecht()==="schreiben":feldRecht()!=="aus";
@@ -419,8 +423,8 @@ const darf=(b,w)=>{if(ICH.hof||ICH.admin)return true;const r=(ICH.rechte||{})[b]
 delete S.canWrite;
 Object.defineProperty(S,"canWrite",{get(){const t=S.open&&S.open.type;const b=["detail","eform","mform","reps"].includes(t)?"maschinen":t==="lform"?"lager":t==="hform"?"hof":VIEW;return darf(b,true)}});
 const meineAuf=()=>(S.h||[]).some(h=>h.uid&&h.uid===ICH.uid);
-function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!darf(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl"})[v]});
-  if(!darf(VIEW)&&!(VIEW==="hof"&&meineAuf())){const f=BEREICHE.find(([b])=>darf(b));VIEW=f?f[0]:"maschinen"}
+function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",kartei:"Kartei"})[v]});
+  if(!sieht(VIEW)&&!(VIEW==="hof"&&meineAuf())){const f=BEREICHE.find(([b])=>sieht(b));VIEW=f?f[0]:"maschinen"}
   const nb=$("#nutzerBtn");if(nb)nb.hidden=!(ICH.admin||ICH.hof)}
 /* Unterlagen-Sammlung (Betriebsanleitungen, Ersatzteillisten …) – Stand OTW-Webseite „Die Sammlung“ */
 const DOKU=[["Bautz",{"Betriebsanleitungen":["Schlepper AS 120"],"Ersatzteillisten":["Schlepper AS 120"]}],["LANZ", {"Betriebsanleitungen": ["Bulldog - Fibel", "Bulli D 1306 (02 / 1956)", "Bulldog D 1706 / 2206 (01 / 1952)", "Bulldog D 2016", "Bulldog D 2416", "Bulldog D 2816 (08 / 1956)", "Bulldog D 4016"], "Zusammenbau- und Betriebsanleitungen": ["Rollenlager Grasmäher LHR Nr. 35 / 40 / 45 (1934)", "Bauern-Schlepperbinder Nr. 50 links- und rechtsschneidend (1935)", "Ölbad-Schlepperbinder Nr. 60, 70, 80 links- und rechtsschneidend (05 / 1952)"], "Zusammenbau, Betriebsanleitungen und Ersatzteillisten": ["Bulldog - Anbaumähwerk 16, 17 und 22 PS (03 / 1954)", "Bulldog - Anbaumähwerk D 5506, D 1706, D 1906, D 2206, D 2216 (06 / 1955)", "Alldog D 1806 Kupplungsunabhängige Industrie-Hydraulik (07 / 1959)", "Gespannbinder LDB (05 / 1952)", "Heurechen LR 28 / 34 / 36 / 38 (05 / 1956)"], "Betriebsanleitungen und Ersatzteillisten": ["Gespannbinder LGB", "Zapfwellenbinder LSB", "Grasmäher Nr. 40", "Kartoffel - Anbauschleuderroder SR 1", "Kartoffel - Vorratsroder VR 1 L", "Kartoffel - Vorratsroder VR 1 Nachtrag zur BAL + ETL (12 / 1957)", "Kartoffel - Anhängeschleuderroder LK 20 / 30", "Miststreuer Ladus 3", "Rech - Wender NR 800", "Kombi - Lader SL 160", "Alldog - Industriehydraulik", "Alldog Maschinen- u. Geräteberater für den LANZ-Verkäufer"], "Ersatzteillisten": ["Bulldog D 2806 / D 3606 (12 / 1953)", "Bulldog D 1616 / 2016", "Bulldog D 4016", "Mähdrescher MD 18 S", "Mähdrescher MD 180 (05 / 1954)", "Mähdrescher MD 195 (10 / 1957)", "Mähdrescher MD 250 S", "Mähdrescher MD 250 S (Nachtrag zur ETL)", "Mähdrescher MD 260 S (10 / 1957)", "Kartoffelvorratsroder VR 1 (Vorläufige) (08 / 1954)", "Alldog - Geräteträger (Kopie)"], "Werkstatthandbücher": ["Werkstatthandbuch für Halb- und Volldiesel", "Reparaturanleitung für Glühkopf-Bulldogs"], "Preislisten": ["Netto-Preisliste Verschleißteile für Erntemaschinen (01 / 1953)", "Preisliste für Ersatzteile Erntemaschinen, Buch mit 451 Seiten (01 / 1953)"]}], ["John Deere-Lanz", {"Betriebsanleitungen": ["Schlepper T 100", "Schlepper T 200 2x", "Schlepper T 300 2x", "Schlepper T 500", "Schlepper T 700", "Schlepper 710", "Kundendienst-Scheckheft mit Übergabeschein T 300 / 500", "Kundendienst-Scheckheft mit Übergabeschein 310 / 510 / 710", "Anbaumähwerk 45 für 310 / 510 / 710 Schlepper 2x", "Frontlader 58 für T 300 / 500 Schlepper 2x", "Frontlader Typ 30 für 310 / 510 + Typ 40 für 710 Schlepper", "Mähdrescher MD 150 S", "Mähdrescher MD 18 S", "Mähdrescher MD 250 S", "Hochdruckhydraulik MD 18 S", "Heu / Kombilader SL 160", "Niederdruckpresse F 81", "Hochdruckpresse 214 B", "Schlegelfeldhäcksler FL 110 / 140", "Schlegelfeldhäcksler FL 140", "Kreisel-Heuwender AH 200", "Miststreuer Ladus 3", "Volldrehpflüge RB / RM", "Volldrehpflüge RM 100 RB 300 / 500 / 570 / 700 4x", "Volldrehpflüge RT 700 / 900", "Beetpflüge SB 530 / ST 570 / SF 900 / SF 990 schwere Ausführung", "Beetpflüge SB 530 / ST 570 / SF 900", "Beetpflüge SB / ST"], "Ersatzteillisten": ["Schlepper T 100", "Schlepper T 300", "Schlepper T 500", "Schlepper T 700", "Schlegelfeldhäcksler FL 140", "Mähdrescher MD 18 S", "Niederdruckpresse F 80"], "Betriebsanleitungen & Ersatzteillisten in einem Heft": ["Heukönig HK 205 D / 205 DA / 305 D / 305 DA", "Trommelzettwender ZW 70", "Heu - Vielfachgerät NR 800", "Hochdruck-Hydraulik MD 18 S für Verstellung von Schneidwerk und Haspel"], "Werkstatthandbücher": ["Schlepper T 300 / 500", "Schlepper 310 / 510 / 710"]}], ["John Deere", {"Betriebsanleitungen": ["Schlepper 1020","Schlepper 2020", "Schlepper 3010 / 3020", "Schlepper 3020", "Schlepper 3020 zweisprachig englisch / deutsch", "Schlepper 1830 / 2030 / 2130", "Schlepper 2030 2x", "Schlepper 3130 2x", "Schlepper 4230 HFWD", "Schlepper 1640 / 2040 / 2040 S / ab Fg.-Nr. 430 000", "Schlepper 2140 ab Fg.-Nr. 450 000", "Schlepper 3640", "Schlepper 4040 / 4240", "Schlepper 4240 S", "Schlepper 4450 / 4650 / 4850", "Zusatzsteuergeräte 1020 bis 3130 2x", "Hydrostatischer Frontantrieb HFWD 1020 bis 3130", "Frontlader 56 / 57", "Frontlader 58 / 59", "Anbaumähwerk 52 / 53", "Anbaumähwerk 55H / 55HW", "Trommelfeldhäcksler FH 25 2x", "Trommelfeldhäcksler 30", "Trommelfeldhäcksler 34", "Trommelfeldhäcksler 3800", "Mähdrescher 360", "Mähdrescher 330", "Mähdrescher 330 / 430", "Mähdrescher 430", "Mähdrescher 95", "Mähdrescher 930 / 940", "Mähdrescher 925 / 935 / 945", "Mähdrescher 965 / 965H / 975", "Maisdrusch-Ausrüstung für MD 930 / 970", "Montageanleitung für Korntank MD 965 / 975", "Zusatzausrüstungen für MD 360 bis 730", "Übergabeanleitung MD 330 / 430 / 530 / 630", "Niederdruckpresse C 410", "Hochdruckpresse 224", "Hochdruckpresse 346", "Ballenschleuder 30 3x", "Heckmähwerk 54", "Drillmaschine AB 100 / 200 / 300", "Drillmaschine AB 110 / 210 / 310"], "Ersatzteillisten": ["Schlepper 1120", "Schlepper 4040 S / 4240 S", "Schlepper 4560 / 4760 / 4960 USA", "Maishäcksler FH 25", "Feldhäcksler 3200 / 3400", "Niederdruckpresse F 80", "Hochdruckpresse CB 300 / 219 / 221", "Hochdruckpresse 214 / 224", "Hochdruckpressen 332 / 336 / 342 / 346 / 456 / 466", "Mähdrescher 360 / 330 / 430 / 530 / 630"], "Produkt-Informationen (für JD-Verkäufer)": ["Schlepper der 20er Serie", "Schlepper der 30er Serie", "Schlepper der 55er Serie", "Mähdrescher 330 bis 730", "Mähdrescher 925 bis 975", "Feldhäcksler", "Pressen", "PRO & CONTRA Wettbewerbsvergleiche Schlepper 20er / 30er Serie"], "Werkstatthandbücher": ["Schlepper T 300 / 500", "Schlepper 310 / 510 / 710", "Schlepper 1020 / 1120 / 2020", "Schlepper 2030", "Schlepper 3010 / 3020", "Schlepper 4230 (englisch)", "Schlepper 4240 S", "Hochdruckpressen 332 / 336 / 342 / 346 / 456 / 466"]}]];
@@ -516,7 +520,7 @@ document.fonts&&document.fonts.ready.then(fitTitle);
 setTimeout(fitTitle,0);
 function renderLager(){
   document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
-  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";
+  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";
   if(VIEW!=="lager")return;
   const nach=S.l.filter(knapp);
   const liter=S.l.filter(a=>a.einheit==="l").reduce((x,a)=>x+(+a.menge||0),0);
@@ -1035,7 +1039,7 @@ async function karte(mid,setzen){
     const del=$("#k_del");if(del)del.addEventListener("click",()=>arm(del,"Wirklich entfernen?",async()=>{try{await S.db.doc("maschinen/"+mid).update({standort:null});S.open={type:"detail",id:mid};drawDetail()}catch(e){showErr("#kerr",e)}}));
   }else{const hb=$("#k_hof");if(hb)hb.addEventListener("click",async()=>{const c=map.center();try{await S.db.doc("meta/hof").set({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),zoom:map.zoom()});toast("Hof-Ansicht gemerkt.")}catch(_){toast("Konnte nicht gespeichert werden.")}})}
 }
-function render(){renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}}
+function render(){if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}}
 /* ── Wer ist angemeldet: Name pro Gerät (gemeinsamer Hof-Login) ── */
 const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(_){return ""}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
@@ -1090,7 +1094,7 @@ document.addEventListener("click",async e=>{
   const ref=S.db.doc("nutzer/"+id),a=b.dataset.ua;
   if((a==="del"||a==="admin"&&!u.admin)&&!b.dataset.sicher){b.dataset.sicher=1;b.textContent="Sicher? Nochmal tippen";return}
   try{
-    if(a==="frei")await ref.update({status:"aktiv",rechte:Object.keys(u.rechte||{}).length?u.rechte:{...Object.fromEntries(BEREICHE.map(([k])=>[k,"lesen"])),felder:"auftrag",boden:"aus"}});
+    if(a==="frei")await ref.update({status:"aktiv",rechte:Object.keys(u.rechte||{}).length?u.rechte:{...Object.fromEntries(BEREICHE.map(([k])=>[k,k==="kartei"?"aus":"lesen"])),felder:"auftrag",boden:"aus"}});
     if(a==="sperren")await ref.update({status:"gesperrt"});
     if(a==="admin")await ref.update({admin:!u.admin});
     if(a==="del")await ref.delete();
@@ -1657,6 +1661,7 @@ if(!configured){
      unsub.push(hq.onSnapshot(s=>{S.h=s.docs.map(d=>({id:d.id,...d.data()}));S.hReady=true;navRechte();render()},()=>{S.hReady=true;render()}))}
     if(darf("kohl"))unsub.push(S.db.collection("kohlBestellungen").onSnapshot(s=>{S.k=s.docs.map(d=>({id:d.id,...d.data()}));S.kReady=true;render()},()=>{S.kReady=true;render()}));else{S.k=[];S.kReady=true}
     if(ICH.admin||ICH.hof||darfFelder(true)||darf("hof",true))unsub.push(S.db.collection("nutzer").onSnapshot(s=>{S.u=s.docs.map(d=>({id:d.id,...d.data()}));nutzerListe();nutzerHinweis()},()=>{}));
+    if(typeof KarteiStart==="function")unsub.push(KarteiStart());
     render();if(VIEW==="karte")karte(null,false);
     initPush(false);
   }
@@ -2061,5 +2066,6 @@ async function initPush(ask){
 
 if(configured)render();
 </script>
+<script src="kartei.js"></script>
 </body>
 </html>

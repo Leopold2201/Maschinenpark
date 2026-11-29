@@ -7,7 +7,7 @@ service cloud.firestore {
     //    E-Mail unten durch eure Hof-E-Mail ersetzen (wie bisher).
     //  • Persönliche Google-Anmeldung: Dokument in /nutzer/{uid} mit
     //    status ("wartet" | "aktiv" | "gesperrt"), admin (true/false) und
-    //    rechte { maschinen, karte, lager, hof, kohl } = "aus" | "lesen" | "schreiben".
+    //    rechte { maschinen, karte, lager, hof, kohl, kartei } = "aus" | "lesen" | "schreiben".
     // ─────────────────────────────────────────────────────────────
     function angemeldet() { return request.auth != null; }
     function zugang() { return get(/databases/$(database)/documents/meta/zugang).data; }
@@ -74,6 +74,13 @@ service cloud.firestore {
         && request.resource.data.status == 'offen'
         && request.resource.data.erstellt == request.time);
     }
+
+    // Schlagkartei (Pflanzenschutz, Düngung): nur Admins und wer das Recht „kartei“ hat.
+    // Der gemeinsame Hof-Login bekommt hier bewusst keinen Zugriff.
+    function karteiRecht() { return ich().get('rechte', {}).get('kartei', 'aus'); }
+    function karteiLiest() { return admin() || (aktiv() && karteiRecht() in ['lesen', 'schreiben']); }
+    function karteiSchreibt() { return admin() || (aktiv() && karteiRecht() == 'schreiben'); }
+    match /kartei/{rest=**} { allow read: if karteiLiest(); allow write: if karteiSchreibt(); }
 
     // Wer ist angemeldet (Liste unten in der App) und Push-Geräte
     match /angemeldet/{id}  { allow read, write: if voll() || aktiv(); }

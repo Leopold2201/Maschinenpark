@@ -1,0 +1,32 @@
+name: BVL-Mittelliste
+
+on:
+  schedule:
+    - cron: "23 3 2 * *"   # jeden Monat am 2. um ca. 4/5 Uhr
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+jobs:
+  abrufen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Mittelliste von der BVL-Schnittstelle holen
+        run: node bvl-abruf.mjs
+      - name: Speichern, falls geändert
+        run: |
+          git config user.name "BVL-Abruf"
+          git config user.email "actions@users.noreply.github.com"
+          git add bvl/mittel.json
+          if git diff --cached --quiet; then echo "Keine Änderung"; else git commit -m "BVL-Mittelliste aktualisiert" && git push; fi
+      - name: Zeitplan aktiv halten
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable bvl.yml --repo ${{ github.repository }} || true
