@@ -134,7 +134,7 @@ ${w&&w.d>=TODAY?`<p style="margin:0 0 4px;color:var(--red);font-weight:600">Wart
 /* Pflichtprüfung nach § 11 PflSchG / DVO (EU) 2023/564 */
 function checks(m){
   const s=schlag(m.schlagId),list=[];
-  const add=(label,ok,hint)=>list.push({label,ok:!!ok,hint});
+  const add=(label,ok,hint,soft)=>list.push({label,ok:!!ok,hint,soft:!!soft});
   add('Name des Anwenders',m.anwender);
   const mi=(m.mittel||[]).filter(x=>x.mittelId);
   add('Pflanzenschutzmittel gewählt',mi.length);
@@ -150,11 +150,11 @@ function checks(m){
   if(neu){
     add('Geografische Lage (FLIK oder Koordinaten)',s&&(s.flik||(s.lat&&s.lng)),s?'beim Schlag ergänzen':'');
     add('Kultur als EPPO-Code',m.eppo||(s&&s.eppo),s?'beim Schlag ergänzen':'');
-    add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null);
+    add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null,'nur Pflicht, wenn die Indikation des Mittels an Stadien gebunden ist',true);
   }else add('Kultur',m.kultur||(s&&s.kultur));
   return list;
 }
-const gaps=m=>m.art==='PSM'?checks(m).filter(c=>!c.ok):[];
+const gaps=m=>m.art==='PSM'?checks(m).filter(c=>!c.ok&&!c.soft):[];
 const psmAll=()=>S.massnahmen.filter(m=>m.art==='PSM');
 function used(id){return psmAll().reduce((t,m)=>t+(m.mittel||[]).filter(x=>x.mittelId===id).reduce((a,x)=>a+(pn(x.menge)||0)*(pn(m.flaeche)||0),0),0)}
 function waitUntil(sid){
@@ -245,11 +245,11 @@ ${isP?`<h3 style="margin:8px 0 10px">Mittel und Aufwand je ha</h3>${S.mittel.len
 function checkPanel(){
   if(F.art==='Duengung')return duengPanel();
   if(F.art!=='PSM')return '<h3>Prüfung</h3><p class="note">Für diese Maßnahme gibt es keine Pflichtfelder nach Pflanzenschutzrecht. Datum und Schlag genügen. Für Düngung gelten die Aufzeichnungspflichten der Düngeverordnung.</p>';
-  const c=checks(F),bad=c.filter(x=>!x.ok).length,s=schlag(F.schlagId);
+  const c=checks(F),bad=c.filter(x=>!x.ok&&!x.soft).length,s=schlag(F.schlagId);
   const auf=F.mittel.map(x=>mittel(x.mittelId)).filter(Boolean);
   let wz='';auf.forEach(mi=>{if(pn(mi.wz)>0&&F.datum){const d=addDays(F.datum,pn(mi.wz));if(!wz||d>wz)wz=d}});
   return `<h3 style="margin-bottom:10px">Kontrollfest?</h3><div class="verdict ${bad?'no':'ok'}">${bad?bad+' Pflichtangabe'+(bad>1?'n fehlen':' fehlt'):'Alle Pflichtangaben vorhanden'}</div>
-<ul class="chk">${c.map(x=>`<li><span class="s ${x.ok?'y':'n'}">${x.ok?'✓':'!'}</span><span>${esc(x.label)}${!x.ok&&x.hint?'<br><span class="note">'+esc(x.hint)+'</span>':''}</span></li>`).join('')}</ul>
+<ul class="chk">${c.map(x=>`<li><span class="s ${x.ok?'y':x.soft?'w':'n'}">${x.ok?'✓':x.soft?'?':'!'}</span><span>${esc(x.label)}${!x.ok&&x.hint?'<br><span class="note">'+esc(x.hint)+'</span>':''}</span></li>`).join('')}</ul>
 ${s&&pn(F.flaeche)>0&&auf.length?`<p class="note" style="margin-top:12px">Gesamtmenge: ${F.mittel.filter(x=>mittel(x.mittelId)).map(x=>esc(mittel(x.mittelId).name)+' '+num((pn(x.menge)||0)*pn(F.flaeche))+' '+esc(mittel(x.mittelId).einheit)).join(' · ')}</p>`:''}
 ${wz?`<p class="note"><b>Ernte frühestens ab ${fmt(wz)}</b> (Wartezeit)</p>`:''}
 ${auf.filter(m=>m.auflagen).map(m=>`<p class="note"><b>Auflagen ${esc(m.name)}:</b> ${esc(m.auflagen)}</p>`).join('')}`;
