@@ -2,7 +2,7 @@
    Sichtbar nur mit dem Recht „Schlagkartei“ (Admins immer); der gemeinsame Hof-Login sieht sie nicht.
    Daten: Firestore kartei/daten (+ Unter-Sammlungen), Schläge kommen aus den Feldern der Karte. */
 const darfKartei=w=>{if(ICH.hof)return false;if(ICH.admin)return true;const r=(ICH.rechte||{}).kartei||"aus";return w?r==="schreiben":r!=="aus"};
-const KAPP={db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW};
+const KAPP={gmap:el=>googleLib().then(()=>kGoogle(el),()=>kartenLib().then(()=>kLeaflet(el))),db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW};
 let KarteiStart=()=>()=>{},KarteiRender=()=>{};
 (()=>{
 const R0=document.getElementById('vKartei');
@@ -134,17 +134,20 @@ function checks(m){
   add('Name des Anwenders',m.anwender);
   const mi=(m.mittel||[]).filter(x=>x.mittelId);
   add('Pflanzenschutzmittel gewählt',mi.length);
+  const neu=(m.datum||'')>='2026-01-01';
   if(mi.length){
-    add('Zulassungsnummer je Mittel',mi.every(x=>mittel(x.mittelId)&&mittel(x.mittelId).znr));
+    if(neu)add('Zulassungsnummer je Mittel',mi.every(x=>mittel(x.mittelId)&&mittel(x.mittelId).znr));
     add('Aufwandmenge je Mittel',mi.every(x=>pn(x.menge)>0));
   }
   add('Datum der Anwendung',m.datum);
   const needT=mi.some(x=>mittel(x.mittelId)&&mittel(x.mittelId).zeit);
-  if(needT)add('Uhrzeit (Mittel ist auf Tageszeit beschränkt)',m.uhrzeit);
+  if(needT&&neu)add('Uhrzeit (Mittel ist auf Tageszeit beschränkt)',m.uhrzeit);
   add('Schlag und behandelte Fläche',s&&pn(m.flaeche)>0);
-  add('Geografische Lage (FLIK oder Koordinaten)',s&&(s.flik||(s.lat&&s.lng)),s?'beim Schlag ergänzen':'');
-  add('Kultur als EPPO-Code',m.eppo||(s&&s.eppo),s?'beim Schlag ergänzen':'');
-  add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null);
+  if(neu){
+    add('Geografische Lage (FLIK oder Koordinaten)',s&&(s.flik||(s.lat&&s.lng)),s?'beim Schlag ergänzen':'');
+    add('Kultur als EPPO-Code',m.eppo||(s&&s.eppo),s?'beim Schlag ergänzen':'');
+    add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null);
+  }else add('Kultur',m.kultur||(s&&s.kultur));
   return list;
 }
 const gaps=m=>m.art==='PSM'?checks(m).filter(c=>!c.ok):[];
@@ -170,10 +173,28 @@ function render(){
   if(KAPP.view()!=='kartei')return;
   if(!darfKartei()){R0.innerHTML='<p class="note">Kein Zugriff auf die Schlagkartei.</p>';return}
   const body=READY?({start:vStart,erfassen:vErfassen,journal:vJournal,schlaege:vSchlaege,mittel:vMittel,duengung:vDuengung,export:vExport})[view]():'<p class="note">Kartei wird geladen …</p>';
+  if(KM){try{KMV={c:KM.center(),z:KM.zoom()}}catch(e){}KM=null;KPOLY={}}
   R0.innerHTML=`<div class="khead"><h2>Schlagkartei</h2><span class="ksync">${esc(statusTxt())}</span></div><nav class="kvnav" aria-label="Schlagkartei">${Object.entries(VIEWS).map(([k,v])=>`<button type="button" data-kv="${k}" class="${k===view?'on':''}">${v}</button>`).join('')}</nav><div class="kmain">${body}</div>`;
+  if(view==='start'&&READY)initMap();
 }
 function go(v){view=VIEWS[v]?v:'start';SE=NEXT_SE;NEXT_SE=null;DE=null;DG=null;BVLP=null;ME=null;pendingDel=null;exOut='';render();R0.scrollIntoView({block:'start'})}
 KarteiRender=render;
+/* Luftbild-Karte (Google, sonst Esri/OSM) – nutzt die Kartenbausteine der App */
+let KM=null,KMV=null,KPOLY={};
+const ptsOf=s=>s.geo&&s.geo[0]?s.geo[0].map(([lng,lat])=>({lat,lng})):[];
+const stilOf=s=>{const w=waitUntil(s.id),wa=w&&w.d>=TODAY;return {farbe:cropColor(s),rand:s.id===SEL?'#f2c230':wa?'#e53935':'#ffffff',dick:s.id===SEL?4:wa?3:1.5,fuell:.45,click:()=>pick(s.id)}};
+function pick(id){const old=SEL;SEL=id;const f=$('#finfo');if(f)f.innerHTML=fieldInfo();[old,id].forEach(k=>{const s=schlag(k);if(s&&KPOLY[k])KPOLY[k].stil(stilOf(s))});if(window.innerWidth<760&&f)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
+function initMap(){
+  const el=$('#kmap');if(!el)return;
+  const gs=S.schlaege.filter(s=>ptsOf(s).length>=3);if(!gs.length)return;
+  Promise.resolve(KAPP.gmap(el)).then(m=>{
+    if(!el.isConnected||!m)return;KM=m;KPOLY={};
+    gs.forEach(s=>{KPOLY[s.id]=m.poly(ptsOf(s),stilOf(s))});
+    if(KMV)m.view(KMV.c,KMV.z);
+    else{const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},la=med(gs.map(s=>s.lat)),ln=med(gs.map(s=>s.lng));
+      const near=gs.filter(s=>Math.abs(s.lat-la)<0.06&&Math.abs(s.lng-ln)<0.09);m.fit((near.length?near:gs).flatMap(ptsOf))}
+  }).catch(()=>{el.innerHTML='<p class="note" style="padding:16px">Karte konnte nicht geladen werden.</p>'});
+}
 
 function vStart(){
   const yr=EJ0;
@@ -187,7 +208,7 @@ function vStart(){
   const todo=[!S.mittel.length?'eure Pflanzenschutzmittel unter <a href="#" data-kv="mittel">Mittel & Lager</a> anlegen':'',noK?`${noK} Schlägen unter <a href="#" data-kv="schlaege">Schläge</a> ihre Kultur zuweisen`:''].filter(Boolean);
   return `${S.sample?'<div class="banner">Beispieldaten – trag unter „Schläge“ und „Mittel & Lager“ eure echten Daten ein, dann verschwinden sie.</div>':todo.length?'<div class="banner">Als Nächstes: '+todo.join(' und ')+'.</div>':''}
 <h1>${esc(title)}</h1><p class="lead">${S.schlaege.length} Schläge in der Kartei. Tippe auf einen Schlag für Details, Journal oder eine neue Maßnahme.</p>
-${mp?`<div class="grid2 mapwrap"><div>${mp.svg}${mp.far.length?`<p class="note">Außerhalb des Ausschnitts: ${mp.far.map(s=>`<button class="linkb" data-act="pick" data-id="${esc(s.id)}">${esc(s.name)}</button>`).join(', ')}</p>`:''}</div><aside class="card" id="finfo">${fieldInfo()}</aside></div>`:`<div class="fields">${S.schlaege.map(s=>{const w=waitUntil(s.id),l=lastOf(s.id,'PSM'),wa=w&&w.d>=TODAY;
+${mp?`<div class="grid2 mapwrap"><div><div id="kmap" class="kgmap" role="region" aria-label="Karte der Schläge"></div></div><aside class="card" id="finfo">${fieldInfo()}</aside></div>`:`<div class="fields">${S.schlaege.map(s=>{const w=waitUntil(s.id),l=lastOf(s.id,'PSM'),wa=w&&w.d>=TODAY;
  return `<button class="fld" style="flex-grow:${Math.max(pn(s.ha)||1,1)};--c:${cropColor(s)}" data-act="showSchlag" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${num(s.ha)} ha · ${esc(s.kultur||'ohne Kultur')}</span><span>${l?'letzte PSM '+fmtS(l.datum)+(l.bbch!==''&&l.bbch!=null?' · BBCH '+esc(l.bbch):''):'keine PSM'}</span><span class="chip">${wa?'Wartezeit bis '+fmtS(w.d):'erntefrei'}</span></button>`}).join('')||'<div class="empty">Noch keine Schläge angelegt.</div>'}</div>`}
 <div class="kpis">
 <div class="kpi ${bad.length?'warn':'ok'}"><strong>${bad.length}</strong><small>Einträge mit fehlenden Pflichtangaben</small></div>
@@ -569,7 +590,7 @@ ROOT_ON('click',e=>{
     save(g?'Gespeichert – '+g+' Pflichtangabe'+(g>1?'n fehlen':' fehlt')+' noch':'Gespeichert – kontrollfest');return}
   if(a==='edit'){const m=S.massnahmen.find(x=>x.id===id);if(!m)return;F={...blankF(),...JSON.parse(JSON.stringify(m))};F.flaeche=m.flaeche??'';F.ej=ejOf(m);F.ejHand=!!m.ej;F.dmenge=m.dmenge??'';F.duengerId=m.duengerId||'';F.bbch=m.bbch??'';F.wasser=m.wasser??'';if(!F.mittel||!F.mittel.length)F.mittel=[{mittelId:'',menge:''}];go('erfassen');if(view==='erfassen')render();return}
   if(a==='del'){if(pendingDel!==id){pendingDel=id;render();return}const i=S.massnahmen.findIndex(x=>x.id===id);if(i<0)return;const [rm]=S.massnahmen.splice(i,1);pendingDel=null;save('Eintrag gelöscht',()=>{S.massnahmen.splice(i,0,rm);save('Eintrag wiederhergestellt')});return}
-  if(a==='pick'){SEL=id;if(view==='start'){render()}return}
+  if(a==='pick'){pick(id);return}
   if(a==='newHere'){const s=schlag(id);F=blankF();F.schlagId=id;F.flaeche=s?String(s.ha):'';go('erfassen');return}
   if(a==='seGo'){NEXT_SE={...schlag(id)};go('schlaege');return}
   if(a==='bulkClear'){BULK.clear();render();return}
