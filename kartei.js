@@ -200,6 +200,18 @@ function initMap(){
   }).catch(()=>{el.innerHTML='<p class="note" style="padding:16px">Karte konnte nicht geladen werden.</p>'});
 }
 
+/* Anbauverteilung: Kulturen nach Fläche – Kreisdiagramm + Tabelle */
+function anbau(){
+  const g={};S.schlaege.forEach(s=>{const k=(s.kultur||'').trim()||'ohne Kultur';const x=g[k]||(g[k]={k,ha:0,n:0,eppo:s.eppo||'',c:cropColor(s)});x.ha+=pn(s.ha)||0;x.n++});
+  const L=Object.values(g).sort((a,b)=>b.ha-a.ha),tot=L.reduce((t,x)=>t+x.ha,0);if(!L.length||!tot)return '';
+  const PAL=['#2e7d32','#8d6e63','#4f8fbf','#c0582d','#9c7bc2','#6aa84f','#e39b3c','#3c8f8a','#b5476b','#7f8c3d','#5c6bc0','#d4a373','#4db6ac','#a1887f','#90a4ae'];
+  const used=new Set();let pi=0;L.forEach(x=>{if(x.k==='ohne Kultur'){x.c='#cfc8b8'}else if(used.has(x.c)){while(used.has(PAL[pi%PAL.length])&&pi<64)pi++;x.c=PAL[pi%PAL.length]}used.add(x.c)});
+  let a=0;const seg=L.map(x=>{const b=a+x.ha/tot*100,r=`${x.c} ${a.toFixed(3)}% ${b.toFixed(3)}%`;a=b;return r}).join(',');
+  const pc=v=>(v/tot*100).toLocaleString('de-DE',{maximumFractionDigits:1})+' %';
+  return `<h2>Anbau</h2><div class="anbau card"><div class="pie" role="img" aria-label="Kreisdiagramm der Kulturen nach Fläche" style="background:conic-gradient(${seg})"><div><strong>${num(Math.round(tot*100)/100)}</strong><small>ha gesamt</small></div></div>
+<div class="tw"><table class="atab"><thead><tr><th>Kultur</th><th class="r">ha</th><th class="r">Anteil</th><th class="r">Schläge</th></tr></thead><tbody>${L.map(x=>`<tr><td><span class="sw" style="background:${x.c}"></span>${esc(x.k)}${x.eppo&&x.k!=='ohne Kultur'?' <span class="note">'+esc(x.eppo)+'</span>':''}</td><td class="r">${num(Math.round(x.ha*100)/100)}</td><td class="r">${pc(x.ha)}</td><td class="r">${x.n}</td></tr>`).join('')}</tbody>
+<tfoot><tr><th>Gesamt</th><th class="r">${num(Math.round(tot*100)/100)}</th><th class="r">100 %</th><th class="r">${S.schlaege.length}</th></tr></tfoot></table></div></div>`;
+}
 function vStart(){
   const yr=EJ0;
   const psm=psmAll().filter(m=>ejOf(m)===yr);
@@ -218,6 +230,7 @@ ${mp?`<div class="grid2 mapwrap"><div><div id="kmap" class="kgmap" role="region"
 <div class="kpi ${bad.length?'warn':'ok'}"><strong>${bad.length}</strong><small>Einträge mit fehlenden Pflichtangaben</small></div>
 <div class="kpi"><strong>${psm.length}</strong><small>PSM-Anwendungen Erntejahr ${yr}</small></div>
 <div class="kpi ${low.length?'warn':''}"><strong>${low.length}</strong><small>Mittel mit negativem Lagerbestand</small></div></div>
+${anbau()}
 ${left>0?`<div class="count"><strong>${left} Tage</strong><span>bis zum 1.1.2027 – ab dann muss die Dokumentation elektronisch und maschinenlesbar sein. Diese Kartei exportiert schon jetzt im passenden Format.</span></div>`:''}
 <h2>Offene Pflichtangaben</h2>
 ${bad.length?`<div class="card">${bad.map(m=>{const s=schlag(m.schlagId);return `<div class="list"><div class="it"><div><b>${fmt(m.datum)} · ${esc(s?s.name:'?')}</b><br><span class="note">Fehlt: ${gaps(m).map(g=>esc(g.label)).join(', ')}</span></div><button class="small" data-act="edit" data-id="${esc(m.id)}">Ergänzen</button></div></div>`}).join('')}</div>`:'<div class="empty">Alles vollständig. So soll es bei einer Kontrolle aussehen.</div>'}`;
