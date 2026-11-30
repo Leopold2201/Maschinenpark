@@ -39,6 +39,7 @@
 #vKartei .chk li:last-child{border:0}
 #vKartei .chk .s{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;font-size:.78rem;font-weight:700;color:#fff}
 #vKartei .chk .y{background:var(--ok)}#vKartei .chk .n{background:var(--bad)}
+#vKartei .chk .w{background:#d9a21b}
 #vKartei .verdict{border-radius:var(--r);padding:10px 12px;margin-bottom:12px;font-weight:600}
 #vKartei .verdict.ok{background:var(--ok-bg);color:var(--ok)}#vKartei .verdict.no{background:var(--bad-bg);color:var(--bad)}
 #vKartei .chip{display:inline-block;font-size:.78rem;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--sunk);white-space:nowrap}
