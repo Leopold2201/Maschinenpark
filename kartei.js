@@ -62,12 +62,16 @@ KarteiStart=()=>{
   const sub=(q,k,fn)=>un.push(q.onSnapshot(s=>{fn(s);const j=k==='f'?JSON.stringify(FELDER):k==='a'?JSON.stringify(ATTR):k==='set'?LAST.set:k==='bvl'?LAST.bvl:JSON.stringify(S[k]);if(sig[k]===j)return;sig[k]=j;READY=true;if(syncState==='lädt')syncState='ok';render()},fail));
   if(KAPP.felderOk())sub(db().collection('felder'),'f',s=>{FELDER=s.docs.map(d=>({id:d.id,...d.data()}));buildSchlaege()});
   sub(db().collection(BASE+'/schlaege'),'a',s=>{ATTR={};s.docs.forEach(d=>ATTR[d.id]=d.data());buildSchlaege()});
-  COLS.forEach(c=>sub(db().collection(BASE+'/'+c),c,s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));LAST[c]={};S[c].forEach(x=>LAST[c][x.id]=JSON.stringify(clean(x)));if(c==='duenger')seed(s)}));
+  COLS.forEach(c=>sub(db().collection(BASE+'/'+c),c,s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));LAST[c]={};S[c].forEach(x=>LAST[c][x.id]=JSON.stringify(clean(x)));if(c==='duenger')seed(s);if(c==='massnahmen')fixAnw()}));
   sub(dref(BASE),'set',d=>{const v=d.exists?d.data():{};if(Array.isArray(v.anwender))S.anwender=v.anwender;if(Array.isArray(v.maschinen))S.maschinen=v.maschinen;S.he=v.he||{zusatz:false};LAST.set=JSON.stringify(setOf())});
   sub(dref('kartei/bvl'),'bvl',d=>{BVLMAN=d.exists?d.data():null;pickBvl()});
   fetch('bvl/mittel.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.list)&&j.list.length){BVLFILE={stand:j.stand||j.abgerufen||'',abgerufen:j.abgerufen||'',list:j.list,quelle:'auto'};pickBvl();render()}}).catch(()=>{});
   return ()=>{un.forEach(f=>f());READY=false;seeded=false};
 };
+/* Anwender ist immer Dirk Teigeler – fehlende Einträge einmalig ergänzen */
+function fixAnw(){if(!darfKartei(true))return;const A='Dirk Teigeler';let n=0;S.massnahmen.forEach(m=>{if(!(m.anwender||'').trim()){m.anwender=A;n++}});
+  if(S.anwender[0]!==A){S.anwender=[A,...S.anwender.filter(a=>a!==A)]}
+  if(n)setTimeout(()=>save(`Anwender bei ${n} Einträgen ergänzt`),0)}
 function save(msg,undo){
   if(!darfKartei(true)){toast('Du darfst die Kartei nur ansehen.');return}
   const ops=[];
