@@ -23,8 +23,11 @@ const ejVon=(d,art)=>{if(!d)return '';const y=+d.slice(0,4),mo=+d.slice(5,7);ret
 const ejOf=m=>String(m.ej||ejVon(m.datum,m.art));
 const EJ0=ejVon(new Date().toISOString().slice(0,10),'');
 const ARTEN={PSM:'Pflanzenschutz',Duengung:'Düngung',Aussaat:'Aussaat',Boden:'Bodenbearbeitung',Ernte:'Ernte',Sonst:'Sonstiges'};
-const EPPO=[['TRZAW','Winterweichweizen'],['HORVW','Wintergerste'],['BRSNW','Winterraps'],['SECCW','Winterroggen'],['ZEAMX','Mais'],['BEAVA','Zuckerrübe'],['AVESA','Hafer'],['SOLTU','Kartoffel'],['BRSOL','Kohl']];
-const CROPC={TRZAW:'#e3b457',HORVW:'#d2c27a',BRSNW:'#f0d23a',SECCW:'#c4a66a',ZEAMX:'#b5d16a',BEAVA:'#9fc9a0',AVESA:'#dccf9a',SOLTU:'#c9b38a',BRSOL:'#8fc39a'};
+const EPPO=[['TRZAW','Winterweichweizen'],['HORVW','Wintergerste'],['BRSNW','Winterraps'],['SECCW','Winterroggen'],['ZEAMX','Mais'],['BEAVA','Zuckerrübe'],['AVESA','Hafer'],['SOLTU','Kartoffel'],['BRSOL','Kohl'],['VICFM','Ackerbohne'],['TTLWI','Wintertriticale']];
+/* EPPO-Code aus dem Kulturnamen ableiten, wenn keiner eingetragen ist */
+const EPPOK=[[/ackerbohne/i,'VICFM'],[/wintertriticale|^triticale/i,'TTLWI'],[/winter(weich)?weizen/i,'TRZAW'],[/wintergerste/i,'HORVW'],[/winterraps/i,'BRSNW'],[/winterroggen/i,'SECCW'],[/mais/i,'ZEAMX'],[/zuckerrübe/i,'BEAVA'],[/hafer/i,'AVESA'],[/kartoffel/i,'SOLTU']];
+const eppoOf=k=>{k=k||'';const x=EPPOK.find(([r])=>r.test(k));return x?x[1]:''};
+const CROPC={VICFM:'#5f8f4e',TTLWI:'#cbd7a0',TRZAW:'#e3b457',HORVW:'#d2c27a',BRSNW:'#f0d23a',SECCW:'#c4a66a',ZEAMX:'#b5d16a',BEAVA:'#9fc9a0',AVESA:'#dccf9a',SOLTU:'#c9b38a',BRSOL:'#8fc39a'};
 
 
 /* ===== Daten: Firestore ===== */
@@ -43,11 +46,11 @@ function buildSchlaege(){
   /* Eigene Schläge (z. B. aus MyFarm24 übernommen) haben Vorrang vor den Feldern der Karte */
   const own=Object.entries(ATTR).filter(([,a])=>a.own);
   if(own.length){S.schlaege=own.map(([id,a])=>{const p=Array.isArray(a.punkte)?a.punkte:[],c=p.length>=3?mitte(p):{lat:null,lng:null};
-    const s={id,own:true,nr:a.nr||'',name:a.name||'Schlag',ha:+a.ha||0,punkte:p,nutz:/grünland|wiese/i.test(a.kultur||'')?'gruen':/stillleg/i.test(a.kultur||'')?'still':'acker',flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||'',eppo:a.eppo||'',sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:p.length>=3?[p.map(q=>[+q.lng,+q.lat])]:null};
+    const s={id,own:true,nr:a.nr||'',name:a.name||'Schlag',ha:+a.ha||0,punkte:p,nutz:/grünland|wiese/i.test(a.kultur||'')?'gruen':/stillleg/i.test(a.kultur||'')?'still':'acker',flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||'',eppo:a.eppo||eppoOf(a.kultur),sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:p.length>=3?[p.map(q=>[+q.lng,+q.lat])]:null};
     LAST.schlaege[id]=JSON.stringify(attrOf(s));return s});return}
   S.schlaege=FELDER.filter(f=>Array.isArray(f.punkte)&&f.punkte.length>=3).map(f=>{const a=ATTR[f.id]||{},n=KAPP.nutz(f),c=mitte(f.punkte);
     const def=n==='gruen'?'Grünland':n==='still'?'Stilllegung':n==='baeume'?'Weihnachtsbäume':n==='wald'?'Wald':'';
-    const s={id:f.id,name:f.name||'Feld',ha:Math.round(KAPP.ha(f.punkte)*100)/100,nutz:n,flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||f.kultur||def,eppo:a.eppo||'',sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:[f.punkte.map(q=>[+q.lng,+q.lat])]};
+    const s={id:f.id,name:f.name||'Feld',ha:Math.round(KAPP.ha(f.punkte)*100)/100,nutz:n,flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||f.kultur||def,eppo:a.eppo||eppoOf(a.kultur||f.kultur),sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:[f.punkte.map(q=>[+q.lng,+q.lat])]};
     LAST.schlaege[s.id]=JSON.stringify(attrOf(s));return s});
 }
 function pickBvl(){
@@ -149,7 +152,7 @@ function checks(m){
   add('Schlag und behandelte Fläche',s&&pn(m.flaeche)>0);
   if(neu){
     add('Geografische Lage (FLIK oder Koordinaten)',s&&(s.flik||(s.lat&&s.lng)),s?'beim Schlag ergänzen':'');
-    add('Kultur als EPPO-Code',m.eppo||(s&&s.eppo),s?'beim Schlag ergänzen':'');
+    add('Kultur als EPPO-Code',m.eppo||eppoOf(m.kultur)||(s&&s.eppo),s?'beim Schlag ergänzen':'');
     add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null,'nur Pflicht, wenn die Indikation des Mittels an Stadien gebunden ist',true);
   }else add('Kultur',m.kultur||(s&&s.kultur));
   return list;
@@ -321,7 +324,7 @@ ${f?`<div class="card"><h3 style="margin-bottom:12px">${f.id?'Mittel bearbeiten'
 function exportRows(){
   return psmAll().filter(m=>(!EX.jahr||ejOf(m)===EX.jahr)&&(!EX.schlag||m.schlagId===EX.schlag)).sort((a,b)=>a.datum.localeCompare(b.datum))
   .flatMap(m=>{const s=schlag(m.schlagId)||{};return (m.mittel||[]).filter(x=>x.mittelId).map(x=>{const mi=mittel(x.mittelId)||{};const fl=pn(m.flaeche);
-  return [m.anwender,mi.name,mi.znr,m.datum,m.uhrzeit||'',pn(x.menge),mi.einheit,fl!=null&&pn(x.menge)!=null?+(pn(x.menge)*fl).toFixed(3):'',fl,s.name,s.flik||'',s.lat??'',s.lng??'',m.kultur||s.kultur,m.eppo||s.eppo,m.bbch??'',m.wasser??'',m.maschine||'']})});
+  return [m.anwender,mi.name,mi.znr,m.datum,m.uhrzeit||'',pn(x.menge),mi.einheit,fl!=null&&pn(x.menge)!=null?+(pn(x.menge)*fl).toFixed(3):'',fl,s.name,s.flik||'',s.lat??'',s.lng??'',m.kultur||s.kultur,m.eppo||eppoOf(m.kultur)||s.eppo,m.bbch??'',m.wasser??'',m.maschine||'']})});
 }
 const HEAD=['Anwender','Pflanzenschutzmittel','Zulassungsnummer','Datum','Uhrzeit','Aufwand je ha','Einheit','Gesamtmenge','Behandelte Fläche (ha)','Schlag','FLIK','Breitengrad','Längengrad','Kultur','EPPO-Code','BBCH','Wassermenge (l/ha)','Maschine'];
 function toCSV(rows,head=HEAD){const c=v=>{v=v==null?'':typeof v==='number'?String(v).replace('.',','):String(v);return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};return '﻿'+[head,...rows].map(r=>r.map(c).join(';')).join('\r\n')}
