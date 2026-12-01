@@ -2,7 +2,7 @@
    Sichtbar nur mit dem Recht „Schlagkartei“ (Admins immer); der gemeinsame Hof-Login sieht sie nicht.
    Daten: Firestore kartei/daten (+ Unter-Sammlungen), Schläge kommen aus den Feldern der Karte. */
 const darfKartei=w=>{if(ICH.hof)return false;if(ICH.admin)return true;const r=(ICH.rechte||{}).kartei||"aus";return w?r==="schreiben":r!=="aus"};
-const KAPP={gmap:el=>googleLib().then(()=>kGoogle(el),()=>kartenLib().then(()=>kLeaflet(el))),db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW};
+const KAPP={gmap:el=>googleLib().then(()=>kGoogle(el),()=>kartenLib().then(()=>kLeaflet(el))),db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW,masch:()=>{try{return S.m.filter(m=>!m.abgemeldet&&m.name).map(m=>({name:String(m.name).trim(),kat:katOf(m)})).sort((a,b)=>(/traktor|schlepper/i.test(b.kat)-/traktor|schlepper/i.test(a.kat))||a.kat.localeCompare(b.kat,'de')||a.name.localeCompare(b.name,'de'))}catch(e){return []}}};
 let KarteiStart=()=>()=>{},KarteiRender=()=>{},KarteiTally=()=>{};
 (()=>{
 const R0=document.getElementById('vKartei');
@@ -245,6 +245,10 @@ function anbau(){
 <div class="tw"><table class="atab"><thead><tr><th>Kultur</th><th class="r">ha</th><th class="r">Anteil</th><th class="r">Schläge</th></tr></thead><tbody>${L.map(x=>`<tr><td><span class="sw" style="background:${x.c}"></span>${esc(x.k)}${x.eppo&&x.k!=='ohne Kultur'?' <span class="note">'+esc(x.eppo)+'</span>':''}</td><td class="r">${num(Math.round(x.ha*100)/100)}</td><td class="r">${pc(x.ha)}</td><td class="r">${x.n}</td></tr>`).join('')}</tbody>
 <tfoot><tr><th>Gesamt</th><th class="r">${num(Math.round(tot*100)/100)}</th><th class="r">100 %</th><th class="r">${S.schlaege.length}</th></tr></tfoot></table></div></div>`;
 }
+/* Maschinen aus dem Maschinenpark zum Antippen (mehrere möglich, z. B. Traktor + Spritze) */
+const mListe=v=>String(v||'').split(/\s*\+\s*/).map(x=>x.trim()).filter(Boolean);
+function maschChips(F){const M=KAPP.masch();if(!M.length)return '';const sel=mListe(F.maschine),G={};M.forEach(m=>(G[m.kat]=G[m.kat]||[]).push(m));
+  return `<div class="mchips" role="group" aria-label="Maschinen aus dem Maschinenpark">${Object.entries(G).map(([k,L])=>`<div class="mgrp"><span class="note">${esc(k)}</span><div>${L.map(m=>`<button type="button" class="mchip${sel.includes(m.name)?' on':''}" aria-pressed="${sel.includes(m.name)}" data-act="mtog" data-v="${esc(m.name)}">${esc(m.name)}</button>`).join('')}</div></div>`).join('')}</div>`}
 function vStart(){
   const yr=EJ0;
   const psm=psmAll().filter(m=>ejOf(m)===yr);
@@ -278,7 +282,7 @@ function vErfassen(){
 <div class="seg" role="group" aria-label="Art der Maßnahme">${Object.entries(ARTEN).map(([k,v])=>`<button class="small ${F.art===k?'on':''}" data-act="art" data-v="${k}">${v}</button>`).join('')}</div>
 <div class="row"><label>Datum<input type="date" data-f="datum" value="${esc(F.datum)}"></label><label>Uhrzeit<input type="time" data-f="uhrzeit" value="${esc(F.uhrzeit)}"></label><label>Erntejahr<input inputmode="numeric" data-f="ej" value="${esc(F.ej||ejVon(F.datum,F.art))}"></label></div>
 <div class="row"><label>Schlag<select data-f="schlagId">${opt(sorted().map(s=>[s.id,snm(s)+' – '+num(s.ha)+' ha']),F.schlagId,'Schlag wählen')}</select></label><label>Behandelte Fläche (ha)<input inputmode="decimal" data-f="flaeche" value="${esc(F.flaeche)}"></label></div>
-<div class="row"><label>Anwender<input list="dl-anw" data-f="anwender" value="${esc(F.anwender)}"></label><label>Maschine<input list="dl-ma" data-f="maschine" value="${esc(F.maschine)}"></label></div>
+<div class="row"><label>Anwender<input list="dl-anw" data-f="anwender" value="${esc(F.anwender)}"></label><label>Maschine<input list="dl-ma" data-f="maschine" value="${esc(F.maschine)}" placeholder="unten antippen oder eintippen"></label></div>${maschChips(F)}
 <datalist id="dl-anw">${S.anwender.map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dl-ma">${S.maschinen.map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
 ${isP?`<h3 style="margin:8px 0 10px">Mittel und Aufwand je ha</h3>${S.mittel.length?'':'<p class="banner">Noch keine Mittel angelegt – zuerst unter <a href="#" data-kv="mittel">Mittel & Lager</a> eintragen.</p>'}${F.mittel.map((x,i)=>{const mi=mittel(x.mittelId);return `<div class="mrow"><label style="margin:0">Mittel<select data-mr="${i}" data-mk="mittelId">${opt(S.mittel.map(m=>[m.id,m.name]),x.mittelId,'Mittel wählen')}</select></label><label style="margin:0">${mi?esc(mi.einheit):'Menge'}/ha<input inputmode="decimal" data-mr="${i}" data-mk="menge" value="${esc(x.menge)}"></label><button class="ghost small" data-act="mdel" data-i="${i}" aria-label="Mittel entfernen" ${F.mittel.length<2?'disabled':''}>✕</button></div>`}).join('')}
 <button class="ghost small" data-act="madd">+ weiteres Mittel (Tankmischung)</button>
@@ -620,6 +624,7 @@ ROOT_ON('click',e=>{
   if(a==='undo'){const u=TOAST_UNDO;toast('');if(u)u();return}
   if(a==='showSchlag'){JF={...JF,schlag:id,jahr:'',art:''};go('journal');return}
   if(a==='art'){F.art=b.dataset.v;render();return}
+  if(a==='mtog'){const n=b.dataset.v,L=mListe(F.maschine);F.maschine=(L.includes(n)?L.filter(x=>x!==n):[...L,n]).join(' + ');const i=$('#vKartei input[data-f=maschine]');if(i)i.value=F.maschine;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));return}
   if(a==='madd'){F.mittel.push({mittelId:'',menge:''});render();return}
   if(a==='mdel'){F.mittel.splice(+b.dataset.i,1);render();return}
   if(a==='resetF'){const wasEdit=!!F.id;F=blankF();if(wasEdit)go('journal');else render();return}

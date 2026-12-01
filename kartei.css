@@ -106,3 +106,7 @@
 #vKartei details.abst summary::after{content:'▸';margin-left:auto;transition:transform .15s}
 #vKartei details.abst[open] summary::after{transform:rotate(90deg)}
 #vKartei details.abst[open] summary{margin-bottom:6px}
+#vKartei .mchips{display:grid;gap:8px;margin:-4px 0 14px}
+#vKartei .mgrp>div{display:flex;flex-wrap:wrap;gap:6px;margin-top:3px}
+#vKartei .mchip{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:.86rem;font-weight:600}
+#vKartei .mchip.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
