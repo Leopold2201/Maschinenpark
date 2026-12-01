@@ -234,7 +234,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .foot{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
 .foot #conn{flex:1 1 100%;margin:0}
 .login{min-height:70vh;display:grid;place-items:center;padding-block:32px}
-.lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}#wname:not([hidden]){display:grid;gap:10px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0 14px}.kv dt{color:var(--muted);font-size:.85rem}.kv dd{margin:0}
 .nu{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)}.nu.wartet{border-color:var(--warn);border-width:2px}.nu.gesperrt{opacity:.6}.nu small{display:block;color:var(--muted)}.nur{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.nur label{display:grid;gap:2px;font-size:.8rem;color:var(--muted)}.nur select{font-size:.9rem;padding:6px}
 .login h2{font-size:1.6rem}
@@ -312,6 +312,8 @@ body.kvoll-an{overflow:hidden}
 </section>
 <section class="login wrap" id="warte" hidden>
   <div class="lgbox"><div><span class="label">Maschinenpark</span><h2 id="warteH">Warte auf Freigabe</h2></div><p id="warteTxt" style="margin:0"></p>
+  <form id="wname" hidden><label class="f"><span class="label">Dein Vor- und Nachname</span><input id="w_name" required maxlength="60" autocomplete="name" placeholder="z. B. Max Mustermann"></label>
+  <p class="err" id="w_err" hidden></p><button class="primary" type="submit" id="w_ok">Weiter</button></form>
   <button type="button" class="ghost" id="warteAus">Abmelden</button></div>
 </section>
 <main id="app" hidden><div class="wrap">
@@ -1074,7 +1076,7 @@ function nutzerListe(){const el=$("#nliste");if(!el)return;
   const L=(S.u||[]).slice().sort((a,b)=>(a.status==="wartet"?0:1)-(b.status==="wartet"?0:1)||(b.admin?1:0)-(a.admin?1:0)||String(a.name||"").localeCompare(String(b.name||""),"de"));
   const RT=[["aus","kein Zugriff"],["lesen","ansehen"],["schreiben","bearbeiten"]];
   el.innerHTML=(L.length?L.map(u=>{const ich=u.id===ICH.uid;
-    return `<div class="nu ${esc(u.status||"")}" data-u="${esc(u.id)}"><div><b>${esc(u.name||"?")}</b>${ich?" (du)":""} ${u.admin?`<span class="pill ok">Admin</span>`:""}${u.status==="wartet"?`<span class="pill warn">wartet auf Freigabe</span>`:u.status==="gesperrt"?`<span class="pill none">gesperrt</span>`:""}<small>${esc(u.email||"")}</small></div>
+    return `<div class="nu ${esc(u.status||"")}" data-u="${esc(u.id)}"><div><b>${esc(u.name||"?")}</b>${ich?" (du)":""} <button class="linkbtn" data-ua="name" title="Name ändern" style="padding:0 4px">✎</button> ${u.admin?`<span class="pill ok">Admin</span>`:""}${u.status==="wartet"?`<span class="pill warn">wartet auf Freigabe</span>`:u.status==="gesperrt"?`<span class="pill none">gesperrt</span>`:""}<small>${esc(u.email||"")}</small></div>
     ${u.admin?`<p class="note" style="margin:6px 0 0">Admins dürfen alles und verteilen die Rechte.</p>`:`<div class="nur">${BEREICHE.map(([b,n])=>{const r=(u.rechte||{})[b]||"aus";return `<label>${n}<select data-ur="${b}">${RT.map(([v,t])=>`<option value="${v}" ${v===r?"selected":""}>${t}</option>`).join("")}</select></label>`}).join("")}
       <label>Felder auf der Karte<select data-ur="felder">${[["aus","keine"],["auftrag","nur mit Auftrag für ihn"],["lesen","alle ansehen"],["schreiben","alle bearbeiten"]].map(([v,t])=>`<option value="${v}" ${v===((u.rechte||{}).felder||"auftrag")?"selected":""}>${t}</option>`).join("")}</select></label>
       <label>Bodenzahl &amp; Bodenart<select data-ur="boden">${[["aus","nicht zeigen"],["lesen","zeigen"]].map(([v,t])=>`<option value="${v}" ${v===((u.rechte||{}).boden||"aus")?"selected":""}>${t}</option>`).join("")}</select></label></div>`}
@@ -1092,6 +1094,11 @@ document.addEventListener("click",async e=>{
     try{await S.db.doc("meta/zugang").set({hofLoginAus:aus},{merge:true});toast(aus?"Hof-Login abgeschaltet.":"Hof-Login wieder an.")}catch(_){toast("Konnte nicht gespeichert werden.")}return}
   const b=e.target.closest("[data-ua]");if(!b)return;const id=b.closest("[data-u]").dataset.u;const u=(S.u||[]).find(x=>x.id===id);if(!u)return;
   const ref=S.db.doc("nutzer/"+id),a=b.dataset.ua;
+  if(a==="name"){const box=b.closest("[data-u]");if(box.querySelector(".nuname"))return;
+    box.insertAdjacentHTML("afterbegin",`<form class="nuname" style="display:flex;gap:6px;margin-bottom:8px"><input maxlength="60" value="${esc(/@/.test(u.name||"")?"":u.name||"")}" placeholder="Vor- und Nachname" style="flex:1"><button class="primary" type="submit">OK</button></form>`);
+    const f=box.querySelector(".nuname"),inp=f.querySelector("input");inp.focus();
+    f.addEventListener("submit",async ev=>{ev.preventDefault();const nm=inp.value.trim().replace(/\s+/g," ");if(nm.length<2){inp.focus();return}
+      try{await ref.update({name:nm});toast("Name gespeichert.")}catch(_){toast("Konnte nicht gespeichert werden.")}});return}
   if((a==="del"||a==="admin"&&!u.admin)&&!b.dataset.sicher){b.dataset.sicher=1;b.textContent="Sicher? Nochmal tippen";return}
   try{
     if(a==="frei")await ref.update({status:"aktiv",rechte:Object.keys(u.rechte||{}).length?u.rechte:{...Object.fromEntries(BEREICHE.map(([k])=>[k,k==="kartei"?"aus":"lesen"])),felder:"auftrag",boden:"aus"}});
@@ -1634,7 +1641,14 @@ if(!configured){
   $("#warteAus").addEventListener("click",async()=>{try{await S.db.doc("angemeldet/"+geraetId()).delete()}catch(_){}auth.signOut()});
   let unsubN=[];
   const datenStop=()=>{unsub.forEach(f=>f());unsub=[]};
-  const warte=(h,t)=>{datenStop();$("#login").hidden=true;$("#app").hidden=true;$("#warte").hidden=false;$("#warteH").textContent=h;$("#warteTxt").textContent=t};
+  const istMail=n=>!n||/@/.test(n);
+  /* Name abfragen (neu angemeldet oder nur E-Mail als Name) */
+  let wnameZiel=null;
+  const nameSchirm=(vor,ziel,h,t)=>{wnameZiel=ziel;warte(h,t);const f=$("#wname");f.hidden=false;$("#w_name").value=istMail(vor)?"":vor||"";$("#w_err").hidden=true;$("#w_ok").disabled=false;setTimeout(()=>$("#w_name").focus(),50)};
+  $("#wname").addEventListener("submit",async e=>{e.preventDefault();const nm=$("#w_name").value.trim().replace(/\s+/g," ");
+    if(nm.length<3||!/\s/.test(nm)){$("#w_err").hidden=false;$("#w_err").textContent="Bitte Vor- und Nachnamen eintragen.";return}
+    $("#w_ok").disabled=true;try{await wnameZiel(nm);lsSet("mp_name",nm)}catch(er){$("#w_err").hidden=false;$("#w_err").textContent="Konnte nicht gespeichert werden ("+(er.code||"Fehler")+").";$("#w_ok").disabled=false}});
+  const warte=(h,t)=>{datenStop();$("#wname").hidden=true;$("#login").hidden=true;$("#app").hidden=true;$("#warte").hidden=false;$("#warteH").textContent=h;$("#warteTxt").textContent=t};
   /* Daten laden – nur die Bereiche, die man sehen darf */
   function start(){
     datenStop();$("#warte").hidden=true;$("#login").hidden=true;$("#app").hidden=false;
@@ -1676,10 +1690,10 @@ if(!configured){
     if(!google){ICH={hof:true,admin:false,status:"aktiv",rechte:{},uid:user.uid,name:meinName()};start();return}
     const ref=S.db.doc("nutzer/"+user.uid);let neu=true,stand="";
     unsubN.push(ref.onSnapshot(async snap=>{
-      if(!snap.exists){if(neu){neu=false;try{await ref.set({name:user.displayName||user.email||"",email:user.email||"",status:"wartet",angelegt:new Date().toISOString()})}
-        catch(e){warte("Kein Zugriff","Anmelden hat nicht geklappt ("+(e.code||"Fehler")+"). Bitte Leopold Bescheid geben.")}}return}
+      if(!snap.exists){if(neu){neu=false;nameSchirm(user.displayName,nm=>ref.set({name:nm,email:user.email||"",status:"wartet",angelegt:new Date().toISOString()}),"Willkommen!",`Du meldest dich zum ersten Mal mit ${user.email||"deinem Google-Konto"} an. Wie heißt du? Der Name erscheint in der App, z. B. bei Aufträgen.`)}return}
       const d=snap.data();
       ICH={hof:false,admin:!!d.admin,status:d.status||"",rechte:d.rechte||{},uid:user.uid,name:d.name||""};
+      if(istMail(d.name)&&d.status!=="gesperrt"){stand="";nameSchirm(d.name,nm=>ref.update({name:nm}),"Wie heißt du?","Bitte trag einmal deinen Namen ein – bisher steht bei dir nur die E-Mail-Adresse.");return}
       if(d.status!=="aktiv"){stand="";warte(d.status==="gesperrt"?"Zugang gesperrt":"Warte auf Freigabe",d.status==="gesperrt"?"Dein Zugang zur App ist gesperrt.":`Hallo ${d.name||""}! Du bist mit ${d.email||"deinem Google-Konto"} angemeldet. Ein Admin muss dich noch freigeben – danach geht die App hier von selbst auf.`);return}
       if(d.name&&meinName()!==d.name)lsSet("mp_name",d.name);
       const neuStand=JSON.stringify([ICH.admin,ICH.rechte]);if(neuStand!==stand){stand=neuStand;start()}else{navRechte();render()}
