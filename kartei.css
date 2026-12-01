@@ -101,3 +101,8 @@
 #vKartei .abst{border:1px solid var(--line);border-left:4px solid #4f8fbf;border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--surface)}
 #vKartei .abst ul{margin:4px 0 8px;padding-left:18px}
 #vKartei .abst li{margin:3px 0}
+#vKartei details.abst summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:6px}
+#vKartei details.abst summary::-webkit-details-marker{display:none}
+#vKartei details.abst summary::after{content:'▸';margin-left:auto;transition:transform .15s}
+#vKartei details.abst[open] summary::after{transform:rotate(90deg)}
+#vKartei details.abst[open] summary{margin-bottom:6px}
