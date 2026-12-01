@@ -262,5 +262,67 @@
     "auflagenr": 60837507
    }
   ]
+ },
+ "auflage_redu": {
+  "n": 28259,
+  "spalten": [
+   "m_row$$",
+   "auflagenr",
+   "kategorie",
+   "redu_abstand"
+  ],
+  "beispiel": [
+   {
+    "m_row$$": "AAA/ovAAEAAAGZDAAt",
+    "auflagenr": 60882377,
+    "kategorie": "50%",
+    "redu_abstand": "  5"
+   },
+   {
+    "m_row$$": "AAA/ovAAEAAAGZDAAu",
+    "auflagenr": 60882377,
+    "kategorie": "75%",
+    "redu_abstand": "  5"
+   },
+   {
+    "m_row$$": "AAA/ovAAEAAAGZDAAv",
+    "auflagenr": 60882377,
+    "kategorie": "90%",
+    "redu_abstand": "  *"
+   }
+  ]
+ },
+ "kode": {
+  "n": 30989,
+  "spalten": [
+   "kode",
+   "kodeliste",
+   "sprache",
+   "kodetext",
+   "sperre"
+  ],
+  "beispiel": [
+   {
+    "kode": "5DNFT",
+    "kodeliste": 30,
+    "sprache": "DE",
+    "kodetext": "5 Tage nach Auftreten von mehr als 10 Eigelegen an 50 Pflanzen",
+    "sperre": "N"
+   },
+   {
+    "kode": "WA854",
+    "kodeliste": 74,
+    "sprache": "DE",
+    "kodetext": "Anwendung nur in der Zeit vom 01. Juli bis 31. August.",
+    "sperre": "N"
+   },
+   {
+    "kode": "VH388",
+    "kodeliste": 74,
+    "sprache": "GB",
+    "kodetext": "In the technical concentrate diquat dibromide the content of 1,2-Dibromethan may not exceed 10 mg/kg.",
+    "sperre": "N"
+   }
+  ]
  }
 }
