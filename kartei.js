@@ -3,7 +3,7 @@
    Daten: Firestore kartei/daten (+ Unter-Sammlungen), Schläge kommen aus den Feldern der Karte. */
 const darfKartei=w=>{if(ICH.hof)return false;if(ICH.admin)return true;const r=(ICH.rechte||{}).kartei||"aus";return w?r==="schreiben":r!=="aus"};
 const KAPP={gmap:el=>googleLib().then(()=>kGoogle(el),()=>kartenLib().then(()=>kLeaflet(el))),db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW};
-let KarteiStart=()=>()=>{},KarteiRender=()=>{};
+let KarteiStart=()=>()=>{},KarteiRender=()=>{},KarteiTally=()=>{};
 (()=>{
 const R0=document.getElementById('vKartei');
 const $=s=>R0.querySelector(s);
@@ -207,9 +207,15 @@ function render(){
   if(KM){try{KMV={c:KM.center(),z:KM.zoom()}}catch(e){}KM=null;KPOLY={}}
   R0.innerHTML=`<div class="khead"><h2>Schlagkartei</h2><span class="ksync">${esc(statusTxt())}</span></div><nav class="kvnav" aria-label="Schlagkartei">${Object.entries(VIEWS).map(([k,v])=>`<button type="button" data-kv="${k}" class="${k===view?'on':''}">${v}</button>`).join('')}</nav><div class="kmain">${body}</div>`;
   if(view==='start'&&READY)initMap();
+  if(typeof VIEW!=='undefined'&&VIEW==='kartei')KarteiTally();
 }
 function go(v){view=VIEWS[v]?v:'start';SE=NEXT_SE;NEXT_SE=null;DE=null;DG=null;BVLP=null;ME=null;pendingDel=null;exOut='';render();R0.scrollIntoView({block:'start'})}
 KarteiRender=render;
+/* Kopfleiste (Tally) in der Kartei: Maßnahmen im Erntejahr, offene Pflichtangaben, nächste Abgabe */
+KarteiTally=function(){const t=document.getElementById('tally');if(!t||!READY)return;const lb=document.getElementById('tallyLbl');if(lb)lb.hidden=true;
+  const ej=ejVon(TODAY,''),M=S.massnahmen.filter(m=>(m.ej||ejVon(m.datum,m.art))===ej),offen=M.filter(m=>gaps(m).length).length;
+  const y=+TODAY.slice(0,4),dl=TODAY<=`${y}-03-31`?`${y}-03-31`:`${y+1}-03-31`,left=diff(TODAY,dl);
+  t.innerHTML=`<div><b>${M.length}</b><span>Maßnahmen EJ ${ej}</span></div><div><b style="color:${offen?'#f6c46d':'inherit'}">${offen}</b><span>Angaben fehlen</span></div><div><b style="color:${left<=30?'#f6c46d':'inherit'}">${left}</b><span>Tage bis Düngedoku ${fmt(dl).slice(0,6)}</span></div>`};
 /* Luftbild-Karte (Google, sonst Esri/OSM) – nutzt die Kartenbausteine der App */
 let KM=null,KMV=null,KPOLY={};
 const ptsOf=s=>s.geo&&s.geo[0]?s.geo[0].map(([lng,lat])=>({lat,lng})):[];
