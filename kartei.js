@@ -2,7 +2,7 @@
    Sichtbar nur mit dem Recht „Schlagkartei“ (Admins immer); der gemeinsame Hof-Login sieht sie nicht.
    Daten: Firestore kartei/daten (+ Unter-Sammlungen), Schläge kommen aus den Feldern der Karte. */
 const darfKartei=w=>{if(ICH.hof)return false;if(ICH.admin)return true;const r=(ICH.rechte||{}).kartei||"aus";return w?r==="schreiben":r!=="aus"};
-const KAPP={gmap:el=>googleLib().then(()=>kGoogle(el),()=>kartenLib().then(()=>kLeaflet(el))),db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW,masch:()=>{try{return S.m.filter(m=>!m.abgemeldet&&m.name).map(m=>({name:String(m.name).trim(),kat:katOf(m)})).sort((a,b)=>(/traktor|schlepper/i.test(b.kat)-/traktor|schlepper/i.test(a.kat))||a.kat.localeCompare(b.kat,'de')||a.name.localeCompare(b.name,'de'))}catch(e){return []}}};
+const KAPP={gmap:el=>googleLib().then(()=>kGoogle(el),()=>kartenLib().then(()=>kLeaflet(el))),db:()=>S.db,felderOk:()=>darfFelder(false),ha:p=>flaecheHa(p),nutz:f=>nutzung(f),view:()=>VIEW,masch:()=>{try{return S.m.filter(m=>!m.abgemeldet&&m.name&&!istOldtimer(m)).map(m=>({name:String(m.name).trim(),kat:katOf(m)})).sort((a,b)=>(/traktor|schlepper/i.test(b.kat)-/traktor|schlepper/i.test(a.kat))||a.kat.localeCompare(b.kat,'de')||a.name.localeCompare(b.name,'de'))}catch(e){return []}}};
 let KarteiStart=()=>()=>{},KarteiRender=()=>{},KarteiTally=()=>{};
 (()=>{
 const R0=document.getElementById('vKartei');
