@@ -3,7 +3,7 @@ importScripts("firebase-config.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE = "maschinenpark-v153";
+const CACHE = "maschinenpark-v154";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "apple-touch-icon.png", "logo.png", "kartei.js", "kartei.css"];
 
@@ -34,8 +34,9 @@ self.addEventListener("fetch", e => {
   }
   // Eigene Dateien: erst Netz (damit Updates sofort ankommen), ohne Netz aus dem Cache.
   if (url.origin !== location.origin) return;
+  // no-cache: am Server nachfragen statt bis zu 10 Min. alte Kopie aus dem Browser-Cache zu nehmen
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(e.request, { cache: "no-cache" }).then(res => {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(e.request, copy));
       return res;
