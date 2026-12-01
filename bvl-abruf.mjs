@@ -108,10 +108,40 @@ if (auflagen.length) {
     D(k)[code === "NB6621" ? "t" : "m"] = 1;
   }
 }
-const detTxt = JSON.stringify({ stand, abgerufen: new Date().toISOString().slice(0, 10), det });
+// ---------- Abstandsauflagen (NW = Gewässer, NT = Saumbiotope/Nichtziel) inkl. reduzierter Abstände ----------
+const [redu, kode] = [await tab("auflage_redu"), await tab("kode")];
+const reduBy = new Map();     // auflagenr -> {Kategorie: Abstand}
+if (redu.length) {
+  const R = redu[0], NR = feld(R, /^auflagenr$/i), KA = feld(R, /kategorie|klasse|abdrift/i), AB = feld(R, /redu_abstand|abstand/i);
+  console.log("auflage_redu-Spalten:", Object.keys(R).join(", "));
+  for (const r of redu) { const k = zahl(r[KA]), a = r[AB]; if (k == null || a == null) continue; const o = reduBy.get(r[NR]) || {}; o[k] = +a; reduBy.set(r[NR], o); }
+}
+const awgKult = new Map();
+if (awgKultur.length) { const K = awgKultur[0], KID = feld(K, /^awg_id$/i), KK = feld(K, /^kultur$/i), AUS = feld(K, /ausgenommen/i);
+  for (const r of awgKultur) { if (AUS && /^j/i.test(String(r[AUS]))) continue; if (!awgKult.has(r[KID])) awgKult.set(r[KID], []); awgKult.get(r[KID]).push(String(r[KK] || "").trim()); } }
+const txt = {}, aktiv = new Set(list.map(x => norm(x[1])));
+if (auflagen.length) {
+  const U = auflagen[0], EB = feld(U, /^ebene$/i), AU = feld(U, /^auflage$/i), AB = feld(U, /^abstand$/i), KU = feld(U, /^kultur$/i), NR = feld(U, /^auflagenr$/i), RA = feld(U, /^redu_abstand$/i), TE = feld(U, /anwendungstechnik/i);
+  for (const r of auflagen) {
+    const code = String(r[AU] || "").toUpperCase(); if (!/^(NW|NT)\d/.test(code)) continue;
+    const e = String(r[EB] || ""), k = awgKennr.get(e) || norm(e); if (!k || !aktiv.has(k)) continue;
+    const ku = r[KU] ? [String(r[KU]).trim()] : (awgKennr.has(e) ? awgKult.get(e) || [] : []);
+    const red = reduBy.get(r[NR]) || (r[RA] != null ? { x: +r[RA] } : null);
+    const eintrag = [code, r[AB] != null ? +r[AB] : null, red, ku.length ? ku : null, r[TE] || null];
+    const L = D(k).a || (D(k).a = []), key = JSON.stringify(eintrag);
+    if (!L.some(x => JSON.stringify(x) === key)) L.push(eintrag);
+    txt[code] = "";
+  }
+}
+if (kode.length) {
+  const C = kode[0], KO = feld(C, /^kode$/i), TX = feld(C, /kodetext|text/i), SP = feld(C, /sprache/i);
+  console.log("kode-Spalten:", Object.keys(C).join(", "));
+  for (const r of kode) { const c = String(r[KO] || "").toUpperCase(); if (c in txt && (!SP || /de/i.test(String(r[SP] || "de"))) && !txt[c]) txt[c] = String(r[TX] || "").replace(/\s+/g, " ").trim(); }
+}
+const detTxt = JSON.stringify({ stand, abgerufen: new Date().toISOString().slice(0, 10), det, txt });
 let detAlt = ""; try { detAlt = JSON.stringify({ ...JSON.parse(await readFile("bvl/details.json", "utf8")), abgerufen: new Date().toISOString().slice(0, 10) }); } catch (_) {}
 await mkdir("bvl", { recursive: true });
 if (detAlt !== detTxt) await writeFile("bvl/details.json", detTxt);
 await writeFile("bvl/schema.json", JSON.stringify(schema, null, 1));
 const n = Object.values(det);
-console.log(`Details: ${n.length} Mittel, ${n.filter(x => x.t).length} mit NB6621, ${n.filter(x => x.m).length} mit NB6623, ${n.filter(x => x.w).length} mit Wartezeiten, ${n.filter(x => x.b).length} mit BBCH`);
+console.log(`Details: ${n.length} Mittel, ${n.filter(x => x.t).length} mit NB6621, ${n.filter(x => x.m).length} mit NB6623, ${n.filter(x => x.w).length} mit Wartezeiten, ${n.filter(x => x.b).length} mit BBCH, ${n.filter(x => x.a).length} mit Abstandsauflagen, ${Object.values(txt).filter(Boolean).length}/${Object.keys(txt).length} Auflagentexte`);

@@ -98,3 +98,6 @@
 @media(max-width:640px){#vKartei .anbau{grid-template-columns:minmax(0,1fr)}#vKartei .atab .note{display:none}#vKartei .atab th,#vKartei .atab td{padding:7px 4px}#vKartei .pie{width:min(220px,70%);margin:0 auto}}
 #vKartei .anbau .tw{overflow-x:auto}
 @media(max-width:640px){#vKartei .atab th:nth-child(4),#vKartei .atab td:nth-child(4){display:none}#vKartei .atab td:first-child,#vKartei .atab th:first-child{white-space:normal;min-width:0}#vKartei .atab{font-size:.88rem}}
+#vKartei .abst{border:1px solid var(--line);border-left:4px solid #4f8fbf;border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--surface)}
+#vKartei .abst ul{margin:4px 0 8px;padding-left:18px}
+#vKartei .abst li{margin:3px 0}
