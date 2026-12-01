@@ -9,7 +9,7 @@ const BASE = "https://psm-api.bvl.bund.de/ords/psm/api-v1/";
 async function alle(tabelle) {
   const out = [];
   let url = `${BASE}${tabelle}/?limit=500&offset=0`, runden = 0;
-  while (url && runden++ < 400) {
+  while (url && runden++ < 3000) {
     const r = await fetch(url, { headers: { accept: "application/json" } });
     if (!r.ok) throw new Error(`${tabelle}: HTTP ${r.status}`);
     const j = await r.json();
@@ -57,3 +57,61 @@ if (alt && alt.stand === stand && JSON.stringify(alt.list) === JSON.stringify(li
   }));
   console.log(`Gespeichert: ${list.length} Mittel, Stand ${stand || "unbekannt"}`);
 }
+
+// ---------- Pflichten je Mittel: Auflagen (NB6621/NB6623), Wartezeiten und BBCH-Stadien je Kultur ----------
+// Spaltennamen werden tolerant gesucht; bvl/schema.json hält die echten Spalten + Beispielzeilen fest.
+const schema = {};
+async function tab(name) {
+  try { const r = await alle(name); schema[name] = { n: r.length, spalten: r[0] ? Object.keys(r[0]) : [], beispiel: r.slice(0, 3) }; console.log(`${name}: ${r.length} Zeilen`); return r; }
+  catch (e) { schema[name] = { fehler: e.message }; console.log(`${name} nicht abrufbar:`, e.message); return []; }
+}
+const norm = k => String(k ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+const zahl = v => { const m = String(v ?? "").match(/\d+/); return m ? +m[0] : null; };
+const [awg, awgKultur, awgWz, auflagen] = [await tab("awg"), await tab("awg_kultur"), await tab("awg_wartezeit"), await tab("auflagen")];
+
+const det = {};               // kennr(normiert) -> { t:1 (NB6621), m:1 (NB6623), w:{EPPO:Tage}, b:{EPPO:[von,bis]} }
+const D = k => det[k] || (det[k] = {});
+const awgKennr = new Map();   // awg_id -> kennr(normiert)
+if (awg.length) {
+  const A = awg[0], ID = feld(A, /^awg_id$/i), KN = feld(A, /^kennr$/i);
+  const SV = feld(A, /stadium_kultur_von|stadium_von/i), SB = feld(A, /stadium_kultur_bis|stadium_bis/i);
+  console.log("awg-Spalten:", Object.keys(A).join(", "));
+  const kultByAwg = new Map();
+  if (awgKultur.length) {
+    const K = awgKultur[0], KID = feld(K, /^awg_id$/i), KK = feld(K, /^kultur$/i) || feld(K, /kultur/i), AUS = feld(K, /ausgenommen/i);
+    for (const r of awgKultur) { if (AUS && /^(j|ja|true|1)$/i.test(String(r[AUS]))) continue; const a = r[KID]; if (!kultByAwg.has(a)) kultByAwg.set(a, []); kultByAwg.get(a).push(String(r[KK] || "").trim()); }
+  }
+  for (const r of awg) {
+    const id = r[ID], k = norm(r[KN]); if (!id || !k) continue; awgKennr.set(id, k);
+    const v = SV ? zahl(r[SV]) : null, b = SB ? zahl(r[SB]) : null;
+    if (v != null || b != null) for (const ku of kultByAwg.get(id) || []) {
+      const o = D(k).b || (D(k).b = {}), alt = o[ku];
+      const nv = v ?? 0, nb = b ?? 99;   // mehrere Indikationen: weitesten Bereich nehmen
+      o[ku] = alt ? [Math.min(alt[0], nv), Math.max(alt[1], nb)] : [nv, nb];
+    }
+  }
+}
+if (awgWz.length) {
+  const W = awgWz[0], ID = feld(W, /^awg_id$/i), KU = feld(W, /^kultur$/i) || feld(W, /kultur/i), T = feld(W, /gesetzt_wartezeit$/i) || feld(W, /wartezeit$/i) || feld(W, /tage/i);
+  console.log("awg_wartezeit-Spalten:", Object.keys(W).join(", "));
+  for (const r of awgWz) {
+    const k = awgKennr.get(r[ID]), t = zahl(r[T]), ku = String(r[KU] || "").trim(); if (!k || t == null || !ku) continue;
+    const o = D(k).w || (D(k).w = {}); o[ku] = Math.max(o[ku] || 0, t);   // längste Wartezeit je Kultur
+  }
+}
+if (auflagen.length) {
+  const U = auflagen[0], EB = feld(U, /^ebene$/i), AU = feld(U, /^auflage$/i) || feld(U, /auflage/i);
+  console.log("auflagen-Spalten:", Object.keys(U).join(", "));
+  for (const r of auflagen) {
+    const code = String(r[AU] || "").toUpperCase(); if (code !== "NB6621" && code !== "NB6623") continue;
+    const e = String(r[EB] || ""), k = awgKennr.get(e) || norm(e); if (!k) continue;
+    D(k)[code === "NB6621" ? "t" : "m"] = 1;
+  }
+}
+const detTxt = JSON.stringify({ stand, abgerufen: new Date().toISOString().slice(0, 10), det });
+let detAlt = ""; try { detAlt = JSON.stringify({ ...JSON.parse(await readFile("bvl/details.json", "utf8")), abgerufen: new Date().toISOString().slice(0, 10) }); } catch (_) {}
+await mkdir("bvl", { recursive: true });
+if (detAlt !== detTxt) await writeFile("bvl/details.json", detTxt);
+await writeFile("bvl/schema.json", JSON.stringify(schema, null, 1));
+const n = Object.values(det);
+console.log(`Details: ${n.length} Mittel, ${n.filter(x => x.t).length} mit NB6621, ${n.filter(x => x.m).length} mit NB6623, ${n.filter(x => x.w).length} mit Wartezeiten, ${n.filter(x => x.b).length} mit BBCH`);

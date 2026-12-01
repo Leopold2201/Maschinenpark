@@ -68,6 +68,7 @@ KarteiStart=()=>{
   COLS.forEach(c=>sub(db().collection(BASE+'/'+c),c,s=>{S[c]=s.docs.map(d=>({...d.data(),id:d.id}));LAST[c]={};S[c].forEach(x=>LAST[c][x.id]=JSON.stringify(clean(x)));if(c==='duenger')seed(s);if(c==='massnahmen')fixAnw()}));
   sub(dref(BASE),'set',d=>{const v=d.exists?d.data():{};if(Array.isArray(v.anwender))S.anwender=v.anwender;if(Array.isArray(v.maschinen))S.maschinen=v.maschinen;S.he=v.he||{zusatz:false};LAST.set=JSON.stringify(setOf())});
   sub(dref('kartei/bvl'),'bvl',d=>{BVLMAN=d.exists?d.data():null;pickBvl()});
+  fetch('bvl/details.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&j.det){BVLDET=j.det;BVLDETSTAND=j.stand||j.abgerufen||'';if(READY)render()}}).catch(()=>{});
   fetch('bvl/mittel.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(j=>{if(j&&Array.isArray(j.list)&&j.list.length){BVLFILE={stand:j.stand||j.abgerufen||'',abgerufen:j.abgerufen||'',list:j.list,quelle:'auto'};pickBvl();render()}}).catch(()=>{});
   return ()=>{un.forEach(f=>f());READY=false;seeded=false};
 };
@@ -101,6 +102,13 @@ TO.addEventListener('click',e=>{if(!e.target.closest('button'))return;const u=TO
 
 const schlag=id=>S.schlaege.find(s=>s.id===id);
 const mittel=id=>S.mittel.find(m=>m.id===id);
+/* Pflichten je Mittel aus der BVL-Datenbank (bvl/details.json, monatlich): t=NB6621, m=NB6623, w=Wartezeit je EPPO, b=BBCH je EPPO */
+let BVLDET={},BVLDETSTAND='';
+const detOf=mi=>mi&&mi.znr?BVLDET[String(mi.znr).replace(/[^0-9A-Za-z]/g,'').toUpperCase()]||null:null;
+const eppoM=m=>{const s=schlag(m.schlagId);return m.eppo||eppoOf(m.kultur)||(s&&s.eppo)||''};
+const wzOf=(mi,ep)=>{if(pn(mi.wz)>0)return pn(mi.wz);const d=detOf(mi);return d&&d.w&&ep&&d.w[ep]!=null?d.w[ep]:0};
+const bbchOf=(mi,ep)=>{const d=detOf(mi);return d&&d.b&&ep&&d.b[ep]||null};
+const zeitGrund=L=>{const D=L.map(detOf);if(D.some(d=>d&&d.t))return 'Auflage NB6621';if(L.length>1&&D.some(d=>d&&d.m))return 'Tankmischung mit NB6623';if(L.some(mi=>mi.zeit))return 'Mittel ist auf Tageszeit beschränkt';return ''};
 const cropColor=s=>CROPC[s.eppo]||(/grünland|wiese/i.test(s.kultur||'')?'#a6cf8e':/stillleg/i.test(s.kultur||'')?'#ddd5c3':/weihnacht|tanne/i.test(s.kultur||'')?'#5f9a6e':s.kultur?'#c9d6a3':'#ebe6dc');
 const byName=(a,b)=>a.name.localeCompare(b.name,'de');
 const sorted=()=>[...S.schlaege].sort(byName);
@@ -147,13 +155,16 @@ function checks(m){
     add('Aufwandmenge je Mittel',mi.every(x=>pn(x.menge)>0));
   }
   add('Datum der Anwendung',m.datum);
-  const needT=mi.some(x=>mittel(x.mittelId)&&mittel(x.mittelId).zeit);
-  if(needT&&neu)add('Uhrzeit (Mittel ist auf Tageszeit beschränkt)',m.uhrzeit);
+  const mis=mi.map(x=>mittel(x.mittelId)).filter(Boolean),tg=zeitGrund(mis);
+  if(tg&&neu)add(`Uhrzeit (${tg})`,m.uhrzeit);
   add('Schlag und behandelte Fläche',s&&pn(m.flaeche)>0);
   if(neu){
     add('Geografische Lage (FLIK oder Koordinaten)',s&&(s.flik||(s.lat&&s.lng)),s?'beim Schlag ergänzen':'');
     add('Kultur als EPPO-Code',m.eppo||eppoOf(m.kultur)||(s&&s.eppo),s?'beim Schlag ergänzen':'');
-    add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null,'nur Pflicht, wenn die Indikation des Mittels an Stadien gebunden ist',true);
+    const ep=eppoM(m),rg=mis.map(x=>bbchOf(x,ep)).filter(Boolean);
+    if(rg.length){const v=Math.max(...rg.map(r=>r[0])),b=Math.min(...rg.map(r=>r[1])),has=m.bbch!==''&&m.bbch!=null,n=pn(m.bbch),inR=has&&n!=null&&n>=v&&n<=b;
+      add('BBCH-Stadium (laut Zulassung an Stadien gebunden)',inR,has?`${m.bbch} liegt außerhalb der Zulassung (BBCH ${v}–${b})`:`erlaubt laut Zulassung: BBCH ${v}–${b}`)}
+    else add('BBCH-Stadium',m.bbch!==''&&m.bbch!=null,'nur Pflicht, wenn die Indikation des Mittels an Stadien gebunden ist',true);
   }else add('Kultur',m.kultur||(s&&s.kultur));
   return list;
 }
@@ -162,7 +173,7 @@ const psmAll=()=>S.massnahmen.filter(m=>m.art==='PSM');
 function used(id){return psmAll().reduce((t,m)=>t+(m.mittel||[]).filter(x=>x.mittelId===id).reduce((a,x)=>a+(pn(x.menge)||0)*(pn(m.flaeche)||0),0),0)}
 function waitUntil(sid){
   let best=null;
-  psmAll().filter(m=>m.schlagId===sid).forEach(m=>(m.mittel||[]).forEach(x=>{const mi=mittel(x.mittelId);if(mi&&pn(mi.wz)>0){const d=addDays(m.datum,pn(mi.wz));if(!best||d>best.d)best={d,name:mi.name}}}));
+  psmAll().filter(m=>m.schlagId===sid).forEach(m=>(m.mittel||[]).forEach(x=>{const mi=mittel(x.mittelId),wt=mi&&wzOf(mi,eppoM(m));if(wt>0){const d=addDays(m.datum,wt);if(!best||d>best.d)best={d,name:mi.name}}}));
   return best;
 }
 const lastOf=(sid,art)=>S.massnahmen.filter(m=>m.schlagId===sid&&(!art||m.art===art)).sort((a,b)=>b.datum.localeCompare(a.datum))[0];
@@ -263,7 +274,7 @@ function checkPanel(){
   if(F.art!=='PSM')return '<h3>Prüfung</h3><p class="note">Für diese Maßnahme gibt es keine Pflichtfelder nach Pflanzenschutzrecht. Datum und Schlag genügen. Für Düngung gelten die Aufzeichnungspflichten der Düngeverordnung.</p>';
   const c=checks(F),bad=c.filter(x=>!x.ok&&!x.soft).length,s=schlag(F.schlagId);
   const auf=F.mittel.map(x=>mittel(x.mittelId)).filter(Boolean);
-  let wz='';auf.forEach(mi=>{if(pn(mi.wz)>0&&F.datum){const d=addDays(F.datum,pn(mi.wz));if(!wz||d>wz)wz=d}});
+  let wz='';const epF=eppoM(F);auf.forEach(mi=>{const wt=wzOf(mi,epF);if(wt>0&&F.datum){const d=addDays(F.datum,wt);if(!wz||d>wz)wz=d}});
   return `<h3 style="margin-bottom:10px">Kontrollfest?</h3><div class="verdict ${bad?'no':'ok'}">${bad?bad+' Pflichtangabe'+(bad>1?'n fehlen':' fehlt'):'Alle Pflichtangaben vorhanden'}</div>
 <ul class="chk">${c.map(x=>`<li><span class="s ${x.ok?'y':x.soft?'w':'n'}">${x.ok?'✓':x.soft?'?':'!'}</span><span>${esc(x.label)}${!x.ok&&x.hint?'<br><span class="note">'+esc(x.hint)+'</span>':''}</span></li>`).join('')}</ul>
 ${s&&pn(F.flaeche)>0&&auf.length?`<p class="note" style="margin-top:12px">Gesamtmenge: ${F.mittel.filter(x=>mittel(x.mittelId)).map(x=>esc(mittel(x.mittelId).name)+' '+num((pn(x.menge)||0)*pn(F.flaeche))+' '+esc(mittel(x.mittelId).einheit)).join(' · ')}</p>`:''}
@@ -317,7 +328,7 @@ ${f?`<div class="card"><h3 style="margin-bottom:12px">${f.id?'Mittel bearbeiten'
 <label>Auflagen<input data-me="auflagen" value="${esc(f.auflagen)}" placeholder="z. B. NW605-1, NT102"></label>
 <label><input type="checkbox" data-me="zeit" ${f.zeit?'checked':''}>Anwendung auf bestimmte Tageszeiten beschränkt – Uhrzeit wird Pflicht</label>
 <div class="acts"><button data-act="meSave">Speichern</button><button class="ghost" data-act="meCancel">Abbrechen</button>${f.id&&!psmAll().some(m=>(m.mittel||[]).some(x=>x.mittelId===f.id))?'<button class="danger" data-act="meDel">Mittel löschen</button>':''}</div></div>`:'<div class="acts" style="margin-bottom:14px"><button data-act="meNew">+ Mittel anlegen</button></div>'}
-<div class="card list">${S.mittel.map(m=>{const u=used(m.id),z=pn(m.zugang)||0,r=z-u,p=z>0?Math.max(0,Math.min(100,r/z*100)):0;return `<div class="it"><div><b>${esc(m.name)}</b> <span class="chip">${esc(m.typ||'–')}</span><br><span class="note">Zul.-Nr. ${esc(m.znr||'fehlt')} · Wartezeit ${pn(m.wz)>0?num(m.wz)+' Tage':'keine/F'}${m.zeit?' · Uhrzeit Pflicht':''}</span>${m.ende?(m.ende<TODAY?` <span class="chip no">Zulassung abgelaufen ${fmt(m.ende)} – Aufbrauchfrist prüfen</span>`:diff(TODAY,m.ende)<180?` <span class="chip no">Zulassung endet ${fmt(m.ende)}</span>`:''):''}
+<div class="card list">${S.mittel.map(m=>{const u=used(m.id),z=pn(m.zugang)||0,r=z-u,p=z>0?Math.max(0,Math.min(100,r/z*100)):0;return `<div class="it"><div><b>${esc(m.name)}</b> <span class="chip">${esc(m.typ||'–')}</span><br><span class="note">Zul.-Nr. ${esc(m.znr||'fehlt')} · Wartezeit ${pn(m.wz)>0?num(m.wz)+' Tage':(()=>{const d=detOf(m);return d&&d.w?'je Kultur laut BVL':'keine/F'})()}${(()=>{const d=detOf(m);return d&&d.t?' · NB6621: Uhrzeit Pflicht':d&&d.m?' · NB6623: Uhrzeit bei Tankmischung':m.zeit?' · Uhrzeit Pflicht':''})()}${(()=>{const d=detOf(m);if(!d||!d.w)return '';const W=Object.entries(d.w).filter(([k])=>S.schlaege.some(x=>x.eppo===k)).map(([k,t])=>(EPPO.find(e=>e[0]===k)||[k,k])[1]+' '+t+' T');return W.length?'<br>Wartezeit: '+esc(W.join(' · ')):''})()}${(()=>{const d=detOf(m);if(!d||!d.b)return '';const B=Object.entries(d.b).filter(([k])=>S.schlaege.some(x=>x.eppo===k)).map(([k,r])=>(EPPO.find(e=>e[0]===k)||[k,k])[1]+' '+r[0]+'–'+r[1]);return B.length?'<br>BBCH: '+esc(B.join(' · ')):''})()}</span>${m.ende?(m.ende<TODAY?` <span class="chip no">Zulassung abgelaufen ${fmt(m.ende)} – Aufbrauchfrist prüfen</span>`:diff(TODAY,m.ende)<180?` <span class="chip no">Zulassung endet ${fmt(m.ende)}</span>`:''):''}
 <div class="meter ${r<0||p<15?'low':''}"><i style="width:${p}%"></i></div><span class="note">Bestand ${num(r)} ${esc(m.einheit)} (Zugang ${num(z)}, verbraucht ${num(u)})</span></div><button class="ghost small" data-act="meEdit" data-id="${esc(m.id)}">Bearbeiten</button></div>`}).join('')||'<p class="note">Noch keine Mittel.</p>'}</div>`;
 }
 
