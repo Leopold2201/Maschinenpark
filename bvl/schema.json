@@ -1,6 +1,6 @@
 {
  "awg": {
-  "n": 31003,
+  "n": 31205,
   "spalten": [
    "m_row$$",
    "awg_id",
@@ -34,102 +34,102 @@
   ],
   "beispiel": [
    {
-    "m_row$$": "AAA/o1AAEAAABenAAa",
-    "awg_id": "006299-61/00-002",
-    "kennr": "006299-61",
+    "m_row$$": "AABA69AAEAAABeJAAg",
+    "awg_id": "038581-00/01-001",
+    "kennr": "038581-00",
+    "antragnr": "01",
+    "awgnr": "001",
+    "anwendungen_anz_je_befall": 1,
+    "anwendungen_max_je_vegetation": 1,
+    "anwendungsbereich": "FX",
+    "anwendungstechnik": "SXX",
+    "aw_abstand_bis": null,
+    "aw_abstand_einheit": null,
+    "aw_abstand_von": null,
+    "einsatzgebiet": "A",
+    "kultur_erl": null,
+    "schadorg_erl": null,
+    "stadium_kultur_bem": null,
+    "stadium_kultur_bis": "18",
+    "stadium_kultur_kodeliste": 152,
+    "stadium_kultur_von": "12",
+    "stadium_schadorg_bem": null,
+    "stadium_schadorg_bis": null,
+    "stadium_schadorg_kodeliste": null,
+    "stadium_schadorg_von": null,
+    "wirkungsbereich": "H",
+    "genehmigung": "N",
+    "huk": "N",
+    "anwenderkategorie": "Beruflich",
+    "mittelaufwand": 1,
+    "aufwand_pro_jahr_einheit": "LH"
+   },
+   {
+    "m_row$$": "AABA69AAEAAABeJAAh",
+    "awg_id": "038651-00/00-001",
+    "kennr": "038651-00",
+    "antragnr": "00",
+    "awgnr": "001",
+    "anwendungen_anz_je_befall": 1,
+    "anwendungen_max_je_vegetation": 1,
+    "anwendungsbereich": "FX",
+    "anwendungstechnik": "SXX",
+    "aw_abstand_bis": null,
+    "aw_abstand_einheit": null,
+    "aw_abstand_von": null,
+    "einsatzgebiet": "A",
+    "kultur_erl": null,
+    "schadorg_erl": null,
+    "stadium_kultur_bem": null,
+    "stadium_kultur_bis": "18",
+    "stadium_kultur_kodeliste": 152,
+    "stadium_kultur_von": "12",
+    "stadium_schadorg_bem": null,
+    "stadium_schadorg_bis": null,
+    "stadium_schadorg_kodeliste": null,
+    "stadium_schadorg_von": null,
+    "wirkungsbereich": "H",
+    "genehmigung": "N",
+    "huk": "N",
+    "anwenderkategorie": "Beruflich",
+    "mittelaufwand": null,
+    "aufwand_pro_jahr_einheit": "LH"
+   },
+   {
+    "m_row$$": "AABA69AAEAAABeJAAi",
+    "awg_id": "038651-00/00-002",
+    "kennr": "038651-00",
     "antragnr": "00",
     "awgnr": "002",
-    "anwendungen_anz_je_befall": 3,
-    "anwendungen_max_je_vegetation": 3,
+    "anwendungen_anz_je_befall": 1,
+    "anwendungen_max_je_vegetation": 1,
     "anwendungsbereich": "FX",
-    "anwendungstechnik": "PXX",
-    "aw_abstand_bis": 14,
-    "aw_abstand_einheit": "D",
-    "aw_abstand_von": 8,
-    "einsatzgebiet": "Z",
+    "anwendungstechnik": "SXX",
+    "aw_abstand_bis": null,
+    "aw_abstand_einheit": null,
+    "aw_abstand_von": null,
+    "einsatzgebiet": "A",
     "kultur_erl": null,
     "schadorg_erl": null,
     "stadium_kultur_bem": null,
-    "stadium_kultur_bis": null,
-    "stadium_kultur_kodeliste": null,
-    "stadium_kultur_von": null,
+    "stadium_kultur_bis": "18",
+    "stadium_kultur_kodeliste": 152,
+    "stadium_kultur_von": "12",
     "stadium_schadorg_bem": null,
     "stadium_schadorg_bis": null,
     "stadium_schadorg_kodeliste": null,
     "stadium_schadorg_von": null,
-    "wirkungsbereich": "F",
+    "wirkungsbereich": "H",
     "genehmigung": "N",
-    "huk": "J",
-    "anwenderkategorie": "Nichtberuflich",
+    "huk": "N",
+    "anwenderkategorie": "Beruflich",
     "mittelaufwand": null,
-    "aufwand_pro_jahr_einheit": null
-   },
-   {
-    "m_row$$": "AAA/o1AAEAAABenAAb",
-    "awg_id": "006299-60/00-003",
-    "kennr": "006299-60",
-    "antragnr": "00",
-    "awgnr": "003",
-    "anwendungen_anz_je_befall": 3,
-    "anwendungen_max_je_vegetation": 3,
-    "anwendungsbereich": "FX",
-    "anwendungstechnik": "PXX",
-    "aw_abstand_bis": 14,
-    "aw_abstand_einheit": "D",
-    "aw_abstand_von": 8,
-    "einsatzgebiet": "Z",
-    "kultur_erl": null,
-    "schadorg_erl": null,
-    "stadium_kultur_bem": null,
-    "stadium_kultur_bis": null,
-    "stadium_kultur_kodeliste": null,
-    "stadium_kultur_von": null,
-    "stadium_schadorg_bem": null,
-    "stadium_schadorg_bis": null,
-    "stadium_schadorg_kodeliste": null,
-    "stadium_schadorg_von": null,
-    "wirkungsbereich": "F",
-    "genehmigung": "N",
-    "huk": "J",
-    "anwenderkategorie": "Nichtberuflich",
-    "mittelaufwand": null,
-    "aufwand_pro_jahr_einheit": null
-   },
-   {
-    "m_row$$": "AAA/o1AAEAAABenAAc",
-    "awg_id": "006299-61/00-003",
-    "kennr": "006299-61",
-    "antragnr": "00",
-    "awgnr": "003",
-    "anwendungen_anz_je_befall": 3,
-    "anwendungen_max_je_vegetation": 3,
-    "anwendungsbereich": "FX",
-    "anwendungstechnik": "PXX",
-    "aw_abstand_bis": 14,
-    "aw_abstand_einheit": "D",
-    "aw_abstand_von": 8,
-    "einsatzgebiet": "Z",
-    "kultur_erl": null,
-    "schadorg_erl": null,
-    "stadium_kultur_bem": null,
-    "stadium_kultur_bis": null,
-    "stadium_kultur_kodeliste": null,
-    "stadium_kultur_von": null,
-    "stadium_schadorg_bem": null,
-    "stadium_schadorg_bis": null,
-    "stadium_schadorg_kodeliste": null,
-    "stadium_schadorg_von": null,
-    "wirkungsbereich": "F",
-    "genehmigung": "N",
-    "huk": "J",
-    "anwenderkategorie": "Nichtberuflich",
-    "mittelaufwand": null,
-    "aufwand_pro_jahr_einheit": null
+    "aufwand_pro_jahr_einheit": "LH"
    }
   ]
  },
  "awg_kultur": {
-  "n": 42721,
+  "n": 42975,
   "spalten": [
    "m_row$$",
    "awg_id",
@@ -139,30 +139,30 @@
   ],
   "beispiel": [
    {
-    "m_row$$": "AAA/o/AAEAAACZ0AB4",
-    "awg_id": "00A814-61/00-003",
-    "kultur": "AVESW",
+    "m_row$$": "AABA7HAAEAAACZ8ABv",
+    "awg_id": "008629-61/00-055",
+    "kultur": "NNNZZ",
     "ausgenommen": "N",
     "sortier_nr": 1
    },
    {
-    "m_row$$": "AAA/o/AAEAAACZ0AB5",
-    "awg_id": "00A814-60/00-003",
-    "kultur": "AVESA",
+    "m_row$$": "AABA7HAAEAAACZ8ABw",
+    "awg_id": "008629-62/00-055",
+    "kultur": "NNNZZ",
     "ausgenommen": "N",
-    "sortier_nr": 2
+    "sortier_nr": 1
    },
    {
-    "m_row$$": "AAA/o/AAEAAACZ0AB6",
-    "awg_id": "00A814-61/00-003",
-    "kultur": "AVESA",
+    "m_row$$": "AABA7HAAEAAACZ8ABx",
+    "awg_id": "008629-63/00-055",
+    "kultur": "NNNZZ",
     "ausgenommen": "N",
-    "sortier_nr": 2
+    "sortier_nr": 1
    }
   ]
  },
  "awg_wartezeit": {
-  "n": 41614,
+  "n": 41938,
   "spalten": [
    "m_row$$",
    "awg_wartezeit_nr",
@@ -176,42 +176,42 @@
   ],
   "beispiel": [
    {
-    "m_row$$": "AAA/pRAAEAAAEwxAAP",
-    "awg_wartezeit_nr": 189674,
-    "awg_id": "00A657-62/00-021",
-    "kultur": "AVESA",
+    "m_row$$": "AABA7ZAAEAAAExYABj",
+    "awg_wartezeit_nr": 177578,
+    "awg_id": "027821-62/00-005",
+    "kultur": "NNNZW",
     "anwendungsbereich": "FX",
     "erlaeuterung": null,
     "sortier_nr": 1,
     "gesetzt_wartezeit": null,
-    "gesetzt_wartezeit_bem": "XF"
+    "gesetzt_wartezeit_bem": "XN"
    },
    {
-    "m_row$$": "AAA/pRAAEAAAEwxAAQ",
-    "awg_wartezeit_nr": 189674,
-    "awg_id": "00A657-63/00-021",
-    "kultur": "AVESA",
+    "m_row$$": "AABA7ZAAEAAAExYABk",
+    "awg_wartezeit_nr": 177578,
+    "awg_id": "027821-63/00-005",
+    "kultur": "NNNZW",
     "anwendungsbereich": "FX",
     "erlaeuterung": null,
     "sortier_nr": 1,
     "gesetzt_wartezeit": null,
-    "gesetzt_wartezeit_bem": "XF"
+    "gesetzt_wartezeit_bem": "XN"
    },
    {
-    "m_row$$": "AAA/pRAAEAAAEwxAAR",
-    "awg_wartezeit_nr": 189674,
-    "awg_id": "00A657-64/00-021",
-    "kultur": "AVESA",
+    "m_row$$": "AABA7ZAAEAAAExYABl",
+    "awg_wartezeit_nr": 177578,
+    "awg_id": "027821-64/00-005",
+    "kultur": "NNNZW",
     "anwendungsbereich": "FX",
     "erlaeuterung": null,
     "sortier_nr": 1,
     "gesetzt_wartezeit": null,
-    "gesetzt_wartezeit_bem": "XF"
+    "gesetzt_wartezeit_bem": "XN"
    }
   ]
  },
  "auflagen": {
-  "n": 131606,
+  "n": 132806,
   "spalten": [
    "m_row$$",
    "auflage",
@@ -226,45 +226,45 @@
   ],
   "beispiel": [
    {
-    "m_row$$": "AAA/oxAAEAAAAKIABM",
-    "auflage": "SB001",
+    "m_row$$": "AABA65AAEAAAAKIAA/",
+    "auflage": "NW701",
     "weitere_bedingung": null,
-    "ebene": "008047-73",
+    "ebene": "024138-00/00-017",
     "kultur": null,
     "anwendungstechnik": null,
     "abstand": null,
-    "anwendbest": "N",
+    "anwendbest": "J",
     "redu_abstand": null,
-    "auflagenr": 60837505
+    "auflagenr": 61145510
    },
    {
-    "m_row$$": "AAA/oxAAEAAAAKIABN",
-    "auflage": "SB001",
+    "m_row$$": "AABA65AAEAAAAKIABA",
+    "auflage": "VV600",
     "weitere_bedingung": null,
-    "ebene": "008047-74",
+    "ebene": "024138-00/00-018",
     "kultur": null,
     "anwendungstechnik": null,
     "abstand": null,
     "anwendbest": "N",
     "redu_abstand": null,
-    "auflagenr": 60837506
+    "auflagenr": 61145511
    },
    {
-    "m_row$$": "AAA/oxAAEAAAAKIABO",
-    "auflage": "SB166",
+    "m_row$$": "AABA65AAEAAAAKIABB",
+    "auflage": "NW606",
     "weitere_bedingung": null,
-    "ebene": "008047-60",
+    "ebene": "024138-00/00-004",
     "kultur": null,
     "anwendungstechnik": null,
-    "abstand": null,
-    "anwendbest": "N",
+    "abstand": 20,
+    "anwendbest": "J",
     "redu_abstand": null,
-    "auflagenr": 60837507
+    "auflagenr": 61145512
    }
   ]
  },
  "auflage_redu": {
-  "n": 28259,
+  "n": 28664,
   "spalten": [
    "m_row$$",
    "auflagenr",
@@ -273,27 +273,27 @@
   ],
   "beispiel": [
    {
-    "m_row$$": "AAA/ovAAEAAAGZDAAt",
-    "auflagenr": 60882377,
+    "m_row$$": "AABA63AAEAAAGZRABu",
+    "auflagenr": 61215250,
     "kategorie": "50%",
     "redu_abstand": "  5"
    },
    {
-    "m_row$$": "AAA/ovAAEAAAGZDAAu",
-    "auflagenr": 60882377,
+    "m_row$$": "AABA63AAEAAAGZRABv",
+    "auflagenr": 61215250,
     "kategorie": "75%",
-    "redu_abstand": "  5"
+    "redu_abstand": "  *"
    },
    {
-    "m_row$$": "AAA/ovAAEAAAGZDAAv",
-    "auflagenr": 60882377,
+    "m_row$$": "AABA63AAEAAAGZRABw",
+    "auflagenr": 61215250,
     "kategorie": "90%",
     "redu_abstand": "  *"
    }
   ]
  },
  "kode": {
-  "n": 30989,
+  "n": 31009,
   "spalten": [
    "kode",
    "kodeliste",
