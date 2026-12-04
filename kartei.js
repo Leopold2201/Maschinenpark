@@ -120,7 +120,7 @@ const abstTxt=a=>{const art=/^NW/.test(a[0])?'Gewässer':'Saum/Nachbarfläche';c
   return `<b>${a[0]}</b> ${art}${a[1]!=null?': <b>'+num(a[1])+' m</b>':''}${r?' <span class="note">(abdriftmindernd '+r+')</span>':''}${BVLTXT[a[0]]?'<br><span class="note">'+esc(BVLTXT[a[0]])+'</span>':''}`};
 const abstBox=(mis,ep)=>{const R=mis.map(mi=>[mi,abstOf(mi,ep)]).filter(x=>x[1].length);if(!R.length)return '';
   const cnt=R.reduce((t,x)=>t+x[1].length,0);return `<details class="abst"${ABSTOPEN?' open':''}><summary><strong>Abstandsauflagen</strong> <span class="note">(${cnt})</span></summary>${R.map(([mi,L])=>`<div><span class="note">${esc(mi.name)}</span><ul>${L.sort((a,b)=>a[0].localeCompare(b[0])).map(a=>`<li>${abstTxt(a)}</li>`).join('')}</ul></div>`).join('')}<p class="note">Quelle: BVL-Zulassung${BVLDETSTAND?' (Stand '+esc(BVLDETSTAND)+')':''}. Maßgeblich ist die Gebrauchsanleitung.</p></details>`};
-let ABSTOPEN=false;document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('#vKartei details.abst'))ABSTOPEN=e.target.open},true);
+let ABSTOPEN=false;document.addEventListener('toggle',e=>{if(e.target.matches&&e.target.matches('#vKartei details.abst'))ABSTOPEN=e.target.open;if(e.target.matches&&e.target.matches('#vKartei details.mgr')&&F&&F.multi){const k=e.target.dataset.k;F.mopen=(F.mopen||[]).filter(x=>x!==k);if(e.target.open)F.mopen.push(k)}},true);
 const zeitGrund=L=>{const D=L.map(detOf);if(D.some(d=>d&&d.t))return 'Auflage NB6621';if(L.length>1&&D.some(d=>d&&d.m))return 'Tankmischung mit NB6623';if(L.some(mi=>mi.zeit))return 'Mittel ist auf Tageszeit beschränkt';return ''};
 const cropColor=s=>CROPC[s.eppo]||(/grünland|wiese/i.test(s.kultur||'')?'#a6cf8e':/stillleg/i.test(s.kultur||'')?'#ddd5c3':/weihnacht|tanne/i.test(s.kultur||'')?'#5f9a6e':s.kultur?'#c9d6a3':'#ebe6dc');
 const byName=(a,b)=>a.name.localeCompare(b.name,'de');
@@ -250,6 +250,29 @@ const mListe=v=>String(v||'').split(/\s*\+\s*/).map(x=>x.trim()).filter(Boolean)
 /* Vorschläge fürs Maschinenfeld: Betriebsmaschinen + früher getippte Einträge, ohne Oldtimer */
 function maschVorschlag(){const O=KAPP.oldt().map(x=>x.toLowerCase()),B=KAPP.masch().map(m=>m.name);
   return [...new Set([...B,...S.maschinen])].filter(a=>{const l=String(a).toLowerCase();return !O.some(o=>l.includes(o))})}
+/* Sammelmaßnahme: dieselbe Maßnahme für mehrere Schläge – Auswahl einzeln oder ganze Kultur */
+const kultName=s=>(s.kultur||'').trim()||'ohne Kultur';
+function multiSync(F){F.multi=F.multi.filter(id=>schlag(id));F.schlagId=F.multi[0]||'';F.flaeche=String(Math.round(F.multi.reduce((t,id)=>t+(pn(schlag(id).ha)||0),0)*10000)/10000)}
+function multiPanel(F){const G={};sorted().forEach(s=>(G[kultName(s)]=G[kultName(s)]||[]).push(s));const sel=new Set(F.multi),ks=Object.keys(G).sort((a,b)=>a==='ohne Kultur'?1:b==='ohne Kultur'?-1:a.localeCompare(b,'de'));
+  const ha=F.multi.reduce((t,id)=>t+(pn(schlag(id).ha)||0),0);F.mopen=F.mopen||[];
+  return `<div class="multi"><div class="mh"><strong>Schläge: ${F.multi.length} · ${num(Math.round(ha*100)/100)} ha</strong><button type="button" class="ghost small" data-act="multiOff">Nur ein Schlag</button></div>
+<p class="note">Ganze Kultur antippen oder unten einzelne Schläge wählen. Aufwandmengen gelten je ha – jeder Schlag bekommt einen eigenen Eintrag mit seiner Fläche.</p>
+<div class="kchips">${ks.map(k=>{const L=G[k],n=L.filter(s=>sel.has(s.id)).length;return `<button type="button" class="mchip${n===L.length?' on':n?' half':''}" data-act="mkult" data-v="${esc(k)}">${esc(k)} <span>${n?n+'/':''}${L.length}</span></button>`}).join('')}</div>
+${ks.map(k=>{const L=G[k],n=L.filter(s=>sel.has(s.id)).length;return `<details class="mgr" data-k="${esc(k)}"${F.mopen.includes(k)?' open':''}><summary>${esc(k)} <span class="note">${n} von ${L.length} gewählt</span></summary><div class="mfl">${L.map(s=>`<button type="button" class="mfeld${sel.has(s.id)?' on':''}" aria-pressed="${sel.has(s.id)}" data-act="mschl" data-v="${esc(s.id)}"><span>${esc(snm(s))}</span><span class="note">${num(s.ha)} ha</span></button>`).join('')}</div></details>`}).join('')}</div>`}
+/* eine Maßnahme aus dem Formular F bauen und speichern; gibt die Zahl fehlender Pflichtangaben zurück */
+function baueM(grp){
+    const m={id:F.id||uid(),art:F.art,datum:F.datum,uhrzeit:F.uhrzeit,schlagId:F.schlagId,flaeche:pn(F.flaeche),anwender:F.anwender.trim(),maschine:F.maschine.trim(),notiz:F.notiz.trim()};
+    if(grp)m.gruppe=grp;
+    if(F.art==='Duengung'){m.duengerId=F.duengerId;m.dmenge=pn(F.dmenge)}
+    if(F.art==='PSM'){m.mittel=F.mittel.filter(x=>x.mittelId).map(x=>({mittelId:x.mittelId,menge:pn(x.menge)}));m.bbch=F.bbch===''?'':pn(F.bbch);m.wasser=pn(F.wasser)}else m.beschreibung=F.beschreibung.trim();
+    m.ej=String(F.ej||ejVon(F.datum,F.art));
+    const old=S.massnahmen.find(x=>x.id===m.id);m.erfasst=old&&old.erfasst||TODAY;
+    /* Kultur zum Zeitpunkt der Maßnahme festhalten – im nächsten Jahr steht auf dem Schlag etwas anderes */
+    if(!old||!old.kultur){const sx=schlag(m.schlagId);if(sx){m.kultur=sx.kultur||'';m.eppo=sx.eppo||''}}
+    if(m.anwender&&!S.anwender.includes(m.anwender))S.anwender.push(m.anwender);
+    if(m.maschine&&!S.maschinen.includes(m.maschine))S.maschinen.push(m.maschine);
+    if(old)Object.assign(old,m);else S.massnahmen.push(m);
+    return gaps(m).length}
 function maschChips(F){const M=KAPP.masch();if(!M.length)return '';const sel=mListe(F.maschine),G={};M.forEach(m=>(G[m.kat]=G[m.kat]||[]).push(m));
   return `<div class="mchips" role="group" aria-label="Maschinen aus dem Maschinenpark">${Object.entries(G).map(([k,L])=>`<div class="mgrp"><span class="note">${esc(k)}</span><div>${L.map(m=>`<button type="button" class="mchip${sel.includes(m.name)?' on':''}" aria-pressed="${sel.includes(m.name)}" data-act="mtog" data-v="${esc(m.name)}">${esc(m.name)}</button>`).join('')}</div></div>`).join('')}</div>`}
 function vStart(){
@@ -284,7 +307,7 @@ function vErfassen(){
 <div class="grid2"><div class="card">
 <div class="seg" role="group" aria-label="Art der Maßnahme">${Object.entries(ARTEN).map(([k,v])=>`<button class="small ${F.art===k?'on':''}" data-act="art" data-v="${k}">${v}</button>`).join('')}</div>
 <div class="row"><label>Datum<input type="date" data-f="datum" value="${esc(F.datum)}"></label><label>Uhrzeit<input type="time" data-f="uhrzeit" value="${esc(F.uhrzeit)}"></label><label>Erntejahr<input inputmode="numeric" data-f="ej" value="${esc(F.ej||ejVon(F.datum,F.art))}"></label></div>
-<div class="row"><label>Schlag<select data-f="schlagId">${opt(sorted().map(s=>[s.id,snm(s)+' – '+num(s.ha)+' ha']),F.schlagId,'Schlag wählen')}</select></label><label>Behandelte Fläche (ha)<input inputmode="decimal" data-f="flaeche" value="${esc(F.flaeche)}"></label></div>
+${F.multi?multiPanel(F):`<div class="row"><label>Schlag<select data-f="schlagId">${opt(sorted().map(s=>[s.id,snm(s)+' – '+num(s.ha)+' ha']),F.schlagId,'Schlag wählen')}</select></label><label>Behandelte Fläche (ha)<input inputmode="decimal" data-f="flaeche" value="${esc(F.flaeche)}"></label></div>${F.id?'':'<button type="button" class="ghost small mbtn" data-act="multiOn">＋ Mehrere Schläge auf einmal (Sammelmaßnahme)</button>'}`}
 <div class="row"><label>Anwender<input list="dl-anw" data-f="anwender" value="${esc(F.anwender)}"></label><label>Maschine<input list="dl-ma" data-f="maschine" value="${esc(F.maschine)}" placeholder="unten antippen oder eintippen"></label></div>${maschChips(F)}
 <datalist id="dl-anw">${S.anwender.map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dl-ma">${maschVorschlag().map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
 ${isP?`<h3 style="margin:8px 0 10px">Mittel und Aufwand je ha</h3>${S.mittel.length?'':'<p class="banner">Noch keine Mittel angelegt – zuerst unter <a href="#" data-kv="mittel">Mittel & Lager</a> eintragen.</p>'}${F.mittel.map((x,i)=>{const mi=mittel(x.mittelId);return `<div class="mrow"><label style="margin:0">Mittel<select data-mr="${i}" data-mk="mittelId">${opt(S.mittel.map(m=>[m.id,m.name]),x.mittelId,'Mittel wählen')}</select></label><label style="margin:0">${mi?esc(mi.einheit):'Menge'}/ha<input inputmode="decimal" data-mr="${i}" data-mk="menge" value="${esc(x.menge)}"></label><button class="ghost small" data-act="mdel" data-i="${i}" aria-label="Mittel entfernen" ${F.mittel.length<2?'disabled':''}>✕</button></div>`}).join('')}
@@ -627,24 +650,24 @@ ROOT_ON('click',e=>{
   if(a==='undo'){const u=TOAST_UNDO;toast('');if(u)u();return}
   if(a==='showSchlag'){JF={...JF,schlag:id,jahr:'',art:''};go('journal');return}
   if(a==='art'){F.art=b.dataset.v;render();return}
+  if(a==='multiOn'){F.multi=F.schlagId?[F.schlagId]:[];multiSync(F);render();return}
+  if(a==='multiOff'){const f=F.multi[0]||'';F.multi=null;F.schlagId=f;F.flaeche=f?String(schlag(f).ha):'';render();return}
+  if(a==='mkult'){const k=b.dataset.v,L=sorted().filter(s=>kultName(s)===k).map(s=>s.id),all=L.every(id=>F.multi.includes(id));F.multi=all?F.multi.filter(id=>!L.includes(id)):[...new Set([...F.multi,...L])];multiSync(F);render();return}
+  if(a==='mschl'){const id=b.dataset.v;F.multi=F.multi.includes(id)?F.multi.filter(x=>x!==id):[...F.multi,id];multiSync(F);render();return}
   if(a==='mtog'){const n=b.dataset.v,L=mListe(F.maschine);F.maschine=(L.includes(n)?L.filter(x=>x!==n):[...L,n]).join(' + ');const i=$('#vKartei input[data-f=maschine]');if(i)i.value=F.maschine;b.classList.toggle('on');b.setAttribute('aria-pressed',b.classList.contains('on'));return}
   if(a==='madd'){F.mittel.push({mittelId:'',menge:''});render();return}
   if(a==='mdel'){F.mittel.splice(+b.dataset.i,1);render();return}
   if(a==='resetF'){const wasEdit=!!F.id;F=blankF();if(wasEdit)go('journal');else render();return}
+  if(a==='saveM'&&F.multi&&!F.id){
+    if(!F.multi.length||!F.datum){toast('Bitte Datum und mindestens einen Schlag wählen');return}
+    const ids=[...F.multi],grp=uid(),base={...F,multi:null};let gs=0;
+    ids.forEach(id=>{const s=schlag(id);F={...base,id:null,schlagId:id,flaeche:String(s.ha),mittel:base.mittel.map(x=>({...x}))};if(baueM(grp))gs++});
+    const n=ids.length;F=blankF();QT='';aiNote='';
+    save(`${n} Einträge gespeichert`+(gs?` – bei ${gs} fehlen noch Pflichtangaben`:' – alle kontrollfest'));return}
   if(a==='saveM'){
     if(!F.schlagId||!F.datum){toast('Bitte mindestens Datum und Schlag angeben');return}
-    const m={id:F.id||uid(),art:F.art,datum:F.datum,uhrzeit:F.uhrzeit,schlagId:F.schlagId,flaeche:pn(F.flaeche),anwender:F.anwender.trim(),maschine:F.maschine.trim(),notiz:F.notiz.trim()};
-    if(F.art==='Duengung'){m.duengerId=F.duengerId;m.dmenge=pn(F.dmenge)}
-    if(F.art==='PSM'){m.mittel=F.mittel.filter(x=>x.mittelId).map(x=>({mittelId:x.mittelId,menge:pn(x.menge)}));m.bbch=F.bbch===''?'':pn(F.bbch);m.wasser=pn(F.wasser)}else m.beschreibung=F.beschreibung.trim();
-    m.ej=String(F.ej||ejVon(F.datum,F.art));
-    const old=S.massnahmen.find(x=>x.id===m.id);m.erfasst=old&&old.erfasst||TODAY;
-    /* Kultur zum Zeitpunkt der Maßnahme festhalten – im nächsten Jahr steht auf dem Schlag etwas anderes */
-    if(!old||!old.kultur){const sx=schlag(m.schlagId);if(sx){m.kultur=sx.kultur||'';m.eppo=sx.eppo||''}}
-    if(m.anwender&&!S.anwender.includes(m.anwender))S.anwender.push(m.anwender);
-    if(m.maschine&&!S.maschinen.includes(m.maschine))S.maschinen.push(m.maschine);
-    if(old)Object.assign(old,m);else S.massnahmen.push(m);
-    const g=gaps(m).length;F=blankF();QT='';aiNote='';
-    if(old)go('journal');
+    const wasOld=!!S.massnahmen.find(x=>x.id===F.id),g=baueM(null);F=blankF();QT='';aiNote='';
+    if(wasOld)go('journal');
     save(g?'Gespeichert – '+g+' Pflichtangabe'+(g>1?'n fehlen':' fehlt')+' noch':'Gespeichert – kontrollfest');return}
   if(a==='edit'){const m=S.massnahmen.find(x=>x.id===id);if(!m)return;F={...blankF(),...JSON.parse(JSON.stringify(m))};F.flaeche=m.flaeche??'';F.ej=ejOf(m);F.ejHand=!!m.ej;F.dmenge=m.dmenge??'';F.duengerId=m.duengerId||'';F.bbch=m.bbch??'';F.wasser=m.wasser??'';if(!F.mittel||!F.mittel.length)F.mittel=[{mittelId:'',menge:''}];go('erfassen');if(view==='erfassen')render();return}
   if(a==='del'){if(pendingDel!==id){pendingDel=id;render();return}const i=S.massnahmen.findIndex(x=>x.id===id);if(i<0)return;const [rm]=S.massnahmen.splice(i,1);pendingDel=null;save('Eintrag gelöscht',()=>{S.massnahmen.splice(i,0,rm);save('Eintrag wiederhergestellt')});return}
