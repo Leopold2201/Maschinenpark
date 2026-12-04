@@ -217,7 +217,14 @@ KarteiTally=function(){const t=document.getElementById('tally');if(!t||!READY)re
   const y=+TODAY.slice(0,4),dl=TODAY<=`${y}-03-31`?`${y}-03-31`:`${y+1}-03-31`,left=diff(TODAY,dl);
   t.innerHTML=`<div><b>${M.length}</b><span>Maßnahmen EJ ${ej}</span></div><div><b style="color:${offen?'#f6c46d':'inherit'}">${offen}</b><span>Angaben fehlen</span></div><div><b style="color:${left<=30?'#f6c46d':'inherit'}">${left}</b><span>Tage bis Düngedoku ${fmt(dl).slice(0,6)}</span></div>`};
 /* Luftbild-Karte (Google, sonst Esri/OSM) – nutzt die Kartenbausteine der App */
-let KM=null,KMV=null,KPOLY={};
+let KM=null,KMV=null,KPOLY={},KVOLL=false;
+/* Vollbild der Übersichtskarte: Karte füllt den Bildschirm, Schlag-Infos unten drüber */
+function kVoll(an){KVOLL=an;const w=document.querySelector('#vKartei .mapwrap'),b=document.querySelector('#vKartei .kvbtn');if(!w)return;
+  w.classList.toggle('kvoll',an);document.body.classList.toggle('kvoll-an',an);if(b){b.textContent=an?'✕':'⛶';b.setAttribute('aria-label',an?'Vollbild schließen':'Karte im Vollbild')}
+  try{if(an&&typeof hPush==='function')hPush('kkv');else if(!an&&typeof hBack==='function')hBack('kkv')}catch(e){}
+  setTimeout(()=>{try{KM&&KM.resize&&KM.resize()}catch(e){}},80)}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&KVOLL)kVoll(false)});
+window.addEventListener('popstate',()=>{if(KVOLL)kVoll(false)});
 const ptsOf=s=>s.geo&&s.geo[0]?s.geo[0].map(([lng,lat])=>({lat,lng})):[];
 const stilOf=s=>{const w=waitUntil(s.id),wa=w&&w.d>=TODAY;return {farbe:cropColor(s),rand:s.id===SEL?'#f2c230':wa?'#e53935':'#ffffff',dick:s.id===SEL?4:wa?3:1.5,fuell:.45,click:()=>pick(s.id)}};
 function pick(id){const old=SEL;SEL=id;const f=$('#finfo');if(f)f.innerHTML=fieldInfo();[old,id].forEach(k=>{const s=schlag(k);if(s&&KPOLY[k])KPOLY[k].stil(stilOf(s))});if(window.innerWidth<760&&f)f.scrollIntoView({behavior:'smooth',block:'nearest'})}
@@ -287,7 +294,7 @@ function vStart(){
   const todo=[!S.mittel.length?'eure Pflanzenschutzmittel unter <a href="#" data-kv="mittel">Mittel & Lager</a> anlegen':'',noK?`${noK} Schlägen unter <a href="#" data-kv="schlaege">Schläge</a> ihre Kultur zuweisen`:''].filter(Boolean);
   return `${S.sample?'<div class="banner">Beispieldaten – trag unter „Schläge“ und „Mittel & Lager“ eure echten Daten ein, dann verschwinden sie.</div>':todo.length?'<div class="banner">Als Nächstes: '+todo.join(' und ')+'.</div>':''}
 <h1>${esc(title)}</h1><p class="lead">${S.schlaege.length} Schläge in der Kartei. Tippe auf einen Schlag für Details, Journal oder eine neue Maßnahme.</p>
-${mp?`<div class="grid2 mapwrap"><div><div id="kmap" class="kgmap" role="region" aria-label="Karte der Schläge"></div></div><aside class="card" id="finfo">${fieldInfo()}</aside></div>`:`<div class="fields">${S.schlaege.map(s=>{const w=waitUntil(s.id),l=lastOf(s.id,'PSM'),wa=w&&w.d>=TODAY;
+${mp?`<div class="grid2 mapwrap${KVOLL?' kvoll':''}"><div class="kmw"><div id="kmap" class="kgmap" role="region" aria-label="Karte der Schläge"></div><button type="button" class="kvbtn" data-act="kvoll" aria-label="${KVOLL?'Vollbild schließen':'Karte im Vollbild'}">${KVOLL?'✕':'⛶'}</button></div><aside class="card" id="finfo">${fieldInfo()}</aside></div>`:`<div class="fields">${S.schlaege.map(s=>{const w=waitUntil(s.id),l=lastOf(s.id,'PSM'),wa=w&&w.d>=TODAY;
  return `<button class="fld" style="flex-grow:${Math.max(pn(s.ha)||1,1)};--c:${cropColor(s)}" data-act="showSchlag" data-id="${esc(s.id)}"><b>${esc(s.name)}</b><span>${num(s.ha)} ha · ${esc(s.kultur||'ohne Kultur')}</span><span>${l?'letzte PSM '+fmtS(l.datum)+(l.bbch!==''&&l.bbch!=null?' · BBCH '+esc(l.bbch):''):'keine PSM'}</span><span class="chip">${wa?'Wartezeit bis '+fmtS(w.d):'erntefrei'}</span></button>`}).join('')||'<div class="empty">Noch keine Schläge angelegt.</div>'}</div>`}
 <div class="kpis">
 <div class="kpi ${bad.length?'warn':'ok'}"><strong>${bad.length}</strong><small>Einträge mit fehlenden Pflichtangaben</small></div>
@@ -672,6 +679,7 @@ ROOT_ON('click',e=>{
   if(a==='edit'){const m=S.massnahmen.find(x=>x.id===id);if(!m)return;F={...blankF(),...JSON.parse(JSON.stringify(m))};F.flaeche=m.flaeche??'';F.ej=ejOf(m);F.ejHand=!!m.ej;F.dmenge=m.dmenge??'';F.duengerId=m.duengerId||'';F.bbch=m.bbch??'';F.wasser=m.wasser??'';if(!F.mittel||!F.mittel.length)F.mittel=[{mittelId:'',menge:''}];go('erfassen');if(view==='erfassen')render();return}
   if(a==='del'){if(pendingDel!==id){pendingDel=id;render();return}const i=S.massnahmen.findIndex(x=>x.id===id);if(i<0)return;const [rm]=S.massnahmen.splice(i,1);pendingDel=null;save('Eintrag gelöscht',()=>{S.massnahmen.splice(i,0,rm);save('Eintrag wiederhergestellt')});return}
   if(a==='pick'){pick(id);return}
+  if(a==='kvoll'){kVoll(!KVOLL);return}
   if(a==='newHere'){const s=schlag(id);F=blankF();F.schlagId=id;F.flaeche=s?String(s.ha):'';go('erfassen');return}
   if(a==='seGo'){NEXT_SE={...schlag(id)};go('schlaege');return}
   if(a==='bulkClear'){BULK.clear();render();return}

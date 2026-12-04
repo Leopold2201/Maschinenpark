@@ -84,7 +84,7 @@
 #ktoast button{background:var(--yel);color:#1c1a16;border:0;min-height:34px;padding:4px 12px}
 /* Sechs Reiter oben: Schrift etwas kleiner, damit „Maschinen“ auf schmalen Handys passt */
 .viewnav:has(>[data-view=kartei]:not([hidden])) button{font-size:clamp(.7rem,3vw,1.05rem);letter-spacing:-.015em}
-#vKartei .kgmap{height:min(68vh,560px);border-radius:var(--r);overflow:hidden;background:var(--sunk)}
+#vKartei .kgmap{height:min(38vh,320px);border-radius:var(--r);overflow:hidden;background:var(--sunk)}
 #vKartei .anbau{display:grid;grid-template-columns:minmax(160px,240px) minmax(0,1fr);gap:24px;align-items:center;margin-bottom:22px}
 #vKartei .pie{aspect-ratio:1;border-radius:50%;display:grid;place-items:center;position:relative}
 #vKartei .pie>div{width:58%;aspect-ratio:1;border-radius:50%;background:var(--surface);display:grid;place-content:center;text-align:center}
@@ -123,3 +123,11 @@
 #vKartei .mfeld.on{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #vKartei .mfeld.on .note{color:inherit;opacity:.8}
 #vKartei .mfeld .note{white-space:nowrap}
+#vKartei .kmw{position:relative}
+#vKartei .kvbtn{position:absolute;left:10px;bottom:28px;z-index:1001;width:44px;height:44px;padding:0;border:0;background:none;color:#fff;font-size:28px;line-height:44px;text-shadow:0 0 4px #000,0 0 2px #000;cursor:pointer}
+@media(min-width:900px){#vKartei .kgmap{height:min(55vh,460px)}}
+#vKartei .mapwrap.kvoll .kmw{position:fixed;inset:0;z-index:18;background:#000}
+#vKartei .mapwrap.kvoll .kgmap{height:100%;border-radius:0}
+#vKartei .mapwrap.kvoll .kvbtn{top:calc(10px + env(safe-area-inset-top,0px));left:58px;bottom:auto}
+#vKartei .mapwrap.kvoll #finfo{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:19;margin:0;max-height:42vh;overflow:auto;box-shadow:0 2px 10px rgba(0,0,0,.45)}
+@media(min-width:900px){#vKartei .mapwrap.kvoll #finfo{left:auto;width:380px}}
