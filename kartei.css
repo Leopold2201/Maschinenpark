@@ -131,3 +131,6 @@
 #vKartei .mapwrap.kvoll .kvbtn{top:calc(10px + env(safe-area-inset-top,0px));left:58px;bottom:auto}
 #vKartei .mapwrap.kvoll #finfo{position:fixed;left:10px;right:10px;bottom:calc(12px + env(safe-area-inset-bottom,0px));z-index:19;margin:0;max-height:42vh;overflow:auto;box-shadow:0 2px 10px rgba(0,0,0,.45)}
 @media(min-width:900px){#vKartei .mapwrap.kvoll #finfo{left:auto;width:380px}}
+#vKartei .bee{display:inline-block;color:#fff;font-size:.75rem;font-weight:700;border-radius:999px;padding:2px 8px;vertical-align:1px;white-space:nowrap}
+#vKartei .biene{border:1px solid var(--line);border-left:4px solid #e0a800;border-radius:10px;padding:10px 12px;margin:10px 0;background:var(--surface)}
+#vKartei .biene>div{margin-top:4px}

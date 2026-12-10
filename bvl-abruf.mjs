@@ -69,7 +69,7 @@ const norm = k => String(k ?? "").replace(/[^0-9A-Za-z]/g, "").toUpperCase();
 const zahl = v => { const m = String(v ?? "").match(/\d+/); return m ? +m[0] : null; };
 const [awg, awgKultur, awgWz, auflagen] = [await tab("awg"), await tab("awg_kultur"), await tab("awg_wartezeit"), await tab("auflagen")];
 
-const det = {};               // kennr(normiert) -> { t:1 (NB6621), m:1 (NB6623), w:{EPPO:Tage}, b:{EPPO:[von,bis]} }
+const det = {}, bienenCodes = new Set();               // kennr(normiert) -> { t:1 (NB6621), m:1 (NB6623), w:{EPPO:Tage}, b:{EPPO:[von,bis]} }
 const D = k => det[k] || (det[k] = {});
 const awgKennr = new Map();   // awg_id -> kennr(normiert)
 if (awg.length) {
@@ -103,9 +103,11 @@ if (auflagen.length) {
   const U = auflagen[0], EB = feld(U, /^ebene$/i), AU = feld(U, /^auflage$/i) || feld(U, /auflage/i);
   console.log("auflagen-Spalten:", Object.keys(U).join(", "));
   for (const r of auflagen) {
-    const code = String(r[AU] || "").toUpperCase(); if (code !== "NB6621" && code !== "NB6623") continue;
+    const code = String(r[AU] || "").toUpperCase(); if (!/^NB66/.test(code)) continue;
     const e = String(r[EB] || ""), k = awgKennr.get(e) || norm(e); if (!k) continue;
-    D(k)[code === "NB6621" ? "t" : "m"] = 1;
+    if (code === "NB6621") D(k).t = 1; if (code === "NB6623") D(k).m = 1;
+    // Bienenschutz: alle NB66…-Auflagen merken (B1 NB661/NB6611, B2 NB6621, B3 NB663, B4 NB6641, Mischungsregeln NB6612/NB6623/NB6644)
+    const bl = D(k).bi || (D(k).bi = []); if (!bl.includes(code)) bl.push(code); bienenCodes.add(code);
   }
 }
 // ---------- Abstandsauflagen (NW = Gewässer, NT = Saumbiotope/Nichtziel) inkl. reduzierter Abstände ----------
@@ -120,6 +122,7 @@ const awgKult = new Map();
 if (awgKultur.length) { const K = awgKultur[0], KID = feld(K, /^awg_id$/i), KK = feld(K, /^kultur$/i), AUS = feld(K, /ausgenommen/i);
   for (const r of awgKultur) { if (AUS && /^j/i.test(String(r[AUS]))) continue; if (!awgKult.has(r[KID])) awgKult.set(r[KID], []); awgKult.get(r[KID]).push(String(r[KK] || "").trim()); } }
 const txt = {}, aktiv = new Set(list.map(x => norm(x[1])));
+for (const c of bienenCodes) txt[c] = "";
 if (auflagen.length) {
   const U = auflagen[0], EB = feld(U, /^ebene$/i), AU = feld(U, /^auflage$/i), AB = feld(U, /^abstand$/i), KU = feld(U, /^kultur$/i), NR = feld(U, /^auflagenr$/i), RA = feld(U, /^redu_abstand$/i), TE = feld(U, /anwendungstechnik/i);
   for (const r of auflagen) {
@@ -144,4 +147,4 @@ await mkdir("bvl", { recursive: true });
 if (detAlt !== detTxt) await writeFile("bvl/details.json", detTxt);
 await writeFile("bvl/schema.json", JSON.stringify(schema, null, 1));
 const n = Object.values(det);
-console.log(`Details: ${n.length} Mittel, ${n.filter(x => x.t).length} mit NB6621, ${n.filter(x => x.m).length} mit NB6623, ${n.filter(x => x.w).length} mit Wartezeiten, ${n.filter(x => x.b).length} mit BBCH, ${n.filter(x => x.a).length} mit Abstandsauflagen, ${Object.values(txt).filter(Boolean).length}/${Object.keys(txt).length} Auflagentexte`);
+console.log(`Details: ${n.length} Mittel, ${n.filter(x => x.t).length} mit NB6621, ${n.filter(x => x.m).length} mit NB6623, ${n.filter(x => x.w).length} mit Wartezeiten, ${n.filter(x => x.b).length} mit BBCH, ${n.filter(x => x.a).length} mit Abstandsauflagen, ${n.filter(x => x.bi).length} mit Bienenschutz, ${Object.values(txt).filter(Boolean).length}/${Object.keys(txt).length} Auflagentexte`);
