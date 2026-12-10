@@ -2005,6 +2005,12 @@ async function migrate(){
       for(const b of dd.slice(1))await S.db.doc("kohlBestellungen/"+b.id).delete();
       await ref.set({kohl_findling_doppelt:true},{merge:true});}
     }
+    if(!done.viehanhaenger){ /* Viehanhänger GER Animal 2 (Typenschild) */
+      if(!S.m.some(x=>/vieh/i.test(x.name||"")||x.id==="viehanhaenger"))
+        await S.db.doc("maschinen/viehanhaenger").set({name:"Viehanhänger GER Animal 2",kategorie:"Anhänger",hersteller:"GER-Fahrzeugbau (Gebr. Rehr)",modell:"Animal 2",baujahr:"1998",erstzulassung:"",kennzeichen:"HR-JC 576",fin:"W09AN1200WGG37004",letzterTuev:"",tuevBis:"",tuevPflicht:true,oldtimer:false,
+          notiz:"Zul. Gesamtgewicht 2000 kg, zul. Achslast 2000 kg, zul. Stützlast 75 kg. Grünes Kennzeichen. TÜV-Plakette: 2027 (Monat noch eintragen).",abgemeldet:false,wartung:stdFuer("Anhänger"),beispiel:false,angelegt:iso(new Date())});
+      await ref.set({viehanhaenger:true},{merge:true});
+    }
     if(done.dieselfilter)return;
     const b=S.db.batch();let n=0;
     for(const m of S.m){
