@@ -281,6 +281,7 @@ body.kvoll-an{overflow:hidden}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
 </style>
 <link rel="stylesheet" href="kartei.css">
+<link rel="stylesheet" href="wetter.css">
 </head>
 <body>
 
@@ -317,7 +318,7 @@ body.kvoll-an{overflow:hidden}
   <button type="button" class="ghost" id="warteAus">Abmelden</button></div>
 </section>
 <main id="app" hidden><div class="wrap">
-  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button></nav>
+  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button></nav>
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
   <div id="vMasch" class="vgrid">
   <section>
@@ -361,6 +362,7 @@ body.kvoll-an{overflow:hidden}
   </section>
   <section id="vKarte" hidden></section>
   <section id="vKartei" hidden></section>
+  <section id="vWetter" hidden></section>
   <section id="vKohl" hidden>
     <div class="sechead">
       <h2>Kohl-Vorbestellungen</h2>
@@ -414,9 +416,9 @@ const EINHEITEN=["Stk","l","kg","Kanister","Eimer","Packung"];
   aus(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches("input,textarea")&&!n.hasAttribute("autocomplete"))n.setAttribute("autocomplete","off");aus(n)}}))).observe(document.documentElement,{childList:true,subtree:true})})();
 let VIEW="maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
-const BEREICHE=[["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kartei","Schlagkartei"]];
+const BEREICHE=[["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kartei","Schlagkartei"],["wetter","Wetter"]];
 /* Schlagkartei: eigenes Recht, der gemeinsame Hof-Login sieht sie nie (siehe kartei.js) */
-const sieht=v=>v==="kartei"?typeof darfKartei==="function"&&darfKartei():darf(v);
+const sieht=v=>v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
 let ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""},HOFAUS=false;
 const feldRecht=()=>ICH.hof||ICH.admin?"schreiben":((ICH.rechte||{}).felder||"auftrag");
 const darfFelder=w=>w?feldRecht()==="schreiben":feldRecht()!=="aus";
@@ -425,7 +427,7 @@ const darf=(b,w)=>{if(ICH.hof||ICH.admin)return true;const r=(ICH.rechte||{})[b]
 delete S.canWrite;
 Object.defineProperty(S,"canWrite",{get(){const t=S.open&&S.open.type;const b=["detail","eform","mform","reps"].includes(t)?"maschinen":t==="lform"?"lager":t==="hform"?"hof":VIEW;return darf(b,true)}});
 const meineAuf=()=>(S.h||[]).some(h=>h.uid&&h.uid===ICH.uid);
-function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",kartei:"Kartei"})[v]});
+function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",wetter:"Wetter",kartei:"Kartei"})[v]});
   if(!sieht(VIEW)&&!(VIEW==="hof"&&meineAuf())){const f=BEREICHE.find(([b])=>sieht(b));VIEW=f?f[0]:"maschinen"}
   const nb=$("#nutzerBtn");if(nb)nb.hidden=!(ICH.admin||ICH.hof)}
 /* Unterlagen-Sammlung (Betriebsanleitungen, Ersatzteillisten …) – Stand OTW-Webseite „Die Sammlung“ */
@@ -522,7 +524,7 @@ document.fonts&&document.fonts.ready.then(fitTitle);
 setTimeout(fitTitle,0);
 function renderLager(){
   document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
-  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";
+  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";$("#vWetter").hidden=VIEW!=="wetter";
   if(VIEW!=="lager")return;
   const nach=S.l.filter(knapp);
   const liter=S.l.filter(a=>a.einheit==="l").reduce((x,a)=>x+(+a.menge||0),0);
@@ -1041,7 +1043,7 @@ async function karte(mid,setzen){
     const del=$("#k_del");if(del)del.addEventListener("click",()=>arm(del,"Wirklich entfernen?",async()=>{try{await S.db.doc("maschinen/"+mid).update({standort:null});S.open={type:"detail",id:mid};drawDetail()}catch(e){showErr("#kerr",e)}}));
   }else{const hb=$("#k_hof");if(hb)hb.addEventListener("click",async()=>{const c=map.center();try{await S.db.doc("meta/hof").set({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),zoom:map.zoom()});toast("Hof-Ansicht gemerkt.")}catch(_){toast("Konnte nicht gespeichert werden.")}})}
 }
-function render(){if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(VIEW==="kartei"&&typeof KarteiTally==="function")KarteiTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}}
+function render(){if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(VIEW==="kartei"&&typeof KarteiTally==="function")KarteiTally();if(typeof WetterRender==="function")WetterRender();if(VIEW==="wetter"&&typeof WetterTally==="function")WetterTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}}
 /* ── Wer ist angemeldet: Name pro Gerät (gemeinsamer Hof-Login) ── */
 const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(_){return ""}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
@@ -1101,7 +1103,7 @@ document.addEventListener("click",async e=>{
       try{await ref.update({name:nm});toast("Name gespeichert.")}catch(_){toast("Konnte nicht gespeichert werden.")}});return}
   if((a==="del"||a==="admin"&&!u.admin)&&!b.dataset.sicher){b.dataset.sicher=1;b.textContent="Sicher? Nochmal tippen";return}
   try{
-    if(a==="frei")await ref.update({status:"aktiv",rechte:Object.keys(u.rechte||{}).length?u.rechte:{...Object.fromEntries(BEREICHE.map(([k])=>[k,k==="kartei"?"aus":"lesen"])),felder:"auftrag",boden:"aus"}});
+    if(a==="frei")await ref.update({status:"aktiv",rechte:Object.keys(u.rechte||{}).length?u.rechte:{...Object.fromEntries(BEREICHE.map(([k])=>[k,k==="kartei"||k==="wetter"?"aus":"lesen"])),felder:"auftrag",boden:"aus"}});
     if(a==="sperren")await ref.update({status:"gesperrt"});
     if(a==="admin")await ref.update({admin:!u.admin});
     if(a==="del")await ref.delete();
@@ -1676,6 +1678,7 @@ if(!configured){
     if(darf("kohl"))unsub.push(S.db.collection("kohlBestellungen").onSnapshot(s=>{S.k=s.docs.map(d=>({id:d.id,...d.data()}));S.kReady=true;render()},()=>{S.kReady=true;render()}));else{S.k=[];S.kReady=true}
     if(ICH.admin||ICH.hof||darfFelder(true)||darf("hof",true))unsub.push(S.db.collection("nutzer").onSnapshot(s=>{S.u=s.docs.map(d=>({id:d.id,...d.data()}));nutzerListe();nutzerHinweis()},()=>{}));
     if(typeof KarteiStart==="function")unsub.push(KarteiStart());
+    if(typeof WetterStart==="function")unsub.push(WetterStart());
     render();if(VIEW==="karte")karte(null,false);
     initPush(false);
   }
@@ -2087,5 +2090,6 @@ async function initPush(ask){
 if(configured)render();
 </script>
 <script src="kartei.js"></script>
+<script src="wetter.js"></script>
 </body>
 </html>
