@@ -91,6 +91,22 @@ service cloud.firestore {
     match /meta/hof         { allow read: if voll() || aktiv(); allow write: if schreibt('karte'); }
     match /meta/{id}        { allow read: if voll() || aktiv(); allow write: if voll(); }
 
+    // Wetterstation: Station schreibt Messwerte, alle aktiven Nutzer lesen
+    // E-Mail = eigener Firebase-Login nur für den Zimmer-ESP32 (Authentication › Nutzer)
+    function station() {
+      return angemeldet() && request.auth.token.email == "wetterstation@teigeler.local";
+    }
+    match /wetter/{id} {
+      allow read: if voll() || aktiv();
+      allow create: if station() || voll();
+      allow update, delete: if voll();
+    }
+    match /wetterTage/{tag} {
+      allow read: if voll() || aktiv();
+      allow create, update: if station() || voll();
+      allow delete: if voll();
+    }
+
     // Benutzer
     match /nutzer/{uid} {
       allow read: if voll() || (angemeldet() && request.auth.uid == uid) || (aktiv() && (feldRecht() == 'schreiben' || schreibt('hof')));
