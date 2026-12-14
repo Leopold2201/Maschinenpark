@@ -4,6 +4,7 @@
    Felder einer Messung: zeit, t (°C), rf (%), p (hPa), wind (km/h, Mittel), boe (km/h), ri (Grad), regen (mm im Zeitraum).
    Sichtbar nur mit dem Recht „Wetter“ (Admins immer); der gemeinsame Hof-Login sieht es nicht.
    Neue Nutzer haben es zunächst aus – freischalten unter „Benutzer & Rechte“.
+   Regenradar: DWD-WMS „Niederschlagsradar“ (1 km, 5 Min., inkl. 2-Std.-Vorhersage) über OSM.
    Vorhersage: Open-Meteo (DWD-Modelle ICON-D2/ICON-EU, „icon_seamless“) für den Standort der Station, alle 30 Min. neu geladen. */
 const darfWetter=()=>{if(ICH.hof)return false;if(ICH.admin)return true;return ["lesen","schreiben"].includes((ICH.rechte||{}).wetter||"aus")};
 let WetterStart=()=>()=>{},WetterRender=()=>{},WetterTally=()=>{};
@@ -67,7 +68,7 @@ WetterStart=()=>{
   un.push(db.collection('wetterTage').where(firebase.firestore.FieldPath.documentId(),'>=',von).onSnapshot(s=>{TAGE={};s.docs.forEach(d=>TAGE[d.id]=d.data());render()},()=>{}));
   holePrognose();
   const tick=setInterval(()=>{if(VIEW==='wetter'){holePrognose();render()}},60000);
-  return()=>{un.forEach(f=>{try{f()}catch(_){}});clearInterval(tick);MESS=[];LETZT=null;TAGE={};READY=false};
+  return()=>{un.forEach(f=>{try{f()}catch(_){}});clearInterval(tick);radarStop();MESS=[];LETZT=null;TAGE={};READY=false};
 };
 
 /* ── Auswertung ── */
@@ -156,6 +157,77 @@ function prognoseHtml(){
   return h;
 }
 
+/* ── Regenradar: DWD-Radarkomposit (RV-Produkt, 1 km, alle 5 Min.) inkl. 2-Std.-Vorhersage, als WMS über einer OSM-Karte ── */
+const RADAR_WMS='https://maps.dwd.de/geoserver/dwd/wms',RADAR_CAP='https://maps.dwd.de/geoserver/dwd/Niederschlagsradar/wms?service=WMS&version=1.3.0&request=GetCapabilities';
+const RD={el:null,map:null,lyr:[],zeiten:[],ref:0,i:0,spiel:null,capZeit:0,fehler:''};
+const rdZeit=ms=>new Date(ms).toISOString().replace(/\.\d+Z$/,'.000Z');
+function radarEl(){
+  if(RD.el)return RD.el;
+  const el=document.createElement('section');el.className='wradar';
+  el.innerHTML=`<div class="sechead"><h3>Regenradar</h3><span class="note wr-zeit"></span></div>
+    <div class="wr-map" aria-label="Regenradar-Karte"></div>
+    <div class="wr-ctl"><button type="button" class="wr-play" aria-label="Abspielen">▶</button><input type="range" class="wr-slider" min="0" max="0" value="0" aria-label="Zeitpunkt"><span class="wr-lbl"></span></div>
+    <div class="wr-leg"><span><i style="background:#3ee8e8"></i>leicht</span><span><i style="background:#14a13c"></i>mäßig</span><span><i style="background:#f2e600"></i>stark</span><span><i style="background:#f01e14"></i>sehr stark</span><span class="wr-hof"><i></i>Station</span></div>
+    <p class="note">Radar und 2-Std.-Vorhersage: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`;
+  el.querySelector('.wr-play').addEventListener('click',()=>RD.spiel?radarStop():radarPlay());
+  el.querySelector('.wr-slider').addEventListener('input',e=>{radarStop();radarZeige(+e.target.value)});
+  return RD.el=el;
+}
+function radarZeige(i){
+  if(!RD.lyr.length)return;
+  RD.i=Math.max(0,Math.min(RD.lyr.length-1,i));
+  RD.lyr.forEach((l,k)=>l.setOpacity(k===RD.i?1:0));
+  const t=RD.zeiten[RD.i],d=Math.round((t-RD.ref)/6e4),el=RD.el;
+  el.querySelector('.wr-slider').value=RD.i;
+  el.querySelector('.wr-lbl').innerHTML=`<b>${uhr(t)} Uhr</b> ${d===0?'· aktuell':d<0?`· vor ${-d} Min.`:`· <span class="wr-vor">Vorhersage +${d} Min.</span>`}`;
+}
+function radarStop(){if(RD.spiel){clearInterval(RD.spiel);RD.spiel=null}if(RD.el){const b=RD.el.querySelector('.wr-play');b.textContent='▶';b.setAttribute('aria-label','Abspielen')}}
+function radarPlay(){
+  if(!RD.lyr.length)return;radarStop();
+  const b=RD.el.querySelector('.wr-play');b.textContent='❚❚';b.setAttribute('aria-label','Anhalten');
+  if(RD.i>=RD.lyr.length-1)radarZeige(0);
+  RD.spiel=setInterval(()=>{if(VIEW!=='wetter'||!document.body.contains(RD.el)){radarStop();return}radarZeige(RD.i>=RD.lyr.length-1?0:RD.i+1)},700);
+}
+/* Zeitpunkte vom DWD holen (letztes Radarbild = REFERENCE_TIME); ohne Antwort selbst schätzen */
+function radarZeiten(){
+  const schaetze=()=>{const r=Math.floor((Date.now()-15*6e4)/3e5)*3e5;return{ref:r,ende:r+120*6e4}};
+  return fetch(RADAR_CAP).then(r=>r.text()).then(x=>{
+    const ref=(x.match(/name="REFERENCE_TIME"[^>]*default="([^"]+)"/)||[])[1],dim=(x.match(/name="time"[^>]*>([^<]+)</)||[])[1];
+    const r=Date.parse(ref),e=dim?Date.parse(dim.split('/')[1]):NaN;
+    return isNaN(r)?schaetze():{ref:r,ende:isNaN(e)?r+120*6e4:Math.min(e,r+120*6e4)};
+  }).catch(schaetze);
+}
+function radarLaden(){
+  if(!RD.map||!window.L)return;
+  RD.capZeit=Date.now();
+  radarZeiten().then(({ref,ende})=>{
+    if(ref===RD.ref&&RD.lyr.length)return;
+    const warSpiel=!!RD.spiel;radarStop();
+    RD.lyr.forEach(l=>l.remove());RD.lyr=[];RD.ref=ref;RD.zeiten=[];
+    for(let t=ref-60*6e4;t<=ende;t+=15*6e4)RD.zeiten.push(t);
+    RD.lyr=RD.zeiten.map(t=>L.tileLayer.wms(RADAR_WMS,{layers:'dwd:Niederschlagsradar',format:'image/png',transparent:true,version:'1.1.1',time:rdZeit(t),exceptions:'application/vnd.ogc.se_blank',tileSize:512,opacity:0,className:'wr-lyr',attribution:''}).addTo(RD.map));
+    const sl=RD.el.querySelector('.wr-slider');sl.max=RD.lyr.length-1;
+    RD.el.querySelector('.wr-zeit').textContent='Stand '+uhr(ref)+' Uhr';
+    radarZeige(RD.zeiten.indexOf(ref));
+    if(warSpiel)radarPlay();
+  });
+}
+function radarEinsetzen(){
+  const platz=R0.querySelector('#wRadarPlatz');if(!platz)return;
+  const el=radarEl();platz.replaceWith(el);
+  if(RD.map){RD.map.invalidateSize();if(Date.now()-RD.capZeit>5*6e4)radarLaden();return}
+  if(RD.lade)return;RD.lade=true;
+  const lib=typeof kartenLib==='function'?kartenLib():window.L?Promise.resolve():Promise.reject();
+  lib.then(()=>{
+    const box=el.querySelector('.wr-map');
+    RD.map=L.map(box,{zoomControl:true,attributionControl:false,scrollWheelZoom:false}).setView([LAT,LON],9);
+    L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:14,minZoom:6}).addTo(RD.map);
+    L.circleMarker([LAT,LON],{radius:6,color:'#fff',weight:2,fillColor:'#c0392b',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(RD.map);
+    setTimeout(()=>RD.map.invalidateSize(),100);
+    radarLaden();
+  }).catch(()=>{el.querySelector('.wr-map').innerHTML='<div class="wempty">Karte konnte nicht geladen werden (kein Internet?).</div>'}).finally(()=>{RD.lade=false});
+}
+
 /* ── Diagramme: eine Messgröße pro Diagramm, Hover/Tippen zeigt den Wert ── */
 const CH={};let chNr=0;
 /* Breite einer Diagramm-Spalte in Pixeln – so bleibt die Schrift im SVG unverzerrt */
@@ -223,8 +295,8 @@ function render(){
   const l=letzte(),jetzt=Date.now();
   let h=`<div class="sechead"><h2>Wetter am Hof</h2><span class="note wstand">${l?`Stand: ${uhr(l.ms)} Uhr${jetzt-l.ms>36e5*20?' ('+new Date(l.ms).toLocaleDateString('de-DE')+')':''}`:''}</span></div>`;
   if(FEHLER)h+=`<div class="wwarn">${esc(FEHLER)}</div>`;
-  if(!READY&&!FEHLER){R0.innerHTML=h+`<div class="empty">Wetterdaten werden geladen…</div>`+prognoseHtml();return}
-  if(!l){R0.innerHTML=h+`<div class="empty">Noch keine Messwerte. Sobald die Wetterstation im Garten läuft, erscheinen hier Temperatur, Wind und Regen.</div>`+prognoseHtml();return}
+  if(!READY&&!FEHLER){R0.innerHTML=h+`<div class="empty">Wetterdaten werden geladen…</div>`+`<div id="wRadarPlatz"></div>`+prognoseHtml();radarEinsetzen();return}
+  if(!l){R0.innerHTML=h+`<div class="empty">Noch keine Messwerte. Sobald die Wetterstation im Garten läuft, erscheinen hier Temperatur, Wind und Regen.</div>`+`<div id="wRadarPlatz"></div>`+prognoseHtml();radarEinsetzen();return}
   const alt=jetzt-l.ms;
   if(alt>20*6e4)h+=`<div class="wwarn"><b>Die Station meldet sich nicht.</b> Letzte Messung vor ${alt>36e5*2?zahl(alt/36e5,0)+' Stunden':Math.round(alt/6e4)+' Minuten'}. Strom und WLAN am Zimmer-ESP32 prüfen.</div>`;
 
@@ -248,6 +320,7 @@ function render(){
       <p class="note">Richtwerte aus den Werten der letzten 15 Minuten. Gebrauchsanleitung und Abstandsauflagen des Mittels gehen immer vor.</p></section>`;
   }
 
+  h+=`<div id="wRadarPlatz"></div>`;
   h+=prognoseHtml();
 
   /* Diagramme */
@@ -277,6 +350,7 @@ function render(){
   h+=`<section><div class="sechead"><h3>Letzte 14 Tage</h3></div>${tage.length?`<div class="wtab"><table><thead><tr><th>Tag</th><th>Regen</th>${mitModell?'<th>DWD</th>':''}<th>Tiefst</th><th>Höchst</th><th>Böe</th></tr></thead><tbody>${tage.map(([d,v])=>`<tr><td>${esc(datum(d))}</td><td>${zahl(v.regen,1)} mm</td>${mitModell?`<td class="wmod">${modell(d)==null?'–':zahl(modell(d),1)+' mm'}</td>`:''}<td>${zahl(v.tMin,1)} °C</td><td>${zahl(v.tMax,1)} °C</td><td>${zahl(v.boeMax,0)} km/h</td></tr>`).join('')}</tbody></table></div>`:`<div class="wempty">Noch keine Tageswerte.</div>`}</section>`;
   h+=`<p class="note">Messung alle 5 Minuten von der Wetterstation im Garten. Schnee wird im Regenmesser erst beim Tauen gezählt.${mitModell?' Spalte „DWD“: Regenmenge, die das Wettermodell für den Standort berechnet hat – zum Vergleich mit der eigenen Messung.':''}</p>`;
   R0.innerHTML=h;
+  radarEinsetzen();
 }
 R0.addEventListener('click',e=>{const s=e.target.closest('[data-sph]');if(s){SPH=SPH===+s.dataset.sph?-1:+s.dataset.sph;render();return}const b=e.target.closest('[data-wber]');if(!b)return;BEREICH=b.dataset.wber;lsSet('wt_ber',BEREICH);render()});
 R0.addEventListener('change',e=>{if(e.target.id==='wt_seit'&&e.target.value){SEIT=e.target.value;lsSet('wt_seit',SEIT);render()}});
