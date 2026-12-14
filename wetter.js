@@ -174,16 +174,16 @@ function radarEl(){
   el.querySelector('.wr-heim').addEventListener('click',radarHeim);
   return RD.el=el;
 }
-const radarHeim=()=>{if(RD.map)RD.map.setView([LAT,LON],9,{animate:false})};
+const radarHeim=()=>{if(!RD.map)return;const c=RD.map.getCenter();if(RD.map.getZoom()!==9||Math.abs(c.lat-LAT)>1e-4||Math.abs(c.lng-LON)>1e-4)RD.map.setView([LAT,LON],9,{animate:false})};
 /* Ladeanzeige: wie viele Zeitpunkte schon komplett da sind */
 function radarLadeInfo(){
   const n=RD.ok.filter(Boolean).length,box=RD.el&&RD.el.querySelector('.wr-lade');if(!box)return;
   box.hidden=n>=RD.lyr.length||!RD.lyr.length;box.textContent=`Radarbilder laden … ${n}/${RD.lyr.length}`;
 }
 function radarZeige(i){
-  if(!RD.lyr.length)return;
+  if(!RD.lyr.length||!RD.zeiten.length)return;
   RD.i=Math.max(0,Math.min(RD.lyr.length-1,i));
-  RD.lyr.forEach((l,k)=>l.setOpacity(k===RD.i?1:0));
+  RD.lyr.forEach((l,k)=>l&&l.setOpacity(k===RD.i?1:0));
   const t=RD.zeiten[RD.i],d=Math.round((t-RD.ref)/6e4),el=RD.el;
   el.querySelector('.wr-slider').value=RD.i;
   el.querySelector('.wr-lbl').innerHTML=`<b>${uhr(t)} Uhr</b> ${d===0?'· aktuell':d<0?`· vor ${-d} Min.`:`· <span class="wr-vor">Vorhersage +${d} Min.</span>`}${RD.ok[RD.i]?'':' <small class="wr-wart">lädt …</small>'}`;
@@ -271,29 +271,47 @@ function radarZeiten(){
     return isNaN(r)?schaetze():{ref:r,ende:isNaN(e)?r+120*6e4:Math.min(e,r+120*6e4)};
   }).catch(schaetze);
 }
+/* Radar als ein Bild pro Zeitpunkt für den sichtbaren Ausschnitt (statt vieler Kacheln) – deutlich weniger Anfragen.
+   Das aktuelle Bild lädt zuerst, die anderen danach nacheinander. */
+let rdGen=0;
+function rdUrl(t){
+  const m=RD.map,b=m.getBounds(),sz=m.getSize(),P=p=>L.CRS.EPSG3857.project(p);
+  const sw=P(b.getSouthWest()),ne=P(b.getNorthEast()),f=Math.min(1,1024/Math.max(sz.x,sz.y));
+  return `${RADAR_WMS}?service=WMS&version=1.1.1&request=GetMap&layers=dwd:Niederschlagsradar&styles=&srs=EPSG:3857&bbox=${sw.x.toFixed(0)},${sw.y.toFixed(0)},${ne.x.toFixed(0)},${ne.y.toFixed(0)}&width=${Math.round(sz.x*f)}&height=${Math.round(sz.y*f)}&format=${encodeURIComponent('image/png; mode=8bit')}&transparent=true&exceptions=application/vnd.ogc.se_blank&time=${rdZeit(t)}`;
+}
+function radarBilder(){
+  if(!RD.map||!RD.zeiten.length)return;
+  const gen=++rdGen,z=RD.zeiten,b=RD.map.getBounds(),alt=RD.lyr.slice(),jetzt=z.indexOf(RD.ref);
+  const reihe=[RD.i>=0?RD.i:jetzt,...z.map((_,k)=>k).filter(k=>k!==(RD.i>=0?RD.i:jetzt))];
+  RD.ok=z.map(()=>false);RD.lyr=z.map(()=>null);
+  let weg=false;const altWeg=()=>{if(!weg){weg=true;alt.forEach(l=>l&&l.remove())}};
+  const lade=n=>{
+    if(gen!==rdGen||n>=reihe.length)return;
+    const k=reihe[n],l=L.imageOverlay(rdUrl(z[k]),b,{opacity:k===RD.i?1:0,className:'wr-lyr',interactive:false});
+    const fertig=()=>{if(gen!==rdGen)return;RD.ok[k]=true;if(n===0)altWeg();radarLadeInfo();if(k===RD.i)radarZeige(RD.i);lade(n+1)};
+    l.once('load',fertig);l.once('error',fertig);
+    RD.lyr[k]=l;l.addTo(RD.map);
+    if(n===0)setTimeout(altWeg,4000);   /* falls das erste Bild hängt, alte trotzdem entfernen */
+  };
+  lade(0);radarLadeInfo();
+}
+const rdSchaetzRef=()=>Math.floor((Date.now()-10*6e4)/3e5)*3e5;
+function radarSetzeZeiten(ref,ende){
+  const z=[];for(let m=-60;m<=0;m+=15)z.push(ref+m*6e4);for(let m=30;ref+m*6e4<=ende;m+=30)z.push(ref+m*6e4);
+  RD.ref=ref;RD.zeiten=z;RD.i=z.indexOf(ref);
+  RD.el.querySelector('.wr-slider').max=z.length-1;
+  RD.el.querySelector('.wr-zeit').textContent='Radar '+uhr(ref)+' Uhr';
+}
 function radarLaden(){
   if(!RD.map||!window.L)return;
   RD.capZeit=Date.now();
+  /* sofort loslegen: gemerkter Radarstand oder geschätzte Zeit (DWD ist ca. 5–10 Min. hinterher) */
+  const sofort=RP.ref&&Date.now()-RP.ref<20*6e4?RP.ref:rdSchaetzRef();
+  if(!RD.lyr.length||sofort-RD.ref>=10*6e4){const warSpiel=!!RD.spiel;radarStop();radarSetzeZeiten(sofort,sofort+120*6e4);radarBilder();radarZeige(RD.i);if(warSpiel)radarPlay()}
+  /* genaue Zeit vom DWD nachziehen – nur neu laden, wenn es ein deutlich neueres Radarbild gibt */
   holeRadarPunkt().then(radarZeiten).then(({ref,ende})=>{
-    if(ref===RD.ref&&RD.lyr.length)return;
-    const warSpiel=!!RD.spiel;radarStop();
-    RD.lyr.forEach(l=>l.remove());RD.lyr=[];RD.ok=[];RD.ref=ref;
-    /* letzte Stunde alle 15 Min., Vorhersage alle 30 Min. – 9 Bilder statt vieler halb geladener */
-    const z=[];for(let m=-60;m<=0;m+=15)z.push(ref+m*6e4);for(let m=30;ref+m*6e4<=ende;m+=30)z.push(ref+m*6e4);
-    RD.zeiten=z;
-    const jetzt=z.indexOf(ref),reihe=[jetzt,...z.map((_,k)=>k).filter(k=>k!==jetzt)];
-    RD.lyr=z.map(()=>null);
-    /* aktuelles Bild zuerst laden, dann die anderen */
-    reihe.forEach((k,n)=>{
-      const l=L.tileLayer.wms(RADAR_WMS,{layers:'dwd:Niederschlagsradar',format:'image/png',transparent:true,version:'1.1.1',time:rdZeit(z[k]),exceptions:'application/vnd.ogc.se_blank',tileSize:512,opacity:k===jetzt?1:0,className:'wr-lyr',attribution:'',keepBuffer:1,updateWhenZooming:false});
-      l.on('loading',()=>{RD.ok[k]=false;radarLadeInfo();if(k===RD.i)radarZeige(RD.i)});
-      l.on('load',()=>{RD.ok[k]=true;radarLadeInfo();if(k===RD.i)radarZeige(RD.i)});
-      RD.lyr[k]=l;setTimeout(()=>{if(RD.lyr[k]===l)l.addTo(RD.map)},n*120);
-    });
-    const sl=RD.el.querySelector('.wr-slider');sl.max=z.length-1;
-    RD.el.querySelector('.wr-zeit').textContent='Radar '+uhr(ref)+' Uhr';
-    radarZeige(jetzt);radarLadeInfo();
-    if(warSpiel)radarPlay();
+    if(ref-RD.ref<10*6e4)return;
+    const warSpiel=!!RD.spiel;radarStop();radarSetzeZeiten(ref,ende);radarBilder();radarZeige(RD.i);if(warSpiel)radarPlay();
   });
 }
 function radarStart(){
@@ -313,8 +331,11 @@ function radarStart(){
     RD.map=L.map(box,{zoomControl:true,attributionControl:false,scrollWheelZoom:false,minZoom:6,maxZoom:12}).setView([LAT,LON],9);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,minZoom:6}).addTo(RD.map);
     L.circleMarker([LAT,LON],{radius:7,color:'#fff',weight:2.5,fillColor:'#c0392b',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(RD.map);
-    setTimeout(()=>{RD.map.invalidateSize();radarHeim()},120);
+    RD.map.invalidateSize();
+    /* nach Verschieben/Zoomen die Radarbilder für den neuen Ausschnitt holen */
+    let mv=0;RD.map.on('moveend',()=>{clearTimeout(mv);mv=setTimeout(radarBilder,250)});
     radarLaden();
+    setTimeout(()=>{RD.map.invalidateSize()},150);
   }).catch(()=>{el.querySelector('.wr-map').innerHTML='<div class="wempty">Karte konnte nicht geladen werden (kein Internet?).</div>'}).finally(()=>{RD.lade=false});
 }
 /* Seite ausgeben: Teil vor und nach dem Radar getrennt, damit die Karte beim Aktualisieren nicht neu aufgebaut wird */
