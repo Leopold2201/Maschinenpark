@@ -72,3 +72,17 @@
 @media (max-width:560px){#vWetter .wwtxt{display:none}#vWetter table.wtage th,#vWetter table.wtage td{padding:7px 6px}}
 #vWetter table.wtage th small{text-transform:none;letter-spacing:0}
 @media (max-width:560px){#vWetter table.wtage th small{display:none}}
+/* Regenradar */
+#vWetter .wradar{gap:8px}
+#vWetter .wr-map{height:340px;border:1px solid var(--line);border-radius:var(--r);overflow:hidden;background:var(--sunk);z-index:0}
+@media (min-width:700px){#vWetter .wr-map{height:420px}}
+#vWetter .wr-map .wr-lyr{mix-blend-mode:multiply}
+#vWetter .wr-ctl{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+#vWetter .wr-play{width:44px;height:36px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-size:1rem;cursor:pointer;flex:0 0 auto}
+#vWetter .wr-slider{flex:1 1 140px;accent-color:var(--accent)}
+#vWetter .wr-lbl{flex:1 1 100%;font-size:.9rem}
+#vWetter .wr-vor{color:var(--warn);font-weight:600}
+#vWetter .wr-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:.8rem;color:var(--muted)}
+#vWetter .wr-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+#vWetter .wr-leg .wr-hof i{background:#c0392b;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
+#vWetter .wradar .note{margin:0}
