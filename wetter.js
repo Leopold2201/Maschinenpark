@@ -277,7 +277,7 @@ let rdGen=0;
 function rdUrl(t){
   const m=RD.map,b=m.getBounds(),sz=m.getSize(),P=p=>L.CRS.EPSG3857.project(p);
   const sw=P(b.getSouthWest()),ne=P(b.getNorthEast()),f=Math.min(1,1024/Math.max(sz.x,sz.y));
-  return `${RADAR_WMS}?service=WMS&version=1.1.1&request=GetMap&layers=dwd:Niederschlagsradar&styles=&srs=EPSG:3857&bbox=${sw.x.toFixed(0)},${sw.y.toFixed(0)},${ne.x.toFixed(0)},${ne.y.toFixed(0)}&width=${Math.round(sz.x*f)}&height=${Math.round(sz.y*f)}&format=${encodeURIComponent('image/png; mode=8bit')}&transparent=true&exceptions=application/vnd.ogc.se_blank&time=${rdZeit(t)}`;
+  return `${RADAR_WMS}?service=WMS&version=1.1.1&request=GetMap&layers=dwd:Niederschlagsradar&styles=&srs=EPSG:3857&bbox=${sw.x.toFixed(0)},${sw.y.toFixed(0)},${ne.x.toFixed(0)},${ne.y.toFixed(0)}&width=${Math.round(sz.x*f)}&height=${Math.round(sz.y*f)}&format=image/png&transparent=true&exceptions=application/vnd.ogc.se_blank&time=${rdZeit(t)}`;
 }
 function radarBilder(){
   if(!RD.map||!RD.zeiten.length)return;
