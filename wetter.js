@@ -206,7 +206,7 @@ function radarPlay(){
    eine Abfrage liefert alle 5-Min.-Zeitpunkte von jetzt bis +2 Std. samt REFERENCE_TIME (= letztes echtes Radarbild).
    RV_ANALYSIS = Niederschlag in mm pro 5 Minuten. */
 let jsonpNr=0;
-function jsonp(url,ms=8000){return new Promise((res,rej)=>{
+function jsonp(url,ms=20000){return new Promise((res,rej)=>{
   const cb='wtJsonp'+(++jsonpNr),sc=document.createElement('script');let fertig=false;
   const ende=()=>{fertig=true;try{delete window[cb]}catch(_){window[cb]=undefined}sc.remove()};
   window[cb]=d=>{if(fertig)return;ende();res(d)};
@@ -220,17 +220,21 @@ function holeRadarPunkt(erzwingen){
   if(RP.laedt||!darfWetter())return Promise.resolve(RP);
   if(!erzwingen&&Date.now()-RP.zeit<4*6e4)return Promise.resolve(RP);
   RP.laedt=true;
-  const von=Math.floor((Date.now()-30*6e4)/3e5)*3e5,bis=von+3.5*36e5,d=0.005;
-  const url=`${RADAR_WMS}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dwd:Niederschlagsradar&query_layers=dwd:Niederschlagsradar&srs=EPSG:4326&bbox=${LON-d},${LAT-d},${LON+d},${LAT+d}&width=3&height=3&x=1&y=1&info_format=text/javascript&feature_count=100&time=${rdZeit(von)}/${rdZeit(bis)}`;
-  return jsonp(url).then(j=>{
+  const von=Math.floor((Date.now()-20*6e4)/3e5)*3e5,bis=von+2.75*36e5,d=0.005;
+  const url=`${RADAR_WMS}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dwd:Niederschlagsradar&query_layers=dwd:Niederschlagsradar&srs=EPSG:4326&bbox=${LON-d},${LAT-d},${LON+d},${LAT+d}&width=3&height=3&x=1&y=1&feature_count=100&time=${rdZeit(von)}/${rdZeit(bis)}`;
+  /* erst JSONP, falls das scheitert direkt als JSON */
+  const fehler=[];
+  const perJson=()=>{const ab=new AbortController();setTimeout(()=>ab.abort(),20000);return fetch(url+'&info_format=application/json',{signal:ab.signal}).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})};
+  return jsonp(url+'&info_format=text/javascript').catch(e=>{fehler.push('A:'+e.message);return perJson()}).then(j=>{
     const f=(j&&j.features)||[];if(!f.length)throw new Error('leer');
     RP.werte=f.map(x=>({t:Date.parse(x.properties.TIME),v:+x.properties.RV_ANALYSIS})).filter(x=>!isNaN(x.t)).sort((a,b)=>a.t-b.t);
     RP.ref=Date.parse(f[0].properties.REFERENCE_TIME)||0;RP.zeit=Date.now();RP.fehler=false;
-  }).catch(()=>{RP.fehler=true;RP.zeit=Date.now()-3*6e4}).finally(()=>{RP.laedt=false;if(VIEW==='wetter')render()}).then(()=>RP);
+  }).catch(e=>{fehler.push('B:'+(e&&e.message||e));RP.fehler=fehler.join(' ');RP.zeit=Date.now()-3*6e4}).finally(()=>{RP.laedt=false;if(VIEW==='wetter')render()}).then(()=>RP);
 }
 const staerke=v=>{const mmh=v*12;return mmh<2.5?'leichter':mmh<10?'mäßiger':'starker'};
 function regenHinweisHtml(){
-  if(!RP.ref||!RP.werte.length)return '';
+  if(RP.fehler&&!RP.ref)return `<p class="note wrh-f">Regen-Hinweis: Radar gerade nicht erreichbar (${esc(RP.fehler)}) – neuer Versuch in 1 Min.</p>`;
+  if(!RP.ref||!RP.werte.length)return RP.laedt?`<p class="note wrh-f">Regen-Hinweis wird geladen …</p>`:'';
   const w=RP.werte.filter(x=>x.t>=RP.ref);if(!w.length)return '';
   const nass=x=>x.v>=RV_SCHWELLE,jetzt=w[0],ende=w[w.length-1].t,minBis=t=>Math.max(0,Math.round((t-Date.now())/6e4));
   const hhmm=t=>uhr(t)+' Uhr';
