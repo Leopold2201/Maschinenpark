@@ -86,3 +86,8 @@
 #vWetter .wr-leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
 #vWetter .wr-leg .wr-hof i{background:#c0392b;border-radius:50%;border:2px solid #fff;box-shadow:0 0 0 1px var(--line)}
 #vWetter .wradar .note{margin:0}
+#vWetter .wteil{display:contents}
+#vWetter .wr-box{position:relative}
+#vWetter .wr-heim{position:absolute;top:10px;right:10px;z-index:500;width:36px;height:36px;border-radius:8px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#222;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+#vWetter .wr-lade{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:500;background:var(--band);color:var(--band-ink);border-radius:999px;padding:4px 12px;font-size:.8rem;white-space:nowrap}
+#vWetter .wr-wart{color:var(--muted)}
