@@ -215,12 +215,14 @@ function jsonp(url,ms=20000){return new Promise((res,rej)=>{
   sc.src=url+(url.includes('?')?'&':'?')+'format_options=callback:'+cb;document.head.appendChild(sc);
 })}
 const RP={zeit:0,ref:0,werte:[],fehler:false,laedt:false};
+/* letzten Radarstand merken – so steht der Hinweis beim Öffnen sofort da und wird im Hintergrund aufgefrischt */
+try{const x=JSON.parse(localStorage.getItem('wt_rp')||'null');if(x&&x.ref&&Array.isArray(x.werte)){RP.ref=x.ref;RP.werte=x.werte;RP.geholt=x.geholt||0}}catch(_){}
 const RV_SCHWELLE=0.01;   /* mm in 5 Min. ≈ 0,1 mm/h – darunter zählt es nicht als Regen */
 function holeRadarPunkt(erzwingen){
   if(RP.laedt||!darfWetter())return Promise.resolve(RP);
   if(!erzwingen&&Date.now()-RP.zeit<4*6e4)return Promise.resolve(RP);
   RP.laedt=true;
-  const von=Math.floor((Date.now()-20*6e4)/3e5)*3e5,bis=von+2.75*36e5,d=0.005;
+  const von=Math.floor((Date.now()-15*6e4)/3e5)*3e5,bis=von+2.5*36e5,d=0.005;
   const url=`${RADAR_WMS}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dwd:Niederschlagsradar&query_layers=dwd:Niederschlagsradar&srs=EPSG:4326&bbox=${LON-d},${LAT-d},${LON+d},${LAT+d}&width=3&height=3&x=1&y=1&feature_count=100&time=${rdZeit(von)}/${rdZeit(bis)}`;
   /* erst JSONP, falls das scheitert direkt als JSON */
   const fehler=[];
@@ -228,14 +230,16 @@ function holeRadarPunkt(erzwingen){
   return jsonp(url+'&info_format=text/javascript').catch(e=>{fehler.push('A:'+e.message);return perJson()}).then(j=>{
     const f=(j&&j.features)||[];if(!f.length)throw new Error('leer');
     RP.werte=f.map(x=>({t:Date.parse(x.properties.TIME),v:+x.properties.RV_ANALYSIS})).filter(x=>!isNaN(x.t)).sort((a,b)=>a.t-b.t);
-    RP.ref=Date.parse(f[0].properties.REFERENCE_TIME)||0;RP.zeit=Date.now();RP.fehler=false;
+    RP.ref=Date.parse(f[0].properties.REFERENCE_TIME)||0;RP.zeit=RP.geholt=Date.now();RP.fehler=false;
+    try{localStorage.setItem('wt_rp',JSON.stringify({ref:RP.ref,werte:RP.werte,geholt:RP.geholt}))}catch(_){}
   }).catch(e=>{fehler.push('B:'+(e&&e.message||e));RP.fehler=fehler.join(' ');RP.zeit=Date.now()-3*6e4}).finally(()=>{RP.laedt=false;if(VIEW==='wetter')render()}).then(()=>RP);
 }
 const staerke=v=>{const mmh=v*12;return mmh<2.5?'leichter':mmh<10?'mäßiger':'starker'};
 function regenHinweisHtml(){
-  if(RP.fehler&&!RP.ref)return `<p class="note wrh-f">Regen-Hinweis: Radar gerade nicht erreichbar (${esc(RP.fehler)}) – neuer Versuch in 1 Min.</p>`;
-  if(!RP.ref||!RP.werte.length)return RP.laedt?`<p class="note wrh-f">Regen-Hinweis wird geladen …</p>`:'';
-  const w=RP.werte.filter(x=>x.t>=RP.ref);if(!w.length)return '';
+  /* „jetzt“ = aktueller 5-Min.-Wert (bei gemerktem Stand ggf. schon ein Vorhersagewert); zu alter Stand wird nicht gezeigt */
+  const basis=Math.max(RP.ref,Math.floor(Date.now()/3e5)*3e5-3e5);
+  const w=RP.werte.filter(x=>x.t>=basis);
+  if(!RP.ref||w.length<6)return RP.fehler?`<p class="note wrh-f">Regen-Hinweis: Radar gerade nicht erreichbar (${esc(RP.fehler)}) – neuer Versuch in 1 Min.</p>`:'';
   const nass=x=>x.v>=RV_SCHWELLE,jetzt=w[0],ende=w[w.length-1].t,minBis=t=>Math.max(0,Math.round((t-Date.now())/6e4));
   const hhmm=t=>uhr(t)+' Uhr';
   let cls='ok',icon='🌂',txt;
