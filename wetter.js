@@ -313,6 +313,8 @@ function radarStart(){
 const PLATZ='<div id="wRadarPlatz"></div>';
 let W_OBEN=null,W_UNTEN=null;
 function zeige(h){
+  /* Kopfzeile (Temperatur/Wind/Regen) mit aktualisieren – sonst bleibt dort nach dem Start ein „–“ stehen */
+  try{WetterTally()}catch(_){}
   const [oben,unten]=h.includes(PLATZ)?h.split(PLATZ):[h,null];
   if(unten==null){R0.innerHTML=oben;W_OBEN=W_UNTEN=null;RD.sichtbar=false;radarStop();return}
   if(!W_OBEN||W_OBEN.parentNode!==R0||!RD.el||RD.el.parentNode!==R0){
