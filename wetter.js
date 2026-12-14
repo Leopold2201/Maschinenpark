@@ -66,8 +66,8 @@ WetterStart=()=>{
   /* Tageswerte seit Anfang des Vorjahres – für Regensummen */
   const von=(new Date().getFullYear()-1)+'-01-01';
   un.push(db.collection('wetterTage').where(firebase.firestore.FieldPath.documentId(),'>=',von).onSnapshot(s=>{TAGE={};s.docs.forEach(d=>TAGE[d.id]=d.data());render()},()=>{}));
-  holePrognose();
-  const tick=setInterval(()=>{if(VIEW==='wetter'){holePrognose();render()}},60000);
+  holePrognose();holeRadarPunkt();
+  const tick=setInterval(()=>{if(VIEW==='wetter'){holePrognose();holeRadarPunkt();render()}},60000);
   return()=>{un.forEach(f=>{try{f()}catch(_){}});clearInterval(tick);radarStop();MESS=[];LETZT=null;TAGE={};READY=false};
 };
 
@@ -202,8 +202,59 @@ function radarPlay(){
   };
   RD.spiel=setTimeout(schritt,400);
 }
+/* Radarwerte genau am Hof (GetFeatureInfo als JSONP – braucht kein CORS):
+   eine Abfrage liefert alle 5-Min.-Zeitpunkte von jetzt bis +2 Std. samt REFERENCE_TIME (= letztes echtes Radarbild).
+   RV_ANALYSIS = Niederschlag in mm pro 5 Minuten. */
+let jsonpNr=0;
+function jsonp(url,ms=8000){return new Promise((res,rej)=>{
+  const cb='wtJsonp'+(++jsonpNr),sc=document.createElement('script');let fertig=false;
+  const ende=()=>{fertig=true;try{delete window[cb]}catch(_){window[cb]=undefined}sc.remove()};
+  window[cb]=d=>{if(fertig)return;ende();res(d)};
+  sc.onerror=()=>{if(fertig)return;ende();rej(new Error('jsonp'))};
+  setTimeout(()=>{if(!fertig){ende();rej(new Error('timeout'))}},ms);
+  sc.src=url+(url.includes('?')?'&':'?')+'format_options=callback:'+cb;document.head.appendChild(sc);
+})}
+const RP={zeit:0,ref:0,werte:[],fehler:false,laedt:false};
+const RV_SCHWELLE=0.01;   /* mm in 5 Min. ≈ 0,1 mm/h – darunter zählt es nicht als Regen */
+function holeRadarPunkt(erzwingen){
+  if(RP.laedt||!darfWetter())return Promise.resolve(RP);
+  if(!erzwingen&&Date.now()-RP.zeit<4*6e4)return Promise.resolve(RP);
+  RP.laedt=true;
+  const von=Math.floor((Date.now()-30*6e4)/3e5)*3e5,bis=von+3.5*36e5,d=0.005;
+  const url=`${RADAR_WMS}?service=WMS&version=1.1.1&request=GetFeatureInfo&layers=dwd:Niederschlagsradar&query_layers=dwd:Niederschlagsradar&srs=EPSG:4326&bbox=${LON-d},${LAT-d},${LON+d},${LAT+d}&width=3&height=3&x=1&y=1&info_format=text/javascript&feature_count=100&time=${rdZeit(von)}/${rdZeit(bis)}`;
+  return jsonp(url).then(j=>{
+    const f=(j&&j.features)||[];if(!f.length)throw new Error('leer');
+    RP.werte=f.map(x=>({t:Date.parse(x.properties.TIME),v:+x.properties.RV_ANALYSIS})).filter(x=>!isNaN(x.t)).sort((a,b)=>a.t-b.t);
+    RP.ref=Date.parse(f[0].properties.REFERENCE_TIME)||0;RP.zeit=Date.now();RP.fehler=false;
+  }).catch(()=>{RP.fehler=true;RP.zeit=Date.now()-3*6e4}).finally(()=>{RP.laedt=false;if(VIEW==='wetter')render()}).then(()=>RP);
+}
+const staerke=v=>{const mmh=v*12;return mmh<2.5?'leichter':mmh<10?'mäßiger':'starker'};
+function regenHinweisHtml(){
+  if(!RP.ref||!RP.werte.length)return '';
+  const w=RP.werte.filter(x=>x.t>=RP.ref);if(!w.length)return '';
+  const nass=x=>x.v>=RV_SCHWELLE,jetzt=w[0],ende=w[w.length-1].t,minBis=t=>Math.max(0,Math.round((t-Date.now())/6e4));
+  const hhmm=t=>uhr(t)+' Uhr';
+  let cls='ok',icon='🌂',txt;
+  if(nass(jetzt)){
+    /* trocken = mindestens 2 Werte (10 Min.) hintereinander unter der Schwelle */
+    let stopp=null;for(let k=1;k<w.length-1;k++)if(!nass(w[k])&&!nass(w[k+1])){stopp=w[k].t;break}
+    const max=Math.max(...w.slice(0,stopp?w.findIndex(x=>x.t===stopp):w.length).map(x=>x.v));
+    cls='warn';icon='☔';
+    txt=`<b>Am Hof regnet es gerade</b> (${staerke(max)} Regen). `+(stopp?`Voraussichtlich trocken ab ca. ${hhmm(stopp)}.`:`Der Regen hält voraussichtlich mindestens bis ${hhmm(ende)} an.`);
+  }else{
+    const k=w.findIndex(nass);
+    if(k<0){txt=`<b>Kein Regen am Hof</b> bis mindestens ${hhmm(ende)}.`}
+    else{
+      const ab=w[k].t,max=Math.max(...w.slice(k,k+6).map(x=>x.v)),m=minBis(ab);
+      cls=m<=60?'warn':'ok';icon='🌦';
+      txt=`<b>Regen am Hof ab ca. ${hhmm(ab)}</b>${m>0?` – in etwa ${m} Min.`:''} (${staerke(max)} Regen).`;
+    }
+  }
+  return `<div class="wrh ${cls}"><span class="wrh-i" aria-hidden="true">${icon}</span><div>${txt}<small>Aus dem DWD-Regenradar für den Standort der Station, Stand ${hhmm(RP.ref)}.</small></div></div>`;
+}
 /* Zeitpunkte vom DWD holen (letztes Radarbild = REFERENCE_TIME); ohne Antwort selbst schätzen */
 function radarZeiten(){
+  if(RP.ref&&!RP.fehler&&Date.now()-RP.zeit<5*6e4){const e=RP.werte.length?RP.werte[RP.werte.length-1].t:RP.ref+120*6e4;return Promise.resolve({ref:RP.ref,ende:Math.min(e,RP.ref+120*6e4)})}
   const schaetze=()=>{const r=Math.floor((Date.now()-15*6e4)/3e5)*3e5;return{ref:r,ende:r+120*6e4}};
   const ab=new AbortController();setTimeout(()=>ab.abort(),6000);
   return fetch(RADAR_CAP,{signal:ab.signal}).then(r=>r.text()).then(x=>{
@@ -215,7 +266,7 @@ function radarZeiten(){
 function radarLaden(){
   if(!RD.map||!window.L)return;
   RD.capZeit=Date.now();
-  radarZeiten().then(({ref,ende})=>{
+  holeRadarPunkt().then(radarZeiten).then(({ref,ende})=>{
     if(ref===RD.ref&&RD.lyr.length)return;
     const warSpiel=!!RD.spiel;radarStop();
     RD.lyr.forEach(l=>l.remove());RD.lyr=[];RD.ok=[];RD.ref=ref;
@@ -339,6 +390,7 @@ function render(){
   const l=letzte(),jetzt=Date.now();
   let h=`<div class="sechead"><h2>Wetter am Hof</h2><span class="note wstand">${l?`Stand: ${uhr(l.ms)} Uhr${jetzt-l.ms>36e5*20?' ('+new Date(l.ms).toLocaleDateString('de-DE')+')':''}`:''}</span></div>`;
   if(FEHLER)h+=`<div class="wwarn">${esc(FEHLER)}</div>`;
+  h+=regenHinweisHtml();
   if(!READY&&!FEHLER){zeige(h+`<div class="empty">Wetterdaten werden geladen…</div>`+PLATZ+prognoseHtml());return}
   if(!l){zeige(h+`<div class="empty">Noch keine Messwerte. Sobald die Wetterstation im Garten läuft, erscheinen hier Temperatur, Wind und Regen.</div>`+PLATZ+prognoseHtml());return}
   const alt=jetzt-l.ms;

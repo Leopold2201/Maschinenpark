@@ -91,3 +91,8 @@
 #vWetter .wr-heim{position:absolute;top:10px;right:10px;z-index:500;width:36px;height:36px;border-radius:8px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#222;font-size:1.25rem;line-height:1;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
 #vWetter .wr-lade{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);z-index:500;background:var(--band);color:var(--band-ink);border-radius:999px;padding:4px 12px;font-size:.8rem;white-space:nowrap}
 #vWetter .wr-wart{color:var(--muted)}
+/* Regen-Hinweis aus dem Radar */
+#vWetter .wrh{display:flex;gap:12px;align-items:flex-start;background:var(--ok-bg);color:var(--ink);border-radius:var(--r);padding:12px 14px;border-left:6px solid var(--ok)}
+#vWetter .wrh.warn{background:var(--warn-bg);border-left-color:var(--warn)}
+#vWetter .wrh-i{font-size:1.6rem;line-height:1}
+#vWetter .wrh small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
