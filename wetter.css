@@ -48,3 +48,27 @@
 #vWetter .wleg i{display:inline-block;width:16px;height:0;border-top:2px solid var(--accent)}
 #vWetter .wleg i.lg-b{border-top:2px dashed var(--w-boe)}
 @media (max-width:480px){#vWetter th,#vWetter td{padding:7px 8px;font-size:.85rem}}
+/* Vorhersage */
+#vWetter .wprog .note{margin:0}
+#vWetter .wspf{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;display:grid;gap:8px}
+#vWetter .wspf p{margin:0}
+#vWetter .wspf-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 10px;font-weight:600}
+#vWetter .wleg2{font-size:.78rem;color:var(--muted);font-weight:500;display:inline-flex;align-items:center;gap:5px}
+#vWetter .wleg2 i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:4px}
+#vWetter .wspf-raster{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center}
+#vWetter .wspf-tag{font-size:.82rem;color:var(--muted);font-weight:600}
+#vWetter .wspf-std{display:grid;grid-template-columns:repeat(24,1fr);gap:2px}
+#vWetter .wspf-std>*{height:22px;border-radius:3px;border:0;padding:0;min-width:0}
+#vWetter .wspf-std span{background:var(--sunk)}
+#vWetter .wspf-std button{cursor:pointer}
+#vWetter .wspf-std button.sel{outline:2px solid var(--ink);outline-offset:1px}
+#vWetter .wspf-ax{position:relative;height:14px;font-size:11px;color:var(--muted)}
+#vWetter .wspf-ax span{position:absolute;top:0}
+#vWetter .wspf-info{font-size:.88rem;color:var(--muted);min-height:1.3em}
+#vWetter .wspf-info b{color:var(--ink)}
+#vWetter table.wtage td small{color:var(--muted)}
+#vWetter table.wtage td:nth-child(2){text-align:left}
+#vWetter td.wmod{color:var(--muted)}
+@media (max-width:560px){#vWetter .wwtxt{display:none}#vWetter table.wtage th,#vWetter table.wtage td{padding:7px 6px}}
+#vWetter table.wtage th small{text-transform:none;letter-spacing:0}
+@media (max-width:560px){#vWetter table.wtage th small{display:none}}

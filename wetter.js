@@ -3,7 +3,8 @@
    und „wetterTage/{JJJJ-MM-TT}“ (Tageswerte: Regen, Tiefst-/Höchsttemperatur, stärkste Böe).
    Felder einer Messung: zeit, t (°C), rf (%), p (hPa), wind (km/h, Mittel), boe (km/h), ri (Grad), regen (mm im Zeitraum).
    Sichtbar nur mit dem Recht „Wetter“ (Admins immer); der gemeinsame Hof-Login sieht es nicht.
-   Neue Nutzer haben es zunächst aus – freischalten unter „Benutzer & Rechte“. */
+   Neue Nutzer haben es zunächst aus – freischalten unter „Benutzer & Rechte“.
+   Vorhersage: Open-Meteo (DWD-Modelle ICON-D2/ICON-EU, „icon_seamless“) für den Standort der Station, alle 30 Min. neu geladen. */
 const darfWetter=()=>{if(ICH.hof)return false;if(ICH.admin)return true;return ["lesen","schreiben"].includes((ICH.rechte||{}).wetter||"aus")};
 let WetterStart=()=>()=>{},WetterRender=()=>{},WetterTally=()=>{};
 (()=>{
@@ -21,6 +22,30 @@ const lsGet=k=>{try{return localStorage.getItem(k)||''}catch(_){return ''}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
 
 let MESS=[],LETZT=null,TAGE={},READY=false,FEHLER='';
+/* Standort der Station im Garten (Waltersbrück) – für die Vorhersage */
+const LAT=50.9967,LON=9.2106;
+const PROG_URL=`https://api.open-meteo.com/v1/forecast?latitude=${LAT}&longitude=${LON}&models=icon_seamless&timezone=Europe%2FBerlin&timeformat=unixtime&past_days=7&forecast_days=7`
+  +'&hourly=temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m'
+  +'&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_sum,precipitation_probability_max,wind_speed_10m_max,wind_gusts_10m_max';
+let PROG=null,PROG_FEHLER='',progLaedt=false,SPH=-1;
+try{const x=JSON.parse(localStorage.getItem('wt_prog')||'null');if(x&&x.std&&x.tag)PROG=x}catch(_){}
+/* Rohdaten von Open-Meteo in Stunden- und Tageslisten umbauen */
+function progAufbereiten(j){
+  const h=j.hourly||{},d=j.daily||{};
+  const std=(h.time||[]).map((t,i)=>({ms:t*1000,t:h.temperature_2m?.[i],rf:h.relative_humidity_2m?.[i],regen:h.precipitation?.[i],pr:h.precipitation_probability?.[i],wind:h.wind_speed_10m?.[i],boe:h.wind_gusts_10m?.[i]}));
+  const tag=(d.time||[]).map((t,i)=>({d:iso(new Date(t*1000+12*36e5)),code:d.weather_code?.[i],tMax:d.temperature_2m_max?.[i],tMin:d.temperature_2m_min?.[i],regen:d.precipitation_sum?.[i],pr:d.precipitation_probability_max?.[i],wind:d.wind_speed_10m_max?.[i],boe:d.wind_gusts_10m_max?.[i]}));
+  return{zeit:Date.now(),std,tag};
+}
+function holePrognose(erzwingen){
+  if(progLaedt||!darfWetter())return;
+  if(!erzwingen&&PROG&&Date.now()-PROG.zeit<30*6e4)return;
+  progLaedt=true;
+  fetch(PROG_URL).then(r=>{if(!r.ok)throw new Error(r.status);return r.json()}).then(j=>{
+    PROG=progAufbereiten(j);PROG_FEHLER='';
+    try{localStorage.setItem('wt_prog',JSON.stringify(PROG))}catch(_){}
+  }).catch(()=>{PROG_FEHLER='Vorhersage konnte nicht geladen werden'+(PROG?' – angezeigt wird der Stand von '+new Date(PROG.zeit).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' Uhr.':' (kein Internet?).')})
+  .finally(()=>{progLaedt=false;if(VIEW==='wetter')render()});
+}
 let SEIT=lsGet('wt_seit')||(new Date().getFullYear()+'-01-01');
 let BEREICH=lsGet('wt_ber')==='7'?'7':'24';
 
@@ -40,7 +65,8 @@ WetterStart=()=>{
   /* Tageswerte seit Anfang des Vorjahres – für Regensummen */
   const von=(new Date().getFullYear()-1)+'-01-01';
   un.push(db.collection('wetterTage').where(firebase.firestore.FieldPath.documentId(),'>=',von).onSnapshot(s=>{TAGE={};s.docs.forEach(d=>TAGE[d.id]=d.data());render()},()=>{}));
-  const tick=setInterval(()=>{if(VIEW==='wetter')render()},60000);
+  holePrognose();
+  const tick=setInterval(()=>{if(VIEW==='wetter'){holePrognose();render()}},60000);
   return()=>{un.forEach(f=>{try{f()}catch(_){}});clearInterval(tick);MESS=[];LETZT=null;TAGE={};READY=false};
 };
 
@@ -80,6 +106,56 @@ function spritz(l){
   return{stufe,gruende,wind};
 }
 
+/* Spritzwetter für eine Vorhersage-Stunde – dieselben Richtwerte wie oben, dazu Regen in den nächsten 2 Std. */
+function spritzStunde(std,i){
+  const x=std[i],g=[];let st=0;
+  const nass=v=>(+v.regen||0)>=0.2;
+  if(x.wind!=null&&x.wind>18){st=2;g.push(`Wind ${zahl(x.wind/3.6,1)} m/s`)}
+  else if(x.wind!=null&&x.wind>11){st=1;g.push(`Wind ${zahl(x.wind/3.6,1)} m/s`)}
+  if(nass(x)){st=2;g.push(`Regen ${zahl(x.regen,1)} mm`)}
+  else{const n=std.slice(i+1,i+3).find(v=>nass(v)||(v.pr!=null&&v.pr>=60));if(n){st=Math.max(st,1);g.push(`Regen ab ${uhr(n.ms)} Uhr`)}}
+  if(x.boe!=null&&x.boe>29){st=Math.max(st,1);g.push(`Böen ${zahl(x.boe,0)} km/h`)}
+  if(x.t!=null&&x.t>25){st=Math.max(st,1);g.push(`${zahl(x.t,0)} °C`)}
+  if(x.rf!=null&&x.rf<50){st=Math.max(st,1);g.push(`Luftfeuchte ${zahl(x.rf,0)} %`)}
+  if(x.t!=null&&x.t<1){st=Math.max(st,1);g.push(`Frost ${zahl(x.t,1)} °C`)}
+  return{st,g};
+}
+const WCODE=c=>c==null?['','']:c===0?['☀️','klar']:c===1?['🌤️','meist klar']:c===2?['⛅','wolkig']:c===3?['☁️','bedeckt']:c<=48?['🌫️','Nebel']:c<=57?['🌦️','Niesel']:c<=67?['🌧️',c>=66?'gefrierender Regen':'Regen']:c<=77?['🌨️','Schnee']:c<=82?['🌦️','Schauer']:c<=86?['🌨️','Schneeschauer']:['⛈️','Gewitter'];
+const tagKurz=ms=>new Date(ms).toLocaleDateString('de-DE',{weekday:'short'}).replace('.','');
+/* ── Vorhersage-Bereich ── */
+function prognoseHtml(){
+  let h=`<section class="wprog"><div class="sechead"><h3>Vorhersage</h3><span class="note">${PROG?'DWD-Modell, Stand '+uhr(PROG.zeit)+' Uhr':''}</span></div>`;
+  if(PROG_FEHLER)h+=`<div class="wwarn">${esc(PROG_FEHLER)}</div>`;
+  if(!PROG){return h+(PROG_FEHLER?'':`<div class="wempty">Vorhersage wird geladen…</div>`)+`</section>`}
+  const jetzt=Date.now(),std=PROG.std,i0=std.findIndex(x=>x.ms+36e5>jetzt);
+  if(i0>=0){
+    /* Spritzfenster: 48 Stunden ab jetzt, eine Zeile pro Kalendertag */
+    const bew=[];for(let i=i0;i<Math.min(std.length,i0+48);i++)bew.push({i,ms:std[i].ms,...spritzStunde(std,i)});
+    const tage=[];for(const b of bew){const d=iso(new Date(b.ms));let t=tage.find(x=>x.d===d);if(!t){t={d,h:{}};tage.push(t)}t.h[new Date(b.ms).getHours()]=b}
+    /* grüne Fenster ab 2 Stunden */
+    const fenster=[];let start=null;
+    bew.forEach((b,k)=>{if(b.st===0){if(start==null)start=k}if((b.st!==0||k===bew.length-1)&&start!=null){const e=b.st===0?k:k-1;if(e-start>=1)fenster.push([bew[start],bew[e]]);start=null}});
+    const fTxt=fenster.slice(0,4).map(([a,b])=>`<b>${tagKurz(a.ms)} ${new Date(a.ms).getHours()}–${new Date(b.ms).getHours()+1} Uhr</b>`);
+    const sel=bew.find(b=>b.i===SPH);
+    h+=`<div class="wspf"><div class="wspf-kopf"><span>Spritzfenster nächste 48 Std.</span><span class="wleg2"><i class="s-ok"></i>gut <i class="s-warn"></i>Vorsicht <i class="s-bad"></i>nein</span></div>
+      <p>${fTxt.length?'Gut geeignet: '+fTxt.join(', '):'In den nächsten 48 Stunden kein Zeitraum mit guten Bedingungen.'}</p>
+      <div class="wspf-raster" role="grid" aria-label="Spritzwetter je Stunde">
+      ${tage.map(t=>`<div class="wspf-tag">${esc(datum(t.d).split(',')[0])}</div><div class="wspf-std">${Array.from({length:24},(_,hh)=>{const b=t.h[hh];return b?`<button class="s-${['ok','warn','bad'][b.st]}${b.i===SPH?' sel':''}" data-sph="${b.i}" aria-label="${hh} Uhr: ${['gut','Vorsicht','nicht spritzen'][b.st]}${b.g.length?' – '+esc(b.g.join(', ')):''}"></button>`:'<span></span>'}).join('')}</div>`).join('')}
+      <div></div><div class="wspf-ax">${[0,6,12,18].map(x=>`<span style="left:${x/24*100}%">${x}</span>`).join('')}</div>
+      </div>
+      <p class="wspf-info">${sel?`<b>${esc(new Date(sel.ms).toLocaleString('de-DE',{weekday:'short',hour:'2-digit'}).replace(/ Uhr$/,''))} Uhr:</b> ${sel.g.length?esc(sel.g.join(' · ')):'gute Bedingungen'}`:'Stunde antippen für Details.'}</p></div>`;
+    /* Regen-Vorhersage 48 Std. */
+    const von=std[i0].ms,bis=von+48*36e5,rp=std.filter(x=>x.ms>=von&&x.ms<bis).map(x=>({...x,ms:x.ms+18e5}));
+    h+=`<div class="wcharts"><figure><figcaption>Regen nächste 48 Std. <small>mm pro Stunde</small></figcaption>${rp.some(x=>x.regen>0)?diagramm(rp,{titel:'Regen',einheit:'mm',von,bis,tickH:12,nullBasis:true,minSpanne:1,tipMitTag:true,reihen:[{f:'regen',cls:'br-r',art:'balken',breiteMs:36e5},{f:'pr',name:'Wahrscheinlichkeit',einheit:'%',st:0,nurTip:true}]}):`<div class="wempty">Kein Regen vorhergesagt.</div>`}</figure>
+    <figure><figcaption>Wind nächste 48 Std. <small>km/h</small><span class="wleg"><i class="lg-w"></i>Mittel <i class="lg-b"></i>Böen</span></figcaption>${diagramm(std.filter(x=>x.ms>=von&&x.ms<=bis),{titel:'Wind',einheit:'km/h',von,bis,tickH:12,nullBasis:true,minSpanne:10,tipMitTag:true,lueckeMs:2*36e5,reihen:[{f:'boe',cls:'ln-b',name:'Böen',st:0},{f:'wind',cls:'ln-w',name:'Mittel',st:0}]})}</figure></div>`;
+  }
+  /* 7 Tage */
+  const heute=iso(new Date()),tg=PROG.tag.filter(x=>x.d>=heute);
+  if(tg.length)h+=`<div class="wtab"><table class="wtage"><thead><tr><th>Tag</th><th><span class="wwtxt">Wetter</span></th><th>°C</th><th>Regen</th><th>Wind <small>/ Böen</small></th></tr></thead><tbody>${tg.map(x=>{const w=WCODE(x.code);return `<tr><td>${x.d===heute?'Heute':esc(tagKurz(new Date(x.d+'T12:00').getTime())+' '+Number(x.d.slice(8))+'.')}</td><td title="${esc(w[1])}"><span aria-hidden="true">${w[0]}</span> <small class="wwtxt">${esc(w[1])}</small></td><td>${zahl(x.tMin,0)} / <b>${zahl(x.tMax,0)}</b></td><td>${zahl(x.regen,1)} mm${x.pr!=null?` <small>${zahl(x.pr,0)} %</small>`:''}</td><td>${zahl(x.wind,0)}<small> / ${zahl(x.boe,0)}</small></td></tr>`}).join('')}</tbody></table></div>`;
+  h+=`<p class="note">Vorhersage: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>, Daten des Deutschen Wetterdienstes (ICON-D2/ICON-EU) für den Standort der Station. Spritzfenster sind Richtwerte – Gebrauchsanleitung und Auflagen gehen vor.</p></section>`;
+  return h;
+}
+
 /* ── Diagramme: eine Messgröße pro Diagramm, Hover/Tippen zeigt den Wert ── */
 const CH={};let chNr=0;
 /* Breite einer Diagramm-Spalte in Pixeln – so bleibt die Schrift im SVG unverzerrt */
@@ -87,7 +163,7 @@ const spalteW=()=>{const cw=R0.clientWidth||640,cols=Math.max(1,Math.floor((cw+1
 function diagramm(pkte,opt){
   const id='wch'+(++chNr),W=spalteW(),H=opt.h||170,L=40,R=12,T=12,B=24;
   const xs0=opt.von,xs1=opt.bis,span=Math.max(1,xs1-xs0);
-  const ys=pkte.flatMap(p=>opt.reihen.map(r=>p[r.f])).filter(v=>v!=null&&!isNaN(v));
+  const ys=pkte.flatMap(p=>opt.reihen.filter(r=>!r.nurTip).map(r=>p[r.f])).filter(v=>v!=null&&!isNaN(v));
   if(!ys.length)return `<div class="wempty">Noch keine Werte in diesem Zeitraum.</div>`;
   let y0=Math.min(...ys),y1=Math.max(...ys);
   if(opt.nullBasis)y0=0;
@@ -97,10 +173,11 @@ function diagramm(pkte,opt){
   const X=t=>L+(t-xs0)/span*(W-L-R),Y=v=>T+(1-(v-y0)/(y1-y0))*(H-T-B);
   let g='';
   for(let v=y0;v<=y1+1e-9;v+=schritt)g+=`<line class="gl" x1="${L}" x2="${W-R}" y1="${Y(v)}" y2="${Y(v)}"/><text class="ax" x="${L-6}" y="${Y(v)+4}" text-anchor="end">${zahl(v,schritt<1?1:0)}</text>`;
-  const tick=opt.tickH*36e5,start=Math.ceil(xs0/tick)*tick;
+  const tick=opt.tickH*36e5,tzo=new Date(xs0).getTimezoneOffset()*6e4,start=Math.ceil((xs0-tzo)/tick)*tick+tzo;/* volle Ortszeit-Stunden */
   for(let t=start;t<=xs1;t+=tick){const d=new Date(t);const lab=opt.tickH>=24?d.toLocaleDateString('de-DE',{weekday:'short'}):String(d.getHours()).padStart(2,'0')+':00';g+=`<text class="ax" x="${X(t)}" y="${H-6}" text-anchor="middle">${lab}</text>`}
   let marks='';
   for(const r of opt.reihen){
+    if(r.nurTip)continue;
     if(r.art==='balken'){
       const bw=Math.max(2,(W-L-R)*r.breiteMs/span-2);
       for(const p of pkte){const v=p[r.f];if(!v)continue;const x=X(p.ms)-bw/2,y=Y(v),h=Y(y0)-y;marks+=`<path class="${r.cls}" d="M${x},${Y(y0)}V${y+Math.min(4,h)}q0,-4 4,-4h${Math.max(0,bw-8)}q4,0 4,4V${Y(y0)}Z"/>`}
@@ -123,8 +200,8 @@ function zeigeTip(el,clientX){
   if(!best)return;
   const p=best.p,x=c.X(p.ms),xh=svg.querySelector('.xh');xh.removeAttribute('hidden');xh.setAttribute('x1',x);xh.setAttribute('x2',x);
   const tip=el.querySelector('.wtip');
-  const zeit=c.opt.tipTag?new Date(p.ms).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}):(c.opt.tickH>=24?new Date(p.ms).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}):uhr(p.ms)+' Uhr');
-  tip.innerHTML=`<small>${esc(zeit)}</small>`+c.opt.reihen.map(r=>`<div>${esc(r.name||c.opt.titel)}: <b>${zahl(p[r.f],r.st??1)} ${esc(c.opt.einheit)}</b></div>`).join('');
+  const zeit=c.opt.tipMitTag?new Date(p.ms).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'})+' Uhr':c.opt.tipTag?new Date(p.ms).toLocaleDateString('de-DE',{weekday:'short',day:'2-digit',month:'2-digit'}):(c.opt.tickH>=24?new Date(p.ms).toLocaleString('de-DE',{weekday:'short',hour:'2-digit',minute:'2-digit'}):uhr(p.ms)+' Uhr');
+  tip.innerHTML=`<small>${esc(zeit)}</small>`+c.opt.reihen.map(r=>`<div>${esc(r.name||c.opt.titel)}: <b>${zahl(p[r.f],r.st??1)} ${esc(r.einheit||c.opt.einheit)}</b></div>`).join('');
   tip.hidden=false;const px=x/c.W*rc.width;tip.style.left=Math.min(Math.max(px-tip.offsetWidth/2,0),rc.width-tip.offsetWidth)+'px';
 }
 R0.addEventListener('pointermove',e=>{const el=e.target.closest('.wchart');if(el)zeigeTip(el,e.clientX)});
@@ -146,8 +223,8 @@ function render(){
   const l=letzte(),jetzt=Date.now();
   let h=`<div class="sechead"><h2>Wetter am Hof</h2><span class="note wstand">${l?`Stand: ${uhr(l.ms)} Uhr${jetzt-l.ms>36e5*20?' ('+new Date(l.ms).toLocaleDateString('de-DE')+')':''}`:''}</span></div>`;
   if(FEHLER)h+=`<div class="wwarn">${esc(FEHLER)}</div>`;
-  if(!READY&&!FEHLER){R0.innerHTML=h+`<div class="empty">Wetterdaten werden geladen…</div>`;return}
-  if(!l){R0.innerHTML=h+`<div class="empty">Noch keine Messwerte. Sobald die Wetterstation im Garten läuft, erscheinen hier Temperatur, Wind und Regen.</div>`;return}
+  if(!READY&&!FEHLER){R0.innerHTML=h+`<div class="empty">Wetterdaten werden geladen…</div>`+prognoseHtml();return}
+  if(!l){R0.innerHTML=h+`<div class="empty">Noch keine Messwerte. Sobald die Wetterstation im Garten läuft, erscheinen hier Temperatur, Wind und Regen.</div>`+prognoseHtml();return}
   const alt=jetzt-l.ms;
   if(alt>20*6e4)h+=`<div class="wwarn"><b>Die Station meldet sich nicht.</b> Letzte Messung vor ${alt>36e5*2?zahl(alt/36e5,0)+' Stunden':Math.round(alt/6e4)+' Minuten'}. Strom und WLAN am Zimmer-ESP32 prüfen.</div>`;
 
@@ -171,9 +248,11 @@ function render(){
       <p class="note">Richtwerte aus den Werten der letzten 15 Minuten. Gebrauchsanleitung und Abstandsauflagen des Mittels gehen immer vor.</p></section>`;
   }
 
+  h+=prognoseHtml();
+
   /* Diagramme */
   const dauer=BEREICH==='7'?7*864e5:864e5,von=jetzt-dauer,pk=imZeitraum(von,jetzt),tickH=BEREICH==='7'?24:6;
-  h+=`<section><div class="sechead"><h3>Verlauf</h3><div class="seg" role="radiogroup" aria-label="Zeitraum"><button role="radio" data-wber="24" aria-checked="${BEREICH==='24'}" class="${BEREICH==='24'?'on':''}">24 Std.</button><button role="radio" data-wber="7" aria-checked="${BEREICH==='7'}" class="${BEREICH==='7'?'on':''}">7 Tage</button></div></div>
+  h+=`<section><div class="sechead"><h3>Gemessen</h3><div class="seg" role="radiogroup" aria-label="Zeitraum"><button role="radio" data-wber="24" aria-checked="${BEREICH==='24'}" class="${BEREICH==='24'?'on':''}">24 Std.</button><button role="radio" data-wber="7" aria-checked="${BEREICH==='7'}" class="${BEREICH==='7'?'on':''}">7 Tage</button></div></div>
     <div class="wcharts">
     <figure><figcaption>Temperatur <small>°C</small></figcaption>${diagramm(pk,{titel:'Temperatur',einheit:'°C',von,bis:jetzt,tickH,reihen:[{f:'t',cls:'ln-t'}]})}</figure>
     <figure><figcaption>Regen <small>mm pro ${BEREICH==='7'?'Tag':'Stunde'}</small></figcaption>${(()=>{const rb=BEREICH==='7'?regenBalken(new Date(iso(new Date(von))+'T00:00').getTime(),jetzt,864e5):regenBalken(Math.floor(von/36e5)*36e5,jetzt,36e5);return rb.some(b=>b.regen>0)?diagramm(rb,{titel:'Regen',einheit:'mm',von,bis:jetzt,tickH,nullBasis:true,minSpanne:1,tipTag:BEREICH==='7',reihen:[{f:'regen',cls:'br-r',art:'balken',breiteMs:BEREICH==='7'?864e5:36e5}]}):`<div class="wempty">Kein Regen in diesem Zeitraum.</div>`})()}</figure>
@@ -194,11 +273,12 @@ function render(){
 
   /* Letzte 14 Tage als Tabelle */
   const tage=[];for(let i=0;i<14;i++){const d=addDays(heute,-i);if(TAGE[d])tage.push([d,TAGE[d]])}
-  h+=`<section><div class="sechead"><h3>Letzte 14 Tage</h3></div>${tage.length?`<div class="wtab"><table><thead><tr><th>Tag</th><th>Regen</th><th>Tiefst</th><th>Höchst</th><th>Böe</th></tr></thead><tbody>${tage.map(([d,v])=>`<tr><td>${esc(datum(d))}</td><td>${zahl(v.regen,1)} mm</td><td>${zahl(v.tMin,1)} °C</td><td>${zahl(v.tMax,1)} °C</td><td>${zahl(v.boeMax,0)} km/h</td></tr>`).join('')}</tbody></table></div>`:`<div class="wempty">Noch keine Tageswerte.</div>`}</section>`;
-  h+=`<p class="note">Messung alle 5 Minuten von der Wetterstation im Garten. Schnee wird im Regenmesser erst beim Tauen gezählt.</p>`;
+  const modell=d=>{const x=PROG&&PROG.tag.find(t=>t.d===d);return x&&d<heute?x.regen:null};const mitModell=tage.some(([d])=>modell(d)!=null);
+  h+=`<section><div class="sechead"><h3>Letzte 14 Tage</h3></div>${tage.length?`<div class="wtab"><table><thead><tr><th>Tag</th><th>Regen</th>${mitModell?'<th>DWD</th>':''}<th>Tiefst</th><th>Höchst</th><th>Böe</th></tr></thead><tbody>${tage.map(([d,v])=>`<tr><td>${esc(datum(d))}</td><td>${zahl(v.regen,1)} mm</td>${mitModell?`<td class="wmod">${modell(d)==null?'–':zahl(modell(d),1)+' mm'}</td>`:''}<td>${zahl(v.tMin,1)} °C</td><td>${zahl(v.tMax,1)} °C</td><td>${zahl(v.boeMax,0)} km/h</td></tr>`).join('')}</tbody></table></div>`:`<div class="wempty">Noch keine Tageswerte.</div>`}</section>`;
+  h+=`<p class="note">Messung alle 5 Minuten von der Wetterstation im Garten. Schnee wird im Regenmesser erst beim Tauen gezählt.${mitModell?' Spalte „DWD“: Regenmenge, die das Wettermodell für den Standort berechnet hat – zum Vergleich mit der eigenen Messung.':''}</p>`;
   R0.innerHTML=h;
 }
-R0.addEventListener('click',e=>{const b=e.target.closest('[data-wber]');if(!b)return;BEREICH=b.dataset.wber;lsSet('wt_ber',BEREICH);render()});
+R0.addEventListener('click',e=>{const s=e.target.closest('[data-sph]');if(s){SPH=SPH===+s.dataset.sph?-1:+s.dataset.sph;render();return}const b=e.target.closest('[data-wber]');if(!b)return;BEREICH=b.dataset.wber;lsSet('wt_ber',BEREICH);render()});
 R0.addEventListener('change',e=>{if(e.target.id==='wt_seit'&&e.target.value){SEIT=e.target.value;lsSet('wt_seit',SEIT);render()}});
 WetterRender=render;
 let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(VIEW==='wetter')render()},200)});
