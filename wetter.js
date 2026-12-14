@@ -271,27 +271,24 @@ function radarZeiten(){
     return isNaN(r)?schaetze():{ref:r,ende:isNaN(e)?r+120*6e4:Math.min(e,r+120*6e4)};
   }).catch(schaetze);
 }
-/* Radar als ein Bild pro Zeitpunkt für den sichtbaren Ausschnitt (statt vieler Kacheln) – deutlich weniger Anfragen.
-   Das aktuelle Bild lädt zuerst, die anderen danach nacheinander. */
+/* Radar als WMS-Kacheln (wie ursprünglich – sieht am besten aus). Schneller: das aktuelle Bild lädt zuerst,
+   die anderen Zeitpunkte erst danach nacheinander, damit sie sich nicht gegenseitig ausbremsen. */
 let rdGen=0;
-function rdUrl(t){
-  const m=RD.map,b=m.getBounds(),sz=m.getSize(),P=p=>L.CRS.EPSG3857.project(p);
-  const sw=P(b.getSouthWest()),ne=P(b.getNorthEast()),f=Math.min(1,1024/Math.max(sz.x,sz.y));
-  return `${RADAR_WMS}?service=WMS&version=1.1.1&request=GetMap&layers=dwd:Niederschlagsradar&styles=&srs=EPSG:3857&bbox=${sw.x.toFixed(0)},${sw.y.toFixed(0)},${ne.x.toFixed(0)},${ne.y.toFixed(0)}&width=${Math.round(sz.x*f)}&height=${Math.round(sz.y*f)}&format=image/png&transparent=true&exceptions=application/vnd.ogc.se_blank&time=${rdZeit(t)}`;
-}
 function radarBilder(){
   if(!RD.map||!RD.zeiten.length)return;
-  const gen=++rdGen,z=RD.zeiten,b=RD.map.getBounds(),alt=RD.lyr.slice(),jetzt=z.indexOf(RD.ref);
-  const reihe=[RD.i>=0?RD.i:jetzt,...z.map((_,k)=>k).filter(k=>k!==(RD.i>=0?RD.i:jetzt))];
+  const gen=++rdGen,z=RD.zeiten,alt=RD.lyr.slice(),start=RD.i>=0?RD.i:z.indexOf(RD.ref);
+  const reihe=[start,...z.map((_,k)=>k).filter(k=>k!==start)];
   RD.ok=z.map(()=>false);RD.lyr=z.map(()=>null);
   let weg=false;const altWeg=()=>{if(!weg){weg=true;alt.forEach(l=>l&&l.remove())}};
   const lade=n=>{
     if(gen!==rdGen||n>=reihe.length)return;
-    const k=reihe[n],l=L.imageOverlay(rdUrl(z[k]),b,{opacity:k===RD.i?1:0,className:'wr-lyr',interactive:false});
-    const fertig=()=>{if(gen!==rdGen)return;RD.ok[k]=true;if(n===0)altWeg();radarLadeInfo();if(k===RD.i)radarZeige(RD.i);lade(n+1)};
-    l.once('load',fertig);l.once('error',fertig);
+    const k=reihe[n];let weiter=false;
+    const l=L.tileLayer.wms(RADAR_WMS,{layers:'dwd:Niederschlagsradar',format:'image/png',transparent:true,version:'1.1.1',time:rdZeit(z[k]),exceptions:'application/vnd.ogc.se_blank',tileSize:512,opacity:k===RD.i?1:0,className:'wr-lyr',attribution:'',keepBuffer:1,updateWhenZooming:false});
+    l.on('loading',()=>{if(gen!==rdGen)return;RD.ok[k]=false;radarLadeInfo();if(k===RD.i)radarZeige(RD.i)});
+    l.on('load',()=>{if(gen!==rdGen)return;RD.ok[k]=true;if(n===0)altWeg();radarLadeInfo();if(k===RD.i)radarZeige(RD.i);if(!weiter){weiter=true;lade(n+1)}});
+    setTimeout(()=>{if(!weiter&&gen===rdGen){weiter=true;lade(n+1)}},n===0?2500:1500);   /* nicht ewig auf ein langsames Bild warten */
     RD.lyr[k]=l;l.addTo(RD.map);
-    if(n===0)setTimeout(altWeg,4000);   /* falls das erste Bild hängt, alte trotzdem entfernen */
+    if(n===0)setTimeout(altWeg,4000);
   };
   lade(0);radarLadeInfo();
 }
@@ -332,8 +329,6 @@ function radarStart(){
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,minZoom:6}).addTo(RD.map);
     L.circleMarker([LAT,LON],{radius:7,color:'#fff',weight:2.5,fillColor:'#c0392b',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(RD.map);
     RD.map.invalidateSize();
-    /* nach Verschieben/Zoomen die Radarbilder für den neuen Ausschnitt holen */
-    let mv=0;RD.map.on('moveend',()=>{clearTimeout(mv);mv=setTimeout(radarBilder,250)});
     radarLaden();
     setTimeout(()=>{RD.map.invalidateSize()},150);
   }).catch(()=>{el.querySelector('.wr-map').innerHTML='<div class="wempty">Karte konnte nicht geladen werden (kein Internet?).</div>'}).finally(()=>{RD.lade=false});
