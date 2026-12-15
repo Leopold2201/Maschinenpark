@@ -240,7 +240,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}#wname:not([hidden]){display:grid;gap:10px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 .due.hof.frl li{grid-template-columns:6px 1fr auto auto auto;align-items:center}.frl .frd{display:block;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:1px}.frl li.hw .what b{font-weight:600;color:var(--muted)}.frl .what small a{color:inherit}
 .hok.an{background:var(--ok,#2f6b2a);color:#fff}.frlauf{margin:0 0 10px;padding-left:20px;color:var(--muted)}.frlauf li{margin:4px 0}
-.due.hof.kal li{grid-template-columns:6px 1fr auto auto;align-items:center}.kal li.hw .what b{font-weight:600;color:var(--muted)}.kal .what small a{color:inherit}
+.due.hof.kal li{grid-template-columns:6px 1fr auto auto auto;align-items:center}.kal li.hw .what b{font-weight:600;color:var(--muted)}.kal .what small a{color:inherit}
 .kdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
 .kfil{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.kfb{flex:none;border-radius:999px;padding:6px 12px;font-size:.85rem;opacity:.45}.kfb.on{opacity:1}
 .kalhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}.kalhead b{font-family:var(--f-display);font-size:1.25rem;text-transform:capitalize}.kalhead button{width:44px;font-size:1.3rem;padding:4px 0}
@@ -250,6 +250,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .kd>span{font-variant-numeric:tabular-nums;font-size:.92rem;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
 .kd i{display:flex;gap:2px;height:7px}.kd i .kdot{width:6px;height:6px;margin:0}
 .kd.heute>span{background:var(--accent,#2f6b2a);color:#fff;font-weight:700}.kd.sel{background:var(--sunk)}.kd.rot>span{box-shadow:inset 0 0 0 2px #b3261e}
+.kalneu{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}.kalneu:empty{display:none}
 .kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
@@ -388,12 +389,13 @@ body.kvoll-an{overflow:hidden}
   <section id="vKartei" hidden></section>
   <section id="vWetter" hidden></section>
   <section id="vKalender" hidden>
-    <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button class="primary" id="addT" data-fr="neu">+ Termin</button></div></div>
+    <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button class="primary" id="addT" data-fr="neutag">+ Termin</button></div></div>
     <div id="kfil" class="kfil"></div>
     <div id="kalUeber"></div>
     <div class="kalhead"><button data-kmon="-1" aria-label="Vormonat">‹</button><b id="kalMon"></b><button data-kmon="1" aria-label="Nächster Monat">›</button></div>
     <div id="kalGrid" class="kalgrid"></div>
     <h3 class="hsub" id="kalTitel"></h3>
+    <div id="kalNeu" class="kalneu"></div>
     <div id="kalList"></div>
     <details class="kallauf"><summary>Laufende Pflichten</summary><ul class="frlauf" id="kalLauf"></ul></details>
     <p class="note">Gesetzliche Fristen: Stand Dezember 2026, Hessen / Schwalm-Eder-Kreis, keine Rechtsberatung.</p>
@@ -1294,17 +1296,17 @@ function fristenKalender(){S.open={type:"fristen"};const L=frListe(),t=today(),e
   ${Object.keys(grp).sort().map(k=>{const [y,m]=k.split("-");return `<h3 class="hsub">${MON[+m-1]} ${y}</h3><ul class="due hof frl">${grp[k].map(x=>frZeile(x,true)).join("")}</ul>`}).join("")}
   ${lang.length?`<h3 class="hsub">Langfristig</h3><ul class="due hof frl">${lang.map(x=>frZeile(x,true)).join("")}</ul>`:""}
   <h3 class="hsub">Laufend</h3><ul class="frlauf">${FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`)}
-function frEigenForm(){S.open={type:"tform"};
+function frEigenForm(tag){S.open={type:"tform"};
   openSheet(`<div class="sheet-head"><h2>Neuer Termin</h2><button class="ghost" data-act="close">Abbrechen</button></div>
   <form id="frf"><div class="fields">
    <label class="f full"><span class="label">Was? *</span><input id="fr_t" required maxlength="100" placeholder="z. B. Tierarzt, Spritzen-TÜV, Viehhändler"></label>
-   <label class="f"><span class="label">Datum *</span><input type="date" id="fr_d" required value="${iso(today())}"></label>
+   <label class="f"><span class="label">Datum *</span><input type="date" id="fr_d" required value="${tag||iso(today())}"></label>
    <label class="f"><span class="label">Wiederholung</span><select id="fr_j"><option value="">einmalig</option><option value="1">jedes Jahr</option></select></label>
    <label class="f full"><span class="label">Notiz (optional)</span><input id="fr_i" maxlength="200"></label>
   </div><div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
   $("#frf").addEventListener("submit",async ev=>{ev.preventDefault();const id=Date.now().toString(36);
     try{await S.db.doc("meta/fristen").set({eigene:{[id]:{titel:$("#fr_t").value.trim(),datum:$("#fr_d").value,jaehrlich:!!$("#fr_j").value,info:$("#fr_i").value.trim()}}},{merge:true});toast("Termin gespeichert.");closeSheet()}catch(_){toast("Konnte nicht gespeichert werden.")}})}
-document.addEventListener("click",async e=>{const a=e.target.closest("[data-fr]");if(a){if(a.dataset.fr==="kal")fristenKalender();else if(a.dataset.fr==="neu")frEigenForm();return}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-fr]");if(a){if(a.dataset.fr==="kal")fristenKalender();else if(a.dataset.fr==="neu"||a.dataset.fr==="neutag")frEigenForm(KAL_TAG||"");return}
   const ok=e.target.closest("[data-frok]");if(ok&&frDarf()){ok.disabled=true;const k=ok.dataset.frok,an=!(FR.erledigt||{})[k];
     try{await S.db.doc("meta/fristen").update({["erledigt."+k]:an?{am:iso(today()),wer:meinName()}:null})}catch(_){try{await S.db.doc("meta/fristen").set({erledigt:{[k]:an?{am:iso(today()),wer:meinName()}:null}},{merge:true})}catch(__){toast("Konnte nicht gespeichert werden.");ok.disabled=false}}return}
   const dl=e.target.closest("[data-frdel]");if(dl&&frDarf())arm(dl,"Sicher?",async()=>{try{await S.db.doc("meta/fristen").update({["eigene."+dl.dataset.frdel]:null})}catch(_){toast("Konnte nicht gelöscht werden.")}})});
@@ -1323,7 +1325,7 @@ function kalAlle(){const out=[],t=today();
 function kalZeile(x,mitDatum){const st=x.erl?"ok":x.ueber?"bad":x.a==="aufgabe"&&days(x.dt)<=30?"warn":"none";const d=days(x.dt);
   const pill=x.erl?"":x.ueber?`<span class="pill bad">${-d} T. drüber</span>`:x.a==="aufgabe"&&d<=60?`<span class="pill ${d<=30?"warn":"none"}">${rel(d)}</span>`:"";
   const attr=x.mid?`data-open="${esc(x.mid)}"`:x.hid?`data-khof="${esc(x.hid)}"`:x.kohl?`data-kkohl="1"`:"";
-  return `<li class="kz${x.a==="hinweis"&&!x.kohl?" hw":""}" ${attr} ${attr?'tabindex="0"':""}><span class="stripe" style="background:${KTYP[x.typ][1]}"></span><span class="what">${mitDatum?`<span class="frd">${x.dt.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",...(x.dt.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})})}${x.bis?" – "+x.bis:""}</span>`:""}<b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b><small><span class="kdot" style="background:${KTYP[x.typ][1]}"></span>${esc(KTYP[x.typ][0])}${x.sub?" · "+esc(x.sub):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}</small></span>${pill||"<span></span>"}${x.key&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:x.eid&&frDarf()?`<button class="linkbtn" data-frdel="${esc(x.eid)}">Löschen</button>`:"<span></span>"}</li>`}
+  return `<li class="kz${x.a==="hinweis"&&!x.kohl?" hw":""}" ${attr} ${attr?'tabindex="0"':""}><span class="stripe" style="background:${KTYP[x.typ][1]}"></span><span class="what">${mitDatum?`<span class="frd">${x.dt.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",...(x.dt.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})})}${x.bis?" – "+x.bis:""}</span>`:""}<b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b><small><span class="kdot" style="background:${KTYP[x.typ][1]}"></span>${esc(KTYP[x.typ][0])}${x.sub?" · "+esc(x.sub):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}</small></span>${pill||"<span></span>"}${x.key&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:"<span></span>"}${x.eid&&frDarf()?`<button class="linkbtn kdel" data-frdel="${esc(x.eid)}" title="Termin löschen">✕</button>`:""}</li>`}
 function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle();
   $("#addT").hidden=!frDarf();
   const ueber=A.filter(x=>x.ueber&&!x.erl),n30=A.filter(x=>!x.erl&&x.a==="aufgabe"&&days(x.dt)>=0&&days(x.dt)<=30).length;
@@ -1338,13 +1340,16 @@ function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle(
   for(let d=1;d<=tage;d++){const id=`${y}-${pad2(mo+1)}-${pad2(d)}`,xs=imMon.filter(x=>x.iso===id),typs=[...new Set(xs.map(x=>x.typ))];
     g+=`<button class="kd${id===heute?" heute":""}${id===KAL_TAG?" sel":""}${xs.some(x=>x.ueber&&!x.erl)?" rot":""}" data-ktag="${id}"><span>${d}</span><i>${typs.slice(0,4).map(k=>`<span class="kdot" style="background:${KTYP[k][1]}"></span>`).join("")}</i></button>`}
   $("#kalGrid").innerHTML=g;
+  const tagTxt=KAL_TAG?new Date(KAL_TAG+"T00:00").toLocaleDateString("de-DE",{day:"numeric",month:"numeric"}):"";
+  $("#kalNeu").innerHTML=KAL_TAG&&(frDarf()||darf("hof",true))?`${frDarf()?`<button class="primary" data-kneu="termin">+ Termin am ${tagTxt}</button>`:""}${darf("hof",true)?`<button data-kneu="hof">+ Hofarbeit bis ${tagTxt}</button>`:""}`:"";
   const liste=KAL_TAG?imMon.filter(x=>x.iso===KAL_TAG):imMon;
   $("#kalTitel").textContent=KAL_TAG?new Date(KAL_TAG+"T00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}):`Alle Termine im ${KAL_MON.toLocaleDateString("de-DE",{month:"long"})}`;
   $("#kalList").innerHTML=liste.length?`<ul class="due hof kal">${liste.map(x=>kalZeile(x,true)).join("")}</ul>`:`<div class="empty">${KAL_TAG?"An diesem Tag nichts eingetragen.":"Keine Termine in diesem Monat."}</div>`;
   $("#kalLauf").innerHTML=FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("");$(".kallauf").hidden=!frDarf()}
 document.addEventListener("click",e=>{
   const km=e.target.closest("[data-kmon]");if(km){KAL_MON=new Date(KAL_MON.getFullYear(),KAL_MON.getMonth()+ +km.dataset.kmon,1);KAL_TAG="";renderKalender();return}
-  const kt=e.target.closest("[data-ktag]");if(kt){KAL_TAG=KAL_TAG===kt.dataset.ktag?"":kt.dataset.ktag;renderKalender();return}
+  const kt=e.target.closest("[data-ktag]");if(kt){KAL_TAG=KAL_TAG===kt.dataset.ktag?"":kt.dataset.ktag;renderKalender();if(KAL_TAG){const n=$("#kalNeu");if(n&&n.getBoundingClientRect().bottom>innerHeight-20)n.scrollIntoView({behavior:"smooth",block:"end"})}return}
+  const kn=e.target.closest("[data-kneu]");if(kn&&KAL_TAG){if(kn.dataset.kneu==="termin")frEigenForm(KAL_TAG);else hofForm(null,{bis:KAL_TAG});return}
   const kf=e.target.closest("[data-kfil]");if(kf){const k=kf.dataset.kfil;KAL_AUS=KAL_AUS.includes(k)?KAL_AUS.filter(x=>x!==k):[...KAL_AUS,k];try{localStorage.setItem("mp_kalaus",JSON.stringify(KAL_AUS))}catch(_){}renderKalender();return}
   if(e.target.closest("[data-frok],[data-frdel],a"))return;
   const kh=e.target.closest("[data-khof]");if(kh&&!S.open){const h=S.h.find(x=>x.id===kh.dataset.khof);if(h)hofOeffnen(h);return}
