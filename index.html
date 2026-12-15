@@ -238,6 +238,9 @@ img{max-width:100%}[hidden]{display:none!important}
 .foot #conn{flex:1 1 100%;margin:0}
 .login{min-height:70vh;display:grid;place-items:center;padding-block:32px}
 .lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}#wname:not([hidden]){display:grid;gap:10px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.tankrow{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}.tankrow .tankcard{margin-bottom:0;flex:1;min-width:0}
+.tankschnell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:1.5rem;padding:6px 14px;border-radius:14px}.tankschnell span{font-size:.85rem;font-weight:700}
+.tmehr{margin-top:10px}.tmehr summary{cursor:pointer;color:var(--muted);font-weight:600;padding:6px 0}.tmehr .fields{margin-top:8px}
 .tankcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;cursor:pointer;font:inherit;color:inherit}
 .tankcard .ti{font-size:1.6rem}.tankcard .tt{flex:1;display:grid;gap:2px}.tankcard small{color:var(--muted)}.tankcard .tg{font-weight:700;color:var(--accent,#2f6b2a);white-space:nowrap}.tankcard.leer{border-color:var(--warn,#b26a00);border-width:2px}
 .tbar{display:block;height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;max-width:260px}.tbar i{display:block;height:100%;background:var(--accent,#2f6b2a)}.tbar.big{height:10px;max-width:none}.tankcard.leer .tbar i{background:var(--warn,#b26a00)}
@@ -514,7 +517,7 @@ function verbrauch(m){const t=S.e.filter(e=>e.maschineId===m.id&&istTank(e)&&e.s
 const letzterStand=m=>{const t=S.e.filter(e=>e.maschineId===m.id&&istTank(e)&&e.stand!==""&&e.stand!=null).sort((a,b)=>(+b.stand)-(+a.stand));return t.length?+t[0].stand:null};
 function tankKarte(){const el=$("#tankcard");if(!el)return;if(!darf("maschinen")){el.innerHTML="";return}
   const h=hoftank(),p=h.kap&&h.stand!=null?Math.max(0,Math.min(100,h.stand/h.kap*100)):null,leer=h.stand!=null&&h.warn&&h.stand<=h.warn;
-  el.innerHTML=`<button class="tankcard${leer?" leer":""}" data-tank="ansicht"><span class="ti">⛽</span><span class="tt"><b>Hoftank${h.stand!=null?`: ${fmtN(Math.round(h.stand))} l`:""}</b><small>${h.stand==null?"Stand noch nicht erfasst – im Tankbuch einmal peilen":h.kap?`von ${fmtN(h.kap)} l${leer?" · bald nachbestellen!":""}`:"Tankbuch öffnen"}</small>${p!=null?`<span class="tbar"><i style="width:${p.toFixed(1)}%"></i></span>`:""}</span><span class="tg">Tankbuch ›</span></button>`}
+  el.innerHTML=`<div class="tankrow"><button class="tankcard${leer?" leer":""}" data-tank="ansicht"><span class="ti">⛽</span><span class="tt"><b>Hoftank${h.stand!=null?`: ${fmtN(Math.round(h.stand))} l`:""}</b><small>${h.stand==null?"Stand noch nicht erfasst – im Tankbuch einmal peilen":h.kap?`von ${fmtN(h.kap)} l${leer?" · bald nachbestellen!":""}`:"Tankbuch öffnen"}</small>${p!=null?`<span class="tbar"><i style="width:${p.toFixed(1)}%"></i></span>`:""}</span><span class="tg">Tankbuch ›</span></button>${S.canWrite?`<button class="primary tankschnell" data-tank="neu">⛽<span>Getankt</span></button>`:""}</div>`}
 function tankAbschnitt(m,ents){const t=ents.filter(istTank);if(!t.length&&!S.canWrite)return "";const v=verbrauch(m),ls=letzterStand(m);
   return `<div><div class="sechead" style="margin:14px 0 6px"><h2 style="font-size:1.15rem">Tanken</h2>${S.canWrite?`<button data-tank="neu" data-mid="${esc(m.id)}">⛽ Getankt</button>`:""}</div>
   ${v||ls!=null?`<p class="note" style="margin:0 0 6px">${[ls!=null?`Stand zuletzt <b>${fmtN(ls)} ${standEinh(m)}</b>`:"",v?`Verbrauch Ø <b>${v.wert.toLocaleString("de-DE",{maximumFractionDigits:1})} ${v.einh}</b>`:""].filter(Boolean).join(" · ")}</p>`:""}
@@ -523,25 +526,28 @@ function tankForm(mid){S.open={type:"tform"};const ms=S.m.filter(m=>!m.abgemelde
   openSheet(`<div class="sheet-head"><h2>⛽ Getankt</h2><button class="ghost" data-act="close">Abbrechen</button></div>
   <form id="tf"><div class="fields">
    <label class="f full"><span class="label">Maschine *</span><select id="t_m" required><option value="">– auswählen –</option>${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===mid?"selected":""}>${esc(m.name)}</option>`).join("")}</select></label>
+   <label class="f"><span class="label">Wer hat getankt? *</span><input id="t_w" list="t_wl" required value="${esc(meinName())}" maxlength="60"><datalist id="t_wl">${[...new Set([...(S.u||[]).filter(u=>u.status==="aktiv").map(u=>u.name),...S.e.filter(istTank).map(e=>e.wer)].filter(Boolean))].sort((a,b)=>a.localeCompare(b,"de")).map(n=>`<option value="${esc(n)}">`).join("")}</datalist></label>
+   <label class="f"><span class="label">Wie viel? (Liter) *</span><input id="t_l" inputmode="decimal" required placeholder="z. B. 180"></label>
+  </div>
+  <details class="tmehr"><summary>Mehr: Datum, Stand, Kraftstoff, Tankstelle</summary><div class="fields">
    <label class="f"><span class="label">Datum</span><input type="date" id="t_d" value="${iso(today())}"></label>
-   <label class="f"><span class="label">Liter *</span><input id="t_l" inputmode="decimal" required placeholder="z. B. 180"></label>
    <label class="f"><span class="label" id="t_sl">Stand</span><input id="t_s" inputmode="decimal" placeholder=""></label>
    <label class="f"><span class="label">Kraftstoff</span><select id="t_k"><option>Diesel</option><option>Benzin</option><option>AdBlue</option></select></label>
    <label class="f"><span class="label">Woher</span><select id="t_q"><option value="hof">Hoftank</option><option value="extern">Tankstelle</option></select></label>
    <label class="f" id="t_pl" hidden><span class="label">Preis je Liter (€)</span><input id="t_p" inputmode="decimal" placeholder="z. B. 1,65"></label>
    <label class="f full"><span class="label">Notiz (optional)</span><input id="t_n" maxlength="200"></label>
-  </div><p class="note" id="t_hint"></p><div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
+  </div><p class="note" id="t_hint"></p></details><div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
   const upd=()=>{const m=S.m.find(x=>x.id===$("#t_m").value),ls=m?letzterStand(m):null;$("#t_sl").textContent=m?`Stand (${standEinh(m)})`:"Stand";$("#t_s").placeholder=ls!=null?"zuletzt "+fmtN(ls):(m&&standEinh(m)==="km"?"km-Stand":"Betriebsstunden");
     if(m&&gruppeOf(m)==="autos"&&!$("#t_k").dataset.manuell)$("#t_k").value=/diesel|tdi|d$/i.test((m.name||"")+(m.modell||""))?"Diesel":"Benzin";
-    $("#t_hint").textContent=m?`Verbrauch wird aus den Ständen berechnet – je öfter der Stand eingetragen wird, desto genauer.`:""};
+    $("#t_hint").textContent=m?`Mit Stand rechnet die App den Verbrauch aus – je öfter er eingetragen wird, desto genauer.`:""};
   $("#t_m").addEventListener("change",upd);$("#t_k").addEventListener("change",e=>{e.target.dataset.manuell=1;if(e.target.value!=="Diesel")$("#t_q").value="extern";$("#t_pl").hidden=$("#t_q").value!=="extern"});
   $("#t_q").addEventListener("change",e=>{$("#t_pl").hidden=e.target.value!=="extern"});upd();
   $("#tf").addEventListener("submit",async ev=>{ev.preventDefault();const z=v=>{v=String(v).trim().replace(/\s/g,"");if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return v===""||isNaN(+v)?"":+v};
     const m=S.m.find(x=>x.id===$("#t_m").value),l=z($("#t_l").value),st=z($("#t_s").value);
-    if(!m){$("#t_m").focus();return}if(!(l>0)){$("#t_l").focus();return}
+    if(!m){$("#t_m").focus();return}if(!$("#t_w").value.trim()){$("#t_w").focus();return}if(!(l>0)){$("#t_l").focus();return}
     const ls=letzterStand(m);if(st!==""&&ls!=null&&st<ls&&!confirm(`Der Stand ${fmtN(st)} ist kleiner als der letzte (${fmtN(ls)}). Trotzdem speichern?`))return;
     ev.submitter&&(ev.submitter.disabled=true);
-    try{await S.db.collection("eintraege").add({maschineId:m.id,art:"Tanken",datum:$("#t_d").value||iso(today()),liter:l,stand:st,kraftstoff:$("#t_k").value,quelle:$("#t_q").value,preis:$("#t_q").value==="extern"?z($("#t_p").value):"",text:$("#t_n").value.trim(),wer:meinName(),erstellt:new Date().toISOString()});
+    try{await S.db.collection("eintraege").add({maschineId:m.id,art:"Tanken",datum:$("#t_d").value||iso(today()),liter:l,stand:st,kraftstoff:$("#t_k").value,quelle:$("#t_q").value,preis:$("#t_q").value==="extern"?z($("#t_p").value):"",text:$("#t_n").value.trim(),wer:$("#t_w").value.trim()||meinName(),erstellt:new Date().toISOString()});
       toast(`${fmtN(l)} l für ${m.name} eingetragen.`);if(mid){S.open={type:"detail",id:m.id};drawDetail()}else tankAnsicht()}catch(_){toast("Konnte nicht gespeichert werden.");ev.submitter&&(ev.submitter.disabled=false)}})}
 function hoftankForm(art){S.open={type:"tform"};const h=hoftank(),an=art==="Dieselanlieferung";
   openSheet(`<div class="sheet-head"><h2>${an?"🚚 Diesel angeliefert":"📏 Hoftank peilen"}</h2><button class="ghost" data-act="close">Abbrechen</button></div>
