@@ -252,6 +252,10 @@ img{max-width:100%}[hidden]{display:none!important}
 .kd.heute>span{background:var(--accent,#2f6b2a);color:#fff;font-weight:700}.kd.sel{background:var(--sunk)}.kd.rot>span{box-shadow:inset 0 0 0 2px #b3261e}
 .kalneu{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}.kalneu:empty{display:none}
 .kaljetzt{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:4px solid #7a4fc0;border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:.9rem}.kaljetzt small{color:var(--muted)}
+.pushl{display:grid;gap:8px;margin:8px 0}.pushz{display:flex;align-items:center;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px;cursor:pointer}
+.pushz>span{flex:1;display:grid;gap:2px}.pushz small{color:var(--muted);font-size:.82rem}.pushz input{position:absolute;opacity:0;pointer-events:none}
+.pushz i{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:.2s}.pushz i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.pushz input:checked+i{background:var(--accent,#2f6b2a)}.pushz input:checked+i::after{left:21px}.pushz input:focus-visible+i{outline:2px solid var(--accent,#2f6b2a);outline-offset:2px}
 .kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
@@ -1388,6 +1392,7 @@ function hofForm(h,vor,nachher){
     const uv=$("#h_uid").value,uu=(S.u||[]).find(x=>x.id===uv),mv=$("#h_masch").value,mm=(S.m||[]).find(x=>x.id===mv);
     const body={titel:$("#h_titel").value.trim(),stelle:$("#h_stelle").value.trim(),bereich:"",ortId:$("#h_ort").value,maschineId:mv,maschineName:mm?mm.name:mv?(h.maschineName||""):"",uid:uu?uu.id:"",wer:uu?(uu.name||uu.email||""):uv==="_text"?$("#h_wer").value.trim():"",prio:$("#h_prio").value,bis:$("#h_bis").value,notiz:$("#h_notiz").value.trim()};
     if(!body.titel)return;const btn=ev.submitter;btn.disabled=true;
+    if(!h.id||(h.uid||"")!==body.uid){body.gemeldet=false;body.zugewiesen=iso(new Date())}
     try{if(h.id)await S.db.doc("hofarbeiten/"+h.id).update(body);else await S.db.collection("hofarbeiten").add({...body,status:"offen",erledigtAm:"",angelegt:iso(new Date())});closeSheet(!!nachher);if(nachher)setTimeout(nachher,250)}
     catch(e){showErr("#hferr",e);btn.disabled=false}
   });
@@ -2289,7 +2294,25 @@ if("serviceWorker" in navigator){
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{});
 }
 
-let pushReady=null;
+let pushReady=null,PUSH_TOKEN="";
+/* Welche Benachrichtigungen dieses Gerät bekommt. Der Server schickt nur, was hier an ist UND was der Nutzer laut Rechten sehen darf. */
+const PUSH_ARTEN=[
+ {id:"tuev",n:"TÜV-Termine",w:"Montags 7 Uhr: was in 30 Tagen abläuft oder überfällig ist",std:true,ok:()=>darf("maschinen")},
+ {id:"wartung",n:"Wartung",w:"Montags 7 Uhr: fällige Wartungspunkte",std:false,ok:()=>darf("maschinen")},
+ {id:"fristen",n:"Gesetzliche Fristen & eigene Termine",w:"7 Tage vorher, am Vortag und am Tag selbst – bis abgehakt",std:true,ok:()=>!!(ICH.admin||ICH.hof)},
+ {id:"hof",n:"Hofarbeiten",w:"Neue Aufträge für dich (morgens/abends) und Aufträge, die heute oder morgen fällig sind",std:true,ok:()=>true},
+ {id:"kohl",n:"Kohl-Schnittliste",w:"Abends nach Bestellschluss: was morgen abgeholt wird",std:true,ok:()=>darf("kohl")},
+ {id:"wetter",n:"Wetter-Warnungen",w:"7 Uhr für den Tag, 18 Uhr für Nacht und morgen: Frost, Sturm, Starkregen, Gewitter, Hitze",std:false,ok:()=>sieht("wetter")}];
+const pushWahl=()=>{let w={};try{w=JSON.parse(localStorage.getItem("mp_push")||"{}")}catch(_){}
+  const o={};PUSH_ARTEN.forEach(a=>{o[a.id]=a.ok()?(a.id in w?!!w[a.id]:a.std):false});return o};
+function pushSheet(neu){const w=pushWahl(),L=PUSH_ARTEN.filter(a=>a.ok());S.open={type:"tform"};
+  openSheet(`<div class="sheet-head"><h2>Benachrichtigungen</h2><button class="ghost" data-act="close">Fertig</button></div>
+  <p class="note" style="margin-top:0">${neu?"Benachrichtigungen sind an. ":""}Wähle, was du auf <b>diesem Gerät</b> bekommen möchtest. Auf jedem Handy lässt sich das getrennt einstellen.</p>
+  <div class="pushl">${L.map(a=>`<label class="pushz"><span><b>${esc(a.n)}</b><small>${esc(a.w)}</small></span><input type="checkbox" data-push="${a.id}" ${w[a.id]?"checked":""}><i></i></label>`).join("")}</div>
+  <p class="note">Ganz ausschalten geht in den Einstellungen des Handys bei dieser App.</p>`)}
+document.addEventListener("change",async e=>{const c=e.target.closest("[data-push]");if(!c)return;
+  let w={};try{w=JSON.parse(localStorage.getItem("mp_push")||"{}")}catch(_){}w[c.dataset.push]=c.checked;try{localStorage.setItem("mp_push",JSON.stringify(w))}catch(_){}
+  if(PUSH_TOKEN)try{await S.db.collection("geraete").doc(PUSH_TOKEN).set({uid:ICH.uid||"",push:pushWahl(),aktualisiert:new Date().toISOString()},{merge:true});toast("Gespeichert.")}catch(_){toast("Konnte nicht gespeichert werden.")}});
 async function initPush(ask){
   const btn=$("#pushBtn");
   if(!configured)return;
@@ -2302,8 +2325,8 @@ async function initPush(ask){
   }
   const perm=Notification.permission;
   if(perm==="denied"){btn.textContent="Benachrichtigungen blockiert";btn.classList.remove("on");btn.onclick=()=>toast("Du hast Benachrichtigungen blockiert. Erlaube sie in den Browser- oder Handy-Einstellungen für diese App.");return}
-  const paint=on=>{btn.textContent=on?"Benachrichtigungen an":"Benachrichtigungen einschalten";btn.classList.toggle("on",on);
-    btn.onclick=()=>on?toast("Benachrichtigungen sind auf diesem Gerät an. Ausschalten kannst du sie in den Einstellungen des Handys."):initPush(true)};
+  const paint=on=>{btn.textContent=on?"🔔 Benachrichtigungen":"Benachrichtigungen einschalten";btn.classList.toggle("on",on);
+    btn.onclick=()=>on?pushSheet():initPush(true)};
   paint(perm==="granted");
   if(perm!=="granted"&&!ask)return;
   try{
@@ -2311,10 +2334,10 @@ async function initPush(ask){
     const reg=await navigator.serviceWorker.ready; // erst wenn der Service Worker wirklich aktiv ist
     const messaging=firebase.messaging();
     const token=await messaging.getToken({vapidKey:self.VAPID_KEY,serviceWorkerRegistration:reg});
-    if(token)await S.db.collection("geraete").doc(token).set({token,aktualisiert:new Date().toISOString(),geraet:navigator.userAgent.slice(0,140)});
+    if(token){PUSH_TOKEN=token;await S.db.collection("geraete").doc(token).set({token,uid:ICH.uid||"",push:pushWahl(),aktualisiert:new Date().toISOString(),geraet:navigator.userAgent.slice(0,140)},{merge:true})}
     if(!initPush.listening){initPush.listening=1;messaging.onMessage(p=>toast(((p.notification||{}).title||"Maschinenpark")+": "+((p.notification||{}).body||"")))}
     paint(true);
-    if(ask)toast("Benachrichtigungen sind an. Du bekommst Bescheid, wenn TÜV oder Wartung fällig werden.");
+    if(ask)pushSheet(true);
   }catch(e){console.error(e);btn.textContent="Benachrichtigungen einschalten";btn.classList.remove("on");btn.onclick=()=>initPush(true);if(ask)toast("Benachrichtigungen konnten nicht eingeschaltet werden ("+(e&&(e.code||e.message)||"unbekannt")+"). Schick mir den Text in Klammern.")}
 }
 

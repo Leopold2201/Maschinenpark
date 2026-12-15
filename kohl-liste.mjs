@@ -1,15 +1,8 @@
 // Schickt jeden Abend kurz nach 17 Uhr (Bestellschluss) die Schnittliste für morgen aufs Handy.
 // Läuft über GitHub Actions (.github/workflows/kohl.yml). Ohne Bestellungen kommt keine Nachricht.
-import { initializeApp, cert } from "firebase-admin/app";
-import { getFirestore } from "firebase-admin/firestore";
-import { getMessaging } from "firebase-admin/messaging";
+import { start, geraeteLaden, will, senden } from "./push-lib.mjs";
 
-let sa = JSON.parse((process.env.FIREBASE_SERVICE_ACCOUNT || "").trim());
-if (typeof sa === "string") sa = JSON.parse(sa);
-initializeApp({ credential: cert(sa) });
-const db = getFirestore();
-const APP_URL = process.env.APP_URL || "/";
-
+const db = start();
 const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Berlin" }));
 
 // Datenschutz: Bestellungen 30 Tage nach dem Abholtag automatisch löschen
@@ -40,11 +33,6 @@ const title = `Kohl für morgen: ${best.length} Bestellung${best.length > 1 ? "e
 const body = summe.map(([n, z]) => `${z} × ${n}`).join("\n") + "\n" +
   best.sort((a, b) => (a.uhrzeit || "").localeCompare(b.uhrzeit || "")).map(b => `${b.uhrzeit || "?"} ${b.name}`).join(", ");
 
-const geraete = await db.collection("geraete").get();
-if (geraete.empty) { console.log("Keine Geräte mit Benachrichtigungen."); process.exit(0); }
-const tokens = geraete.docs.map(d => d.id);
-const res = await getMessaging().sendEachForMulticast({
-  tokens, notification: { title, body },
-  webpush: { fcmOptions: { link: APP_URL }, notification: { icon: APP_URL + "icon-192.png", tag: "kohl" } },
-});
-console.log(`Gesendet: ${res.successCount} ok, ${res.failureCount} fehlgeschlagen.\n${title}\n${body}`);
+// Nur an Geräte, die Kohl-Nachrichten eingeschaltet haben und den Kohl-Bereich sehen dürfen
+const G = await geraeteLaden(db);
+await senden(db, G.filter(g => will(g, "kohl")).map(g => g.token), title, body, "kohl");

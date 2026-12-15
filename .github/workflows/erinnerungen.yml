@@ -2,12 +2,14 @@ name: Erinnerungen
 
 on:
   schedule:
-    - cron: "0 5 * * 1"   # Montag 7 Uhr Sommerzeit
-    - cron: "0 6 * * 1"   # Montag 7 Uhr Winterzeit
+    - cron: "0 5 * * *"   # 7 Uhr Sommerzeit
+    - cron: "0 6 * * *"   # 7 Uhr Winterzeit
+    - cron: "0 16 * * *"  # 18 Uhr Sommerzeit
+    - cron: "0 17 * * *"  # 18 Uhr Winterzeit
   workflow_dispatch:
     inputs:
       test:
-        description: "Testnachricht sofort senden"
+        description: "Testnachricht sofort an jedes Gerät senden"
         type: boolean
         default: true
 
