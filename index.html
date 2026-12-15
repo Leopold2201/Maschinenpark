@@ -238,6 +238,9 @@ img{max-width:100%}[hidden]{display:none!important}
 .foot #conn{flex:1 1 100%;margin:0}
 .login{min-height:70vh;display:grid;place-items:center;padding-block:32px}
 .lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}#wname:not([hidden]){display:grid;gap:10px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
+.tankcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;cursor:pointer;font:inherit;color:inherit}
+.tankcard .ti{font-size:1.6rem}.tankcard .tt{flex:1;display:grid;gap:2px}.tankcard small{color:var(--muted)}.tankcard .tg{font-weight:700;color:var(--accent,#2f6b2a);white-space:nowrap}.tankcard.leer{border-color:var(--warn,#b26a00);border-width:2px}
+.tbar{display:block;height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;max-width:260px}.tbar i{display:block;height:100%;background:var(--accent,#2f6b2a)}.tbar.big{height:10px;max-width:none}.tankcard.leer .tbar i{background:var(--warn,#b26a00)}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0 14px}.kv dt{color:var(--muted);font-size:.85rem}.kv dd{margin:0}
 .nu{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)}.nu.wartet{border-color:var(--warn);border-width:2px}.nu.gesperrt{opacity:.6}.nu small{display:block;color:var(--muted)}.nur{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.nur label{display:grid;gap:2px;font-size:.8rem;color:var(--muted)}.nur select{font-size:.9rem;padding:6px}
 .login h2{font-size:1.6rem}
@@ -325,6 +328,7 @@ body.kvoll-an{overflow:hidden}
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
   <div id="vMasch" class="vgrid">
   <section>
+    <div id="tankcard"></div>
     <div class="sechead stack"><h2 id="dueTitle">Anstehende TÜV-Termine</h2>
       <div class="seg" role="radiogroup" aria-label="Was anzeigen"><button role="radio" data-due="tuev" aria-checked="true" class="on">TÜV</button><button role="radio" data-due="wartung" aria-checked="false">Wartung</button></div></div>
     <p class="label" style="margin:-4px 0 10px">nächste 60 Tage &amp; überfällig</p>
@@ -496,6 +500,86 @@ const inBer=m=>BER==="alle"||(BER==="oldtimer")===istOldtimer(m);
 const tuevStd=k=>!(GRUPPEN[3].kats.includes(k)&&k!=="Anhänger"&&k!=="Pflanzenschutz");
 const fmtE=s=>!s?"–":s.length>7?fmtD(s):fmtM(s); /* Einträge: neu nur Monat/Jahr, alte mit Tag */
 const istRep=e=>e.art==="Reparatur"||e.art==="Sonstiges";
+/* ── Tankbuch: Tankungen hängen als Einträge an der Maschine, der Hoftank hat eine eigene Kennung ── */
+const TANK_ID="_hoftank",istTank=e=>e.art==="Tanken";
+const standEinh=m=>m&&gruppeOf(m)==="autos"?"km":"Bh";
+const tSort=(a,b)=>((a.datum||"")+(a.erstellt||"")).localeCompare((b.datum||"")+(b.erstellt||""));
+function hoftank(){
+  const ev=[...S.e.filter(e=>e.maschineId===TANK_ID&&(e.art==="Dieselanlieferung"||e.art==="Tankstand")),...S.e.filter(e=>istTank(e)&&e.quelle==="hof"&&(e.kraftstoff||"Diesel")==="Diesel")].sort(tSort);
+  let stand=null;for(const e of ev){if(e.art==="Tankstand")stand=+e.liter||0;else if(e.art==="Dieselanlieferung")stand=(stand??0)+(+e.liter||0);else if(stand!==null)stand-=(+e.liter||0)}
+  const cfg=S.e.find(e=>e.id==="_hoftank_cfg");return {stand,kap:cfg?+cfg.kapazitaet||0:0,warn:cfg?+cfg.warnung||0:0}}
+function verbrauch(m){const t=S.e.filter(e=>e.maschineId===m.id&&istTank(e)&&e.stand!==""&&e.stand!=null&&(e.kraftstoff||"Diesel")!=="AdBlue").sort((a,b)=>(+a.stand)-(+b.stand));
+  if(t.length<2)return null;const diff=+t[t.length-1].stand-(+t[0].stand);if(!(diff>0))return null;
+  const l=t.slice(1).reduce((x,e)=>x+(+e.liter||0),0);return standEinh(m)==="km"?{wert:l/diff*100,einh:"l/100 km"}:{wert:l/diff,einh:"l/Bh"}}
+const letzterStand=m=>{const t=S.e.filter(e=>e.maschineId===m.id&&istTank(e)&&e.stand!==""&&e.stand!=null).sort((a,b)=>(+b.stand)-(+a.stand));return t.length?+t[0].stand:null};
+function tankKarte(){const el=$("#tankcard");if(!el)return;if(!darf("maschinen")){el.innerHTML="";return}
+  const h=hoftank(),p=h.kap&&h.stand!=null?Math.max(0,Math.min(100,h.stand/h.kap*100)):null,leer=h.stand!=null&&h.warn&&h.stand<=h.warn;
+  el.innerHTML=`<button class="tankcard${leer?" leer":""}" data-tank="ansicht"><span class="ti">⛽</span><span class="tt"><b>Hoftank${h.stand!=null?`: ${fmtN(Math.round(h.stand))} l`:""}</b><small>${h.stand==null?"Stand noch nicht erfasst – im Tankbuch einmal peilen":h.kap?`von ${fmtN(h.kap)} l${leer?" · bald nachbestellen!":""}`:"Tankbuch öffnen"}</small>${p!=null?`<span class="tbar"><i style="width:${p.toFixed(1)}%"></i></span>`:""}</span><span class="tg">Tankbuch ›</span></button>`}
+function tankAbschnitt(m,ents){const t=ents.filter(istTank);if(!t.length&&!S.canWrite)return "";const v=verbrauch(m),ls=letzterStand(m);
+  return `<div><div class="sechead" style="margin:14px 0 6px"><h2 style="font-size:1.15rem">Tanken</h2>${S.canWrite?`<button data-tank="neu" data-mid="${esc(m.id)}">⛽ Getankt</button>`:""}</div>
+  ${v||ls!=null?`<p class="note" style="margin:0 0 6px">${[ls!=null?`Stand zuletzt <b>${fmtN(ls)} ${standEinh(m)}</b>`:"",v?`Verbrauch Ø <b>${v.wert.toLocaleString("de-DE",{maximumFractionDigits:1})} ${v.einh}</b>`:""].filter(Boolean).join(" · ")}</p>`:""}
+  ${t.length?`<ul class="hist">${t.slice(0,5).map(e=>`<li><span class="d">${fmtE(e.datum)}</span><span class="t"><b>${fmtN(e.liter)} l ${esc(e.kraftstoff||"Diesel")}</b>${e.stand!==""&&e.stand!=null?` · ${fmtN(e.stand)} ${standEinh(m)}`:""}${e.quelle==="extern"?" · Tankstelle":""}${e.wer?` · ${esc(e.wer)}`:""}</span>${S.canWrite?`<span class="x"><button class="linkbtn" data-del-e="${esc(e.id)}">Löschen</button></span>`:"<span></span>"}</li>`).join("")}</ul>`:`<p class="note" style="margin:0">Noch nicht getankt eingetragen.</p>`}</div>`}
+function tankForm(mid){S.open={type:"tform"};const ms=S.m.filter(m=>!m.abgemeldet&&["traktoren","autos","selbstfahrer"].includes(gruppeOf(m))).sort((a,b)=>String(a.name).localeCompare(String(b.name),"de"));
+  openSheet(`<div class="sheet-head"><h2>⛽ Getankt</h2><button class="ghost" data-act="close">Abbrechen</button></div>
+  <form id="tf"><div class="fields">
+   <label class="f full"><span class="label">Maschine *</span><select id="t_m" required><option value="">– auswählen –</option>${ms.map(m=>`<option value="${esc(m.id)}" ${m.id===mid?"selected":""}>${esc(m.name)}</option>`).join("")}</select></label>
+   <label class="f"><span class="label">Datum</span><input type="date" id="t_d" value="${iso(today())}"></label>
+   <label class="f"><span class="label">Liter *</span><input id="t_l" inputmode="decimal" required placeholder="z. B. 180"></label>
+   <label class="f"><span class="label" id="t_sl">Stand</span><input id="t_s" inputmode="decimal" placeholder=""></label>
+   <label class="f"><span class="label">Kraftstoff</span><select id="t_k"><option>Diesel</option><option>Benzin</option><option>AdBlue</option></select></label>
+   <label class="f"><span class="label">Woher</span><select id="t_q"><option value="hof">Hoftank</option><option value="extern">Tankstelle</option></select></label>
+   <label class="f" id="t_pl" hidden><span class="label">Preis je Liter (€)</span><input id="t_p" inputmode="decimal" placeholder="z. B. 1,65"></label>
+   <label class="f full"><span class="label">Notiz (optional)</span><input id="t_n" maxlength="200"></label>
+  </div><p class="note" id="t_hint"></p><div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
+  const upd=()=>{const m=S.m.find(x=>x.id===$("#t_m").value),ls=m?letzterStand(m):null;$("#t_sl").textContent=m?`Stand (${standEinh(m)})`:"Stand";$("#t_s").placeholder=ls!=null?"zuletzt "+fmtN(ls):(m&&standEinh(m)==="km"?"km-Stand":"Betriebsstunden");
+    if(m&&gruppeOf(m)==="autos"&&!$("#t_k").dataset.manuell)$("#t_k").value=/diesel|tdi|d$/i.test((m.name||"")+(m.modell||""))?"Diesel":"Benzin";
+    $("#t_hint").textContent=m?`Verbrauch wird aus den Ständen berechnet – je öfter der Stand eingetragen wird, desto genauer.`:""};
+  $("#t_m").addEventListener("change",upd);$("#t_k").addEventListener("change",e=>{e.target.dataset.manuell=1;if(e.target.value!=="Diesel")$("#t_q").value="extern";$("#t_pl").hidden=$("#t_q").value!=="extern"});
+  $("#t_q").addEventListener("change",e=>{$("#t_pl").hidden=e.target.value!=="extern"});upd();
+  $("#tf").addEventListener("submit",async ev=>{ev.preventDefault();const z=v=>{v=String(v).trim().replace(/\s/g,"");if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return v===""||isNaN(+v)?"":+v};
+    const m=S.m.find(x=>x.id===$("#t_m").value),l=z($("#t_l").value),st=z($("#t_s").value);
+    if(!m){$("#t_m").focus();return}if(!(l>0)){$("#t_l").focus();return}
+    const ls=letzterStand(m);if(st!==""&&ls!=null&&st<ls&&!confirm(`Der Stand ${fmtN(st)} ist kleiner als der letzte (${fmtN(ls)}). Trotzdem speichern?`))return;
+    ev.submitter&&(ev.submitter.disabled=true);
+    try{await S.db.collection("eintraege").add({maschineId:m.id,art:"Tanken",datum:$("#t_d").value||iso(today()),liter:l,stand:st,kraftstoff:$("#t_k").value,quelle:$("#t_q").value,preis:$("#t_q").value==="extern"?z($("#t_p").value):"",text:$("#t_n").value.trim(),wer:meinName(),erstellt:new Date().toISOString()});
+      toast(`${fmtN(l)} l für ${m.name} eingetragen.`);if(mid){S.open={type:"detail",id:m.id};drawDetail()}else tankAnsicht()}catch(_){toast("Konnte nicht gespeichert werden.");ev.submitter&&(ev.submitter.disabled=false)}})}
+function hoftankForm(art){S.open={type:"tform"};const h=hoftank(),an=art==="Dieselanlieferung";
+  openSheet(`<div class="sheet-head"><h2>${an?"🚚 Diesel angeliefert":"📏 Hoftank peilen"}</h2><button class="ghost" data-act="close">Abbrechen</button></div>
+  <form id="hf2"><div class="fields">
+   <label class="f"><span class="label">Datum</span><input type="date" id="h_d" value="${iso(today())}"></label>
+   <label class="f"><span class="label">${an?"Gelieferte Liter *":"Liter im Tank (gemessen) *"}</span><input id="h_l" inputmode="decimal" required></label>
+   ${an?`<label class="f"><span class="label">Preis je Liter (€, optional)</span><input id="h_p" inputmode="decimal" placeholder="z. B. 1,32"></label><label class="f"><span class="label">Lieferant (optional)</span><input id="h_lf" maxlength="60"></label>`
+     :`<label class="f"><span class="label">Tankgröße (l)</span><input id="h_k" inputmode="decimal" value="${h.kap||""}" placeholder="z. B. 5000"></label><label class="f"><span class="label">Warnen ab (l)</span><input id="h_w" inputmode="decimal" value="${h.warn||""}" placeholder="z. B. 800"></label>`}
+   <label class="f full"><span class="label">Notiz (optional)</span><input id="h_n" maxlength="200"></label>
+  </div>${an?"":`<p class="note">Der gemessene Stand ist der neue Ausgangswert. Danach rechnet die App selbst weiter: + Anlieferungen, − alles, was aus dem Hoftank getankt wird.</p>`}<div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
+  $("#hf2").addEventListener("submit",async ev=>{ev.preventDefault();const z=v=>{v=String(v||"").trim().replace(/\s/g,"");if(v.includes(","))v=v.replace(/\./g,"").replace(",",".");return v===""||isNaN(+v)?"":+v};
+    const l=z($("#h_l").value);if(l===""||l<0){$("#h_l").focus();return}
+    try{await S.db.collection("eintraege").add({maschineId:TANK_ID,art,datum:$("#h_d").value||iso(today()),liter:l,...(an?{preis:z($("#h_p").value),lieferant:$("#h_lf").value.trim()}:{}),text:$("#h_n").value.trim(),wer:meinName(),erstellt:new Date().toISOString()});
+      if(!an&&($("#h_k").value||$("#h_w").value))await S.db.doc("eintraege/_hoftank_cfg").set({maschineId:TANK_ID,art:"Hoftank",kapazitaet:z($("#h_k").value),warnung:z($("#h_w").value)},{merge:true});
+      toast("Gespeichert.");tankAnsicht()}catch(err){console.error(err);toast("Konnte nicht gespeichert werden.")}})}
+let TJAHR=new Date().getFullYear();
+function tankAnsicht(){S.open={type:"tank"};const h=hoftank(),mn=id=>id===TANK_ID?"Hoftank":(S.m.find(m=>m.id===id)||{}).name||"(gelöscht)";
+  const alle=S.e.filter(e=>(istTank(e)||(e.maschineId===TANK_ID&&e.art!=="Hoftank"))).sort((a,b)=>tSort(b,a));
+  const jahre=[...new Set(alle.map(e=>(e.datum||"").slice(0,4)).filter(Boolean))].sort().reverse();if(!jahre.includes(String(TJAHR))&&jahre.length)TJAHR=+jahre[0];
+  const imJahr=alle.filter(e=>(e.datum||"").startsWith(String(TJAHR)));
+  const proM={};imJahr.filter(istTank).forEach(e=>{const k=mn(e.maschineId)+"|"+(e.kraftstoff||"Diesel");proM[k]=(proM[k]||0)+(+e.liter||0)});
+  const ges=imJahr.filter(e=>istTank(e)&&(e.kraftstoff||"Diesel")==="Diesel").reduce((x,e)=>x+(+e.liter||0),0),gel=imJahr.filter(e=>e.art==="Dieselanlieferung").reduce((x,e)=>x+(+e.liter||0),0);
+  const kosten=imJahr.filter(e=>e.art==="Dieselanlieferung"&&e.preis).reduce((x,e)=>x+e.liter*e.preis,0);
+  openSheet(`<div class="sheet-head"><h2>⛽ Tankbuch</h2><button class="ghost" data-act="close">Fertig</button></div>
+  <div class="panel"><div><span class="label">Hoftank</span> <b style="font-size:1.4rem;display:block">${h.stand!=null?fmtN(Math.round(h.stand))+" l":"noch nicht gepeilt"}</b>${h.kap?`<small class="note"> von ${fmtN(h.kap)} l</small>`:""}${h.kap&&h.stand!=null?`<span class="tbar big"><i style="width:${Math.max(0,Math.min(100,h.stand/h.kap*100)).toFixed(1)}%"></i></span>`:""}</div></div>
+  ${S.canWrite?`<div class="row" style="justify-content:flex-start;flex-wrap:wrap;gap:6px"><button class="primary" data-tank="neu">⛽ Getankt</button><button data-tank="liefer">🚚 Anlieferung</button><button data-tank="peil">📏 Peilen</button></div>`:""}
+  <div class="sechead" style="margin:16px 0 6px"><h2 style="font-size:1.1rem">Jahr</h2><select id="tjahr">${(jahre.length?jahre:[String(TJAHR)]).map(j=>`<option ${+j===TJAHR?"selected":""}>${j}</option>`).join("")}</select></div>
+  <p class="note" style="margin-top:0">Diesel getankt: <b>${fmtN(Math.round(ges))} l</b> · angeliefert: <b>${fmtN(Math.round(gel))} l</b>${kosten?` · Lieferkosten: <b>${kosten.toLocaleString("de-DE",{style:"currency",currency:"EUR"})}</b>`:""}</p>
+  ${Object.keys(proM).length?`<ul class="doclist">${Object.entries(proM).sort((a,b)=>b[1]-a[1]).map(([k,v])=>{const [n,kr]=k.split("|");return `<li><span>${esc(n)}${kr!=="Diesel"?` <small>${esc(kr)}</small>`:""}</span><b>${fmtN(Math.round(v))} l</b></li>`}).join("")}</ul>`:""}
+  <div class="sechead" style="margin:16px 0 6px"><h2 style="font-size:1.1rem">Alle Einträge</h2><button class="linkbtn" data-tank="csv">Als Tabelle (CSV)</button></div>
+  ${imJahr.length?`<ul class="hist">${imJahr.slice(0,200).map(e=>`<li><span class="d">${fmtE(e.datum)}</span><span class="t"><b>${e.art==="Tanken"?esc(mn(e.maschineId)):e.art==="Dieselanlieferung"?"🚚 Anlieferung":"📏 Gepeilt"}</b> · ${e.art==="Tanken"?"":e.art==="Dieselanlieferung"?"+":"= "}${fmtN(e.liter)} l${e.art==="Tanken"&&e.kraftstoff&&e.kraftstoff!=="Diesel"?" "+esc(e.kraftstoff):""}${e.stand!==""&&e.stand!=null&&e.art==="Tanken"?` · ${fmtN(e.stand)} ${standEinh(S.m.find(m=>m.id===e.maschineId))}`:""}${e.quelle==="extern"?" · Tankstelle":""}${e.preis?` · ${(+e.preis).toLocaleString("de-DE")} €/l`:""}${e.wer?` · ${esc(e.wer)}`:""}</span>${S.canWrite?`<span class="x"><button class="linkbtn" data-del-e="${esc(e.id)}">Löschen</button></span>`:"<span></span>"}</li>`).join("")}</ul>`:`<div class="empty">Noch keine Einträge in diesem Jahr.</div>`}`);
+  $("#tjahr").addEventListener("change",e=>{TJAHR=+e.target.value;tankAnsicht()})}
+function tankCSV(){const mn=id=>id===TANK_ID?"Hoftank":(S.m.find(m=>m.id===id)||{}).name||"";const q=v=>`"${String(v??"").replace(/"/g,'""')}"`;
+  const rows=S.e.filter(e=>(istTank(e)||(e.maschineId===TANK_ID&&e.art!=="Hoftank"))&&(e.datum||"").startsWith(String(TJAHR))).sort(tSort).map(e=>[e.datum,e.art==="Tanken"?"Tanken":e.art==="Dieselanlieferung"?"Anlieferung":"Peilung",mn(e.maschineId),e.kraftstoff||"Diesel",String(e.liter??"").replace(".",","),String(e.stand??"").replace(".",","),e.quelle==="extern"?"Tankstelle":e.art==="Tanken"?"Hoftank":"",String(e.preis??"").replace(".",","),e.lieferant||"",e.wer||"",e.text||""].map(q).join(";"));
+  const csv="\uFEFF"+["Datum;Art;Maschine;Kraftstoff;Liter;Stand;Quelle;Preis je Liter;Lieferant;Wer;Notiz",...rows].join("\r\n");
+  const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([csv],{type:"text/csv"}));a.download=`Tankbuch_${TJAHR}.csv`;document.body.append(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1500)}
+document.addEventListener("click",e=>{const b=e.target.closest("[data-tank]");if(!b)return;const a=b.dataset.tank;
+  if(a==="ansicht")tankAnsicht();else if(a==="neu")tankForm(b.dataset.mid||"");else if(a==="liefer")hoftankForm("Dieselanlieferung");else if(a==="peil")hoftankForm("Tankstand");else if(a==="csv")tankCSV()});
 const iv=n=>!n?"":n==1?"jeden Monat":`alle ${n} Monate`;
 
 /* ältere Einträge mit einem einzigen Wartungstermin weiter anzeigen */
@@ -1212,6 +1296,7 @@ function renderKohl(){
         <button class="danger" data-kdel="${esc(b.id)}">Löschen</button></div></div>`}).join("")}).join(""));
 }
 function renderMasch(){
+  tankKarte();
   const MB=S.m.filter(inBer);
   document.querySelectorAll("[data-ber]").forEach(x=>{const on=x.dataset.ber===BER;x.classList.toggle("on",on);x.setAttribute("aria-checked",on)});
   const all=MB.flatMap(m=>termine(m).filter(t=>DUE==="tuev"?t.typ==="TÜV / HU":t.typ!=="TÜV / HU").map(t=>({...t,m})));
@@ -1251,6 +1336,7 @@ function renderMasch(){
   $("#addM").disabled=!S.canWrite;
   if(S.open&&S.open.type==="detail")drawDetail();
   if(S.open&&S.open.type==="reps")drawReps();
+  if(S.open&&S.open.type==="tank"){const sc=$(".sheet")?.scrollTop;tankAnsicht();if(sc)$(".sheet").scrollTop=sc}
 }
 
 /* ---------- Bögen ---------- */
@@ -1306,7 +1392,8 @@ function drawDetail(){
   <form id="docf" class="docf" hidden><input id="d_name" placeholder="Name, z. B. Ersatzteilliste JD Parts" maxlength="80"><input id="d_url" type="url" required placeholder="https://…"><div class="row"><button type="button" class="ghost" data-act="doccancel">Abbrechen</button><button class="primary" type="submit">Speichern</button></div></form></div>
   ${(()=>{const r=ents.filter(istRep);return `<button class="repbtn" data-act="reps"><span><b>Reparaturen &amp; Sonstiges</b><small>${r.length?`zuletzt: ${esc((r[0].text||r[0].art).slice(0,60))} · ${fmtE(r[0].datum)}`:"noch nichts eingetragen"}</small></span><span class="cnt">${r.length}</span></button>`})()}
   <div><div class="sechead" style="margin-bottom:4px"><h2 style="font-size:1.15rem">Verlauf Wartung &amp; TÜV</h2></div>
-  ${ents.filter(e=>!istRep(e)).length?`<ul class="hist">${ents.filter(e=>!istRep(e)).map(e=>`<li><span class="d">${fmtE(e.datum)}</span><span class="t"><b>${esc(e.art)}</b>${e.punkte&&e.punkte.length?`: ${esc(e.punkte.join(", "))}`:""}${e.text?` · ${esc(e.text)}`:""}</span>${S.canWrite?`<span class="x"><button class="linkbtn" data-del-e="${esc(e.id)}">Löschen</button></span>`:"<span></span>"}</li>`).join("")}</ul>`:`<div class="empty">Noch nichts eingetragen. Halte hier fest, wann Öl gewechselt, abgeschmiert oder der TÜV gemacht wurde.</div>`}</div>
+  ${tankAbschnitt(m,ents)}
+  ${ents.filter(e=>!istRep(e)&&!istTank(e)).length?`<ul class="hist">${ents.filter(e=>!istRep(e)&&!istTank(e)).map(e=>`<li><span class="d">${fmtE(e.datum)}</span><span class="t"><b>${esc(e.art)}</b>${e.punkte&&e.punkte.length?`: ${esc(e.punkte.join(", "))}`:""}${e.text?` · ${esc(e.text)}`:""}</span>${S.canWrite?`<span class="x"><button class="linkbtn" data-del-e="${esc(e.id)}">Löschen</button></span>`:"<span></span>"}</li>`).join("")}</ul>`:`<div class="empty">Noch nichts eingetragen. Halte hier fest, wann Öl gewechselt, abgeschmiert oder der TÜV gemacht wurde.</div>`}</div>
   ${S.canWrite?`<div class="row" style="justify-content:flex-start"><button class="danger" data-act="delm">Maschine löschen</button></div>`:""}`);
   if(scroll)$(".sheet").scrollTop=scroll;
   S.open={type:"detail",id:m.id};
