@@ -251,6 +251,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .kd i{display:flex;gap:2px;height:7px}.kd i .kdot{width:6px;height:6px;margin:0}
 .kd.heute>span{background:var(--accent,#2f6b2a);color:#fff;font-weight:700}.kd.sel{background:var(--sunk)}.kd.rot>span{box-shadow:inset 0 0 0 2px #b3261e}
 .kalneu{display:flex;gap:8px;flex-wrap:wrap;margin:-4px 0 10px}.kalneu:empty{display:none}
+.kaljetzt{display:grid;gap:4px;background:var(--surface);border:1px solid var(--line);border-left:4px solid #7a4fc0;border-radius:10px;padding:8px 12px;margin:4px 0 8px;font-size:.9rem}.kaljetzt small{color:var(--muted)}
 .kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
@@ -392,13 +393,14 @@ body.kvoll-an{overflow:hidden}
     <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button class="primary" id="addT" data-fr="neutag">+ Termin</button></div></div>
     <div id="kfil" class="kfil"></div>
     <div id="kalUeber"></div>
+    <div id="kalJetzt"></div>
     <div class="kalhead"><button data-kmon="-1" aria-label="Vormonat">‹</button><b id="kalMon"></b><button data-kmon="1" aria-label="Nächster Monat">›</button></div>
     <div id="kalGrid" class="kalgrid"></div>
     <h3 class="hsub" id="kalTitel"></h3>
     <div id="kalNeu" class="kalneu"></div>
     <div id="kalList"></div>
     <details class="kallauf"><summary>Laufende Pflichten</summary><ul class="frlauf" id="kalLauf"></ul></details>
-    <p class="note">Gesetzliche Fristen: Stand Dezember 2026, Hessen / Schwalm-Eder-Kreis, keine Rechtsberatung.</p>
+    <p class="note" id="kalStand"></p>
   </section>
   <section id="vKohl" hidden>
     <div class="sechead">
@@ -1243,29 +1245,11 @@ const HPRIO=[["dringend","Dringend"],["normal","Normal"],["irgendwann","Irgendwa
 let HALLE=false;
 /* ── Fristen-Kalender: gesetzliche Termine für Hof Teigeler (Hessen, Schwalm-Eder-Kreis), Stand 12/2026 ──
    a = "aufgabe" (abhakbar) oder "hinweis"; m/d = jährlich, y = einmalig; m2/d2 = Zeitraum-Ende */
-const FRISTEN=[
- {id:"tam2",m:1,d:14,a:"aufgabe",b:"Schweine",t:"Antibiotika-Datenbank (TAM): Meldung 2. Halbjahr",i:"Tierzahlen bzw. Nullmeldung in HI-Tier. Laut RP Gießen ab Datenjahr 2027 jährlich – mit Hoftierarzt klären.",u:"https://rp-giessen.hessen.de/sites/rp-giessen.hessen.de/files/2026-01/aktuelles_zum_stand_der_rechtlichen_umsetzung_der_antibiotikameldungen_23.12.2025_schrifteingebetet_bf.pdf"},
- {id:"hit",m:1,d:15,a:"aufgabe",b:"Schweine",t:"HIT-Stichtagsmeldung Schweine",i:"Bestand vom 1. Januar melden – auch bei null Tieren. Online in HI-Tier oder per Meldekarte an den HVL Alsfeld.",u:"https://www.gesetze-im-internet.de/viehverkv_2007/__26.html"},
- {id:"tsk",m:1,d:15,a:"aufgabe",b:"Schweine",t:"Bestandsmeldung Hessische Tierseuchenkasse",i:"Bestand zum Stichtag innerhalb von 2 Wochen melden. Wichtig für Entschädigung im Seuchenfall.",u:"https://hessischetierseuchenkasse.de"},
- {id:"psperr",m:1,d:16,a:"hinweis",b:"Düngung",t:"Ende Sperrzeit Phosphat-Dünger, Festmist, Kompost"},
- {id:"nsperr",m:2,d:1,a:"hinweis",b:"Düngung",t:"Ende Sperrzeit N-Dünger Acker & Grünland"},
- {id:"pflug",m:2,d:15,a:"hinweis",b:"GAP",t:"Ende Pflugverbot GLÖZ 5 (Erosionskulisse Wasser)"},
- {id:"hecke",m:3,d:1,m2:9,d2:30,a:"hinweis",b:"Naturschutz",t:"Schnittverbot Hecken & Bäume",i:"Vom 1. März bis 30. September kein Rückschnitt von Hecken und Bäumen."},
- {id:"gapauf",m:3,d:15,a:"hinweis",b:"GAP",t:"Agrarportal (WIBank) öffnet für den Gemeinsamen Antrag",i:"Ungefähr Mitte März – neues Merkblatt lesen."},
- {id:"duengsum",m:3,d:31,a:"aufgabe",b:"Düngung",t:"Zusammenfassung Düngemitteleinsatz (Vorjahr) fertigstellen",i:"Gesamtbetriebliche Jahreszusammenfassung nach DüV. Bis zum selben Tag: Wirtschaftsdünger aus anderen Bundesländern melden (falls aufgenommen).",u:"https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf"},
- {id:"gap",m:5,d:15,a:"aufgabe",b:"GAP",t:"Gemeinsamer Antrag (GAP) abgeben",i:"Letzter Tag ohne Kürzung. Danach eingehende Anträge und Flächen-Nachmeldungen gelten als verspätet.",u:"https://rp-darmstadt.hessen.de/sites/rp-darmstadt.hessen.de/files/2026-04/merkblatt_zum_ga_2026.pdf"},
- {id:"haupt",m:6,d:1,m2:7,d2:15,a:"hinweis",b:"GAP",t:"Zeitraum Hauptnutzung",i:"Hauptkultur ist, was in diesem Zeitraum am längsten auf der Fläche steht."},
- {id:"tam1",m:7,d:14,a:"aufgabe",b:"Schweine",t:"TAM-Meldung 1. Halbjahr (prüfen, ob noch nötig)",i:"Bisher halbjährlich. Ab Datenjahr 2027 evtl. nur noch jährlich – mit Hoftierarzt klären."},
- {id:"gapaend",m:9,d:30,a:"hinweis",b:"GAP",t:"Letzte Änderungen am GAP-Antrag",i:"Z. B. nach Hinweisen aus dem Flächenmonitoring."},
- {id:"gsperr",m:11,d:1,a:"hinweis",b:"Düngung",t:"Beginn Sperrzeit N-Dünger Grünland (bis 31.1.)"},
- {id:"pdez",m:12,d:1,a:"hinweis",b:"Düngung",t:"Beginn Sperrzeit Phosphat-Dünger, Festmist, Kompost (bis 15.1.)"},
- {id:"diesel",m:12,d:31,a:"aufgabe",b:"Diesel",t:"Agrardiesel-Antrag für das Vorjahr",i:"Online im Zoll-Portal (Elster-Zertifikat). Ab Verbrauch 2026 wieder 21,48 ct/l. Liter aus dem Tankbuch.",u:"https://www.topagrar.com/betriebsleitung/news/bleibt-es-2027-bei-der-agrardieselvergutung-trotz-tankrabatt-a-20031806.html"},
- {id:"psm27",y:2027,m:1,d:1,a:"hinweis",b:"Pflanzenschutz",t:"Pflanzenschutz-Aufzeichnung nur noch elektronisch & maschinenlesbar",u:"https://landwirtschaft.sachsen.de/download/20260319_Fachbeitrag_PSM_Aufzeichnungspflicht_elektronisch_2026.pdf"},
- {id:"thkg",y:2027,m:10,d:1,a:"hinweis",b:"Schweine",t:"Start Tierhaltungskennzeichnung (verbindlich ab 1.1.2028)",u:"https://www.topagrar.com/management-und-politik/news/verschiebung-der-tierhaltungskennzeichnung-gesetzt-20030822.html"},
- {id:"erech",y:2028,m:1,d:1,a:"hinweis",b:"Steuer",t:"E-Rechnungspflicht für alle Rechnungen an Unternehmen",i:"Mit dem eigenen ZUGFeRD-Rechnungsprogramm erfüllt.",u:"https://www.dihk.de/de/serviceportal/fuer-gewerbetreibende-unternehmer/recht-regeln-und-sicherheit/e-rechnung-2027-endet-fuer-groessere-betriebe-die-allgemeine-uebergangsfrist--194590"},
- {id:"deck",y:2029,m:2,d:9,a:"hinweis",b:"Schweine",t:"Deckzentrum: nur noch Gruppenhaltung",i:"Härtefall-Verlängerung bis 9.2.2031 möglich."},
- {id:"abferkel",y:2036,m:2,d:9,a:"hinweis",b:"Schweine",t:"Abferkelbucht: mind. 6,5 m², max. 5 Tage Fixierung"}];
-const FRISTEN_LAUFEND=["Schweine-Zugänge innerhalb von 7 Tagen in HIT melden","Düngung innerhalb von 14 Tagen aufzeichnen, Düngebedarfsermittlung vorher","Pflanzenschutz ohne Verzögerung aufzeichnen (i. d. R. 14 Tage), 3 Jahre aufbewahren","Nach Ernte der Hauptfrucht: Sperrzeit N-Dünger Acker bis 31.1. (Ausnahmen Zwischenfrucht, Raps, Wintergerste)","Spritze alle 6 Kalenderhalbjahre zur Gerätekontrolle","Sachkunde-Fortbildung Pflanzenschutz regelmäßig nachweisen"];
+/* Fristen kommen aus fristen.json (wird monatlich geprüft und aktualisiert); offline aus dem letzten Stand */
+let FRISTEN=[],FRISTEN_LAUFEND=[],FRISTEN_STAND="";
+const frSetzen=j=>{if(j&&Array.isArray(j.fristen)){FRISTEN=j.fristen;FRISTEN_LAUFEND=j.laufend||[];FRISTEN_STAND=j.stand||""}};
+try{frSetzen(JSON.parse(localStorage.getItem("mp_fristen")||"null"))}catch(_){}
+fetch("fristen.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(!j)return;frSetzen(j);try{localStorage.setItem("mp_fristen",JSON.stringify(j))}catch(_){}if(typeof renderKalender==="function")renderKalender()}).catch(()=>{});
 let FR={erledigt:{},eigene:{}};
 const frDarf=()=>!!(ICH.admin||ICH.hof);
 const pad2=n=>String(n).padStart(2,"0");
@@ -1273,7 +1257,7 @@ function frListe(){const t=today(),Y=t.getFullYear(),out=[];
   const eig=Object.entries(FR.eigene||{}).filter(([,v])=>v&&v.datum).map(([id,v])=>{const [y,m,d]=v.datum.split("-").map(Number);return {id:"e_"+id,eid:id,eigen:true,y:v.jaehrlich?undefined:y,m,d,a:"aufgabe",b:"Eigene",t:v.titel,i:v.info||""}});
   for(const f of [...FRISTEN,...eig]){const ys=f.y?[f.y]:[Y-1,Y,Y+1,Y+2];
     for(const y of ys){const dt=new Date(y,f.m-1,f.d),key=f.id+"_"+y,tg=Math.round((dt-t)/864e5),erl=(FR.erledigt||{})[key];
-      const bisT=f.m2?Math.round((new Date(y,f.m2-1,f.d2)-t)/864e5):tg;
+      const bisT=f.m2?Math.round((new Date(f.m2<f.m?y+1:y,f.m2-1,f.d2)-t)/864e5):tg;
       out.push({...f,jahr:y,dt,key,tg,bisT,iso:`${y}-${pad2(f.m)}-${pad2(f.d)}`,erl})}}
   return out.sort((a,b)=>a.dt-b.dt)}
 const frUeber=x=>x.a==="aufgabe"&&!x.erl&&x.tg<0&&x.tg>=-120;
@@ -1345,6 +1329,9 @@ function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle(
   const liste=KAL_TAG?imMon.filter(x=>x.iso===KAL_TAG):imMon;
   $("#kalTitel").textContent=KAL_TAG?new Date(KAL_TAG+"T00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}):`Alle Termine im ${KAL_MON.toLocaleDateString("de-DE",{month:"long"})}`;
   $("#kalList").innerHTML=liste.length?`<ul class="due hof kal">${liste.map(x=>kalZeile(x,true)).join("")}</ul>`:`<div class="empty">${KAL_TAG?"An diesem Tag nichts eingetragen.":"Keine Termine in diesem Monat."}</div>`;
+  const jetzt=frDarf()&&!KAL_AUS.includes("frist")&&y===t.getFullYear()&&mo===t.getMonth()?frListe().filter(x=>x.m2&&x.tg<=0&&x.bisT>=0):[];
+  $("#kalJetzt").innerHTML=jetzt.length?`<div class="kaljetzt"><b>Gilt gerade:</b>${jetzt.map(x=>`<span><span class="kdot" style="background:${KTYP.frist[1]}"></span>${esc(x.t)} <small>bis ${pad2(x.d2)}.${pad2(x.m2)}.</small></span>`).join("")}</div>`:"";
+  $("#kalStand").textContent=FRISTEN_STAND?`Gesetzliche Fristen: Hessen / Schwalm-Eder-Kreis, zuletzt geprüft am ${new Date(FRISTEN_STAND+"T00:00").toLocaleDateString("de-DE")}. Recherchiert, keine Rechtsberatung.`:"Gesetzliche Fristen werden geladen…";
   $("#kalLauf").innerHTML=FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("");$(".kallauf").hidden=!frDarf()}
 document.addEventListener("click",e=>{
   const km=e.target.closest("[data-kmon]");if(km){KAL_MON=new Date(KAL_MON.getFullYear(),KAL_MON.getMonth()+ +km.dataset.kmon,1);KAL_TAG="";renderKalender();return}

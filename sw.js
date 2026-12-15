@@ -3,9 +3,9 @@ importScripts("firebase-config.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE = "maschinenpark-v183";
+const CACHE = "maschinenpark-v184";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
-  "icon-192.png", "icon-512.png", "apple-touch-icon.png", "logo.png", "kartei.js", "kartei.css", "wetter.js", "wetter.css"];
+  "icon-192.png", "icon-512.png", "apple-touch-icon.png", "logo.png", "kartei.js", "kartei.css", "wetter.js", "wetter.css", "fristen.json"];
 
 self.addEventListener("install", e => {
   // Einzeln cachen: fehlt eine Datei, klappt die Installation trotzdem.
