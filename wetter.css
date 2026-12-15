@@ -97,3 +97,5 @@
 #vWetter .wrh-i{font-size:1.6rem;line-height:1}
 #vWetter .wrh small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
 #vWetter .wr-art{position:absolute;top:54px;right:10px;z-index:500;height:32px;padding:0 10px;border-radius:8px;border:2px solid rgba(0,0,0,.2);background:#fff;color:#222;font:600 .8rem/1 inherit;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.2)}
+/* Satellitenbild etwas aufhellen, damit das Radar darauf gut zu sehen ist */
+#vWetter .wr-sat{filter:brightness(1.35) saturate(.85)}

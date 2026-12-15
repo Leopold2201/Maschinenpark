@@ -168,7 +168,7 @@ function radarEl(){
     <div class="wr-box"><div class="wr-map" aria-label="Regenradar-Karte"></div><button type="button" class="wr-heim" aria-label="Zurück zum Hof" title="Zurück zum Hof">⌂</button><button type="button" class="wr-art" aria-label="Kartenart wechseln">Luftbild</button><div class="wr-lade" hidden></div></div>
     <div class="wr-ctl"><button type="button" class="wr-play" aria-label="Abspielen">▶</button><input type="range" class="wr-slider" min="0" max="0" value="0" aria-label="Zeitpunkt"><span class="wr-lbl"></span></div>
     <div class="wr-leg"><span><i style="background:#3ee8e8"></i>leicht</span><span><i style="background:#14a13c"></i>mäßig</span><span><i style="background:#f2e600"></i>stark</span><span><i style="background:#f01e14"></i>sehr stark</span><span class="wr-hof"><i></i>Hof</span></div>
-    <p class="note">Radar und 2-Std.-Vorhersage: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Luftbild © HVBG Hessen</p>`;
+    <p class="note">Radar und 2-Std.-Vorhersage: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> · Satellitenbild: <a href="https://s2maps.eu" target="_blank" rel="noopener">Sentinel-2 cloudless</a> von EOX (enthält veränderte Copernicus-Sentinel-Daten 2016)</p>`;
   el.querySelector('.wr-play').addEventListener('click',()=>RD.spiel?radarStop():radarPlay());
   el.querySelector('.wr-slider').addEventListener('input',e=>{radarStop();radarZeige(+e.target.value)});
   el.querySelector('.wr-heim').addEventListener('click',radarHeim);
@@ -335,8 +335,8 @@ function radarStart(){
     const box=el.querySelector('.wr-map');
     RD.map=L.map(box,{zoomControl:true,attributionControl:false,scrollWheelZoom:false,minZoom:6,maxZoom:12}).setView([LAT,LON],9);
     L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{maxZoom:12,minZoom:6}).addTo(RD.map);
-    /* Luftbild: amtliche Orthofotos Hessen (HVBG, Open Data, frei nutzbar) – nur innerhalb Hessens, außerhalb bleibt die Straßenkarte */
-    RD.luft=L.tileLayer.wms('https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows',{layers:'he_dop20_rgb',format:'image/jpeg',version:'1.1.1',tileSize:512,maxZoom:12,minZoom:6,bounds:L.latLngBounds([49.24,7.42],[51.76,10.58]),attribution:''});
+    /* Satellitenbild: Sentinel-2 cloudless 2016 von EOX (CC BY 4.0, frei nutzbar) – passt zum Maßstab des Radars */
+    RD.luft=L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless_3857/default/g/{z}/{y}/{x}.jpg',{maxZoom:12,minZoom:6,className:'wr-sat',attribution:''});
     let art='karte';try{art=localStorage.getItem('wt_kartenart')||'karte'}catch(_){}
     radarKartenart(art);
     L.circleMarker([LAT,LON],{radius:7,color:'#fff',weight:2.5,fillColor:'#c0392b',fillOpacity:1,interactive:false,pane:'markerPane'}).addTo(RD.map);
