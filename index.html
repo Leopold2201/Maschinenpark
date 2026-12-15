@@ -319,7 +319,7 @@ body.kvoll-an{overflow:hidden}
   <button type="button" class="ghost" id="warteAus">Abmelden</button></div>
 </section>
 <main id="app" hidden><div class="wrap">
-  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button></nav>
+  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
   <div id="vMasch" class="vgrid">
   <section>
@@ -421,7 +421,7 @@ let VIEW_WUNSCH=(()=>{try{const v=localStorage.getItem(VIEW_KEY)||"";return VIEW
 const merkeView=()=>{VIEW_WUNSCH="";try{localStorage.setItem(VIEW_KEY,VIEW)}catch(_){}};
 let VIEW=VIEW_WUNSCH||"maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
-const BEREICHE=[["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kartei","Schlagkartei"],["wetter","Wetter"]];
+const BEREICHE=[["wetter","Wetter"],["kartei","Schlagkartei"],["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"]];
 /* Schlagkartei: eigenes Recht, der gemeinsame Hof-Login sieht sie nie (siehe kartei.js) */
 const sieht=v=>v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
 let ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""},HOFAUS=false;
