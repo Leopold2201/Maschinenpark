@@ -76,8 +76,8 @@ button:disabled{opacity:.5;cursor:default}
 .toolbar{display:flex;gap:8px;flex-wrap:wrap}
 /* Seite selbst nicht per Zwei-Finger-Geste vergrößern – nur die Karten zoomen */
 html,body{touch-action:pan-x pan-y}.map,.map *,.wr-map,.wr-map *,.kgmap,.kgmap *,.leaflet-container,.gm-style{touch-action:none}
-.viewnav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:3px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
-.viewnav button{border:0;background:transparent;border-radius:9px;padding:10px 1px;min-width:0;letter-spacing:-.01em;font-weight:700;font-family:var(--f-display);font-size:clamp(.78rem,3.4vw,1.05rem);letter-spacing:0;color:var(--muted)}
+.viewnav{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(max-content,1fr);overflow-x:auto;scrollbar-width:none;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:3px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
+.viewnav::-webkit-scrollbar{display:none}.viewnav button{border:0;background:transparent;border-radius:9px;padding:10px 7px;min-width:0;letter-spacing:-.01em;font-weight:700;font-family:var(--f-display);font-size:clamp(.78rem,3.4vw,1.05rem);letter-spacing:0;color:var(--muted)}
 .viewnav button.on{background:var(--accent);color:var(--accent-ink)}
 .vgrid{display:grid;gap:28px;min-width:0}
 .vgrid>section,#vLager{min-width:0}
@@ -240,7 +240,17 @@ img{max-width:100%}[hidden]{display:none!important}
 .lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}#wname:not([hidden]){display:grid;gap:10px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
 .due.hof.frl li{grid-template-columns:6px 1fr auto auto auto;align-items:center}.frl .frd{display:block;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:1px}.frl li.hw .what b{font-weight:600;color:var(--muted)}.frl .what small a{color:inherit}
 .hok.an{background:var(--ok,#2f6b2a);color:#fff}.frlauf{margin:0 0 10px;padding-left:20px;color:var(--muted)}.frlauf li{margin:4px 0}
-#fristen{margin-bottom:18px}
+.due.hof.kal li{grid-template-columns:6px 1fr auto auto;align-items:center}.kal li.hw .what b{font-weight:600;color:var(--muted)}.kal .what small a{color:inherit}
+.kdot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.kfil{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}.kfb{flex:none;border-radius:999px;padding:6px 12px;font-size:.85rem;opacity:.45}.kfb.on{opacity:1}
+.kalhead{display:flex;align-items:center;justify-content:space-between;margin:10px 0 6px}.kalhead b{font-family:var(--f-display);font-size:1.25rem;text-transform:capitalize}.kalhead button{width:44px;font-size:1.3rem;padding:4px 0}
+.kalgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:6px}
+.kalgrid .kw{text-align:center;font-size:.72rem;font-weight:700;color:var(--muted);padding:2px 0 4px}
+.kd{border:0;background:transparent;border-radius:8px;min-height:46px;padding:4px 0 2px;display:flex;flex-direction:column;align-items:center;gap:2px;font:inherit;color:inherit;cursor:pointer}
+.kd>span{font-variant-numeric:tabular-nums;font-size:.92rem;width:26px;height:26px;display:grid;place-items:center;border-radius:50%}
+.kd i{display:flex;gap:2px;height:7px}.kd i .kdot{width:6px;height:6px;margin:0}
+.kd.heute>span{background:var(--accent,#2f6b2a);color:#fff;font-weight:700}.kd.sel{background:var(--sunk)}.kd.rot>span{box-shadow:inset 0 0 0 2px #b3261e}
+.kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
 .tankcard .ti{font-size:1.3rem;line-height:1}.tankcard .tt{flex:1;min-width:0;display:grid;gap:3px}
@@ -331,7 +341,7 @@ body.kvoll-an{overflow:hidden}
   <button type="button" class="ghost" id="warteAus">Abmelden</button></div>
 </section>
 <main id="app" hidden><div class="wrap">
-  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
+  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kalender" aria-selected="false" hidden>Kalender</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
   <div id="vMasch" class="vgrid">
   <section>
@@ -368,7 +378,6 @@ body.kvoll-an{overflow:hidden}
     <div id="llist"></div>
   </section>
   <section id="vHof" hidden>
-    <div id="fristen"></div>
     <div class="sechead">
       <h2>Hofarbeiten</h2>
       <div class="toolbar"><label class="toggle"><input id="hAlle" type="checkbox"> Erledigte zeigen</label><button class="primary" id="addH">+ Arbeit</button></div>
@@ -378,6 +387,17 @@ body.kvoll-an{overflow:hidden}
   <section id="vKarte" hidden></section>
   <section id="vKartei" hidden></section>
   <section id="vWetter" hidden></section>
+  <section id="vKalender" hidden>
+    <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button class="primary" id="addT" data-fr="neu">+ Termin</button></div></div>
+    <div id="kfil" class="kfil"></div>
+    <div id="kalUeber"></div>
+    <div class="kalhead"><button data-kmon="-1" aria-label="Vormonat">‹</button><b id="kalMon"></b><button data-kmon="1" aria-label="Nächster Monat">›</button></div>
+    <div id="kalGrid" class="kalgrid"></div>
+    <h3 class="hsub" id="kalTitel"></h3>
+    <div id="kalList"></div>
+    <details class="kallauf"><summary>Laufende Pflichten</summary><ul class="frlauf" id="kalLauf"></ul></details>
+    <p class="note">Gesetzliche Fristen: Stand Dezember 2026, Hessen / Schwalm-Eder-Kreis, keine Rechtsberatung.</p>
+  </section>
   <section id="vKohl" hidden>
     <div class="sechead">
       <h2>Kohl-Vorbestellungen</h2>
@@ -430,14 +450,14 @@ const EINHEITEN=["Stk","l","kg","Kanister","Eimer","Packung"];
 (()=>{const aus=r=>r.querySelectorAll&&r.querySelectorAll("input:not([autocomplete]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea:not([autocomplete])").forEach(i=>i.setAttribute("autocomplete","off"));
   aus(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches("input,textarea")&&!n.hasAttribute("autocomplete"))n.setAttribute("autocomplete","off");aus(n)}}))).observe(document.documentElement,{childList:true,subtree:true})})();
 /* Zuletzt geöffneter Bereich – beim nächsten Öffnen der App wieder dort starten */
-const VIEW_KEY="mp_view",VIEWS=["maschinen","karte","lager","hof","kohl","wetter","kartei"];
+const VIEW_KEY="mp_view",VIEWS=["maschinen","karte","lager","hof","kohl","wetter","kartei","kalender"];
 let VIEW_WUNSCH=(()=>{try{const v=localStorage.getItem(VIEW_KEY)||"";return VIEWS.includes(v)?v:""}catch(_){return ""}})();
 const merkeView=()=>{VIEW_WUNSCH="";try{localStorage.setItem(VIEW_KEY,VIEW)}catch(_){}};
 let VIEW=VIEW_WUNSCH||"maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
 const BEREICHE=[["wetter","Wetter"],["kartei","Schlagkartei"],["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"]];
 /* Schlagkartei: eigenes Recht, der gemeinsame Hof-Login sieht sie nie (siehe kartei.js) */
-const sieht=v=>v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
+const sieht=v=>v==="kalender"?!!(ICH.admin||ICH.hof||darf("maschinen")||darf("hof")):v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
 let ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""},HOFAUS=false;
 const feldRecht=()=>ICH.hof||ICH.admin?"schreiben":((ICH.rechte||{}).felder||"auftrag");
 const darfFelder=w=>w?feldRecht()==="schreiben":feldRecht()!=="aus";
@@ -446,7 +466,7 @@ const darf=(b,w)=>{if(ICH.hof||ICH.admin)return true;const r=(ICH.rechte||{})[b]
 delete S.canWrite;
 Object.defineProperty(S,"canWrite",{get(){const t=S.open&&S.open.type;const b=["detail","eform","mform","reps"].includes(t)?"maschinen":t==="lform"?"lager":t==="hform"?"hof":VIEW;return darf(b,true)}});
 const meineAuf=()=>(S.h||[]).some(h=>h.uid&&h.uid===ICH.uid);
-function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",wetter:"Wetter",kartei:"Kartei"})[v]});
+function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",wetter:"Wetter",kartei:"Kartei",kalender:"Kalender"})[v]});
   /* gemerkten Bereich nehmen, sobald die Rechte (und ggf. eigene Aufträge) geladen sind */
   if(VIEW_WUNSCH&&(sieht(VIEW_WUNSCH)||(VIEW_WUNSCH==="hof"&&meineAuf()))){if(VIEW!==VIEW_WUNSCH){VIEW=VIEW_WUNSCH;if(VIEW==="karte")setTimeout(()=>{if(VIEW==="karte"&&!S.open)karte(null,false)},0)}VIEW_WUNSCH=""}
   if(!sieht(VIEW)&&!(VIEW==="hof"&&meineAuf())){const f=BEREICHE.find(([b])=>sieht(b));VIEW=f?f[0]:"maschinen";if(S.hReady)VIEW_WUNSCH=""}
@@ -628,8 +648,8 @@ document.getElementById("logo").addEventListener("load",fitTitle);
 document.fonts&&document.fonts.ready.then(fitTitle);
 setTimeout(fitTitle,0);
 function renderLager(){
-  document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});
-  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";$("#vWetter").hidden=VIEW!=="wetter";
+  document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});{const nv=$(".viewnav"),ab=nv&&nv.querySelector(".on");if(ab&&nv.scrollWidth>nv.clientWidth){const l=ab.offsetLeft,r=l+ab.offsetWidth;if(l<nv.scrollLeft)nv.scrollLeft=l-8;else if(r>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=r-nv.clientWidth+8}}
+  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";$("#vWetter").hidden=VIEW!=="wetter";$("#vKalender").hidden=VIEW!=="kalender";
   if(VIEW!=="lager")return;
   const nach=S.l.filter(knapp);
   const liter=S.l.filter(a=>a.einheit==="l").reduce((x,a)=>x+(+a.menge||0),0);
@@ -1148,7 +1168,7 @@ async function karte(mid,setzen){
     const del=$("#k_del");if(del)del.addEventListener("click",()=>arm(del,"Wirklich entfernen?",async()=>{try{await S.db.doc("maschinen/"+mid).update({standort:null});S.open={type:"detail",id:mid};drawDetail()}catch(e){showErr("#kerr",e)}}));
   }else{const hb=$("#k_hof");if(hb)hb.addEventListener("click",async()=>{const c=map.center();try{await S.db.doc("meta/hof").set({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),zoom:map.zoom()});toast("Hof-Ansicht gemerkt.")}catch(_){toast("Konnte nicht gespeichert werden.")}})}
 }
-function render(){if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(VIEW==="kartei"&&typeof KarteiTally==="function")KarteiTally();if(typeof WetterRender==="function")WetterRender();if(VIEW==="wetter"&&typeof WetterTally==="function")WetterTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}}
+function render(){if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(VIEW==="kartei"&&typeof KarteiTally==="function")KarteiTally();if(typeof WetterRender==="function")WetterRender();if(VIEW==="wetter"&&typeof WetterTally==="function")WetterTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}renderKalender();}
 /* ── Wer ist angemeldet: Name pro Gerät (gemeinsamer Hof-Login) ── */
 const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(_){return ""}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
@@ -1275,23 +1295,63 @@ function fristenKalender(){S.open={type:"fristen"};const L=frListe(),t=today(),e
   ${lang.length?`<h3 class="hsub">Langfristig</h3><ul class="due hof frl">${lang.map(x=>frZeile(x,true)).join("")}</ul>`:""}
   <h3 class="hsub">Laufend</h3><ul class="frlauf">${FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`)}
 function frEigenForm(){S.open={type:"tform"};
-  openSheet(`<div class="sheet-head"><h2>Eigene Frist</h2><button class="ghost" data-act="close">Abbrechen</button></div>
+  openSheet(`<div class="sheet-head"><h2>Neuer Termin</h2><button class="ghost" data-act="close">Abbrechen</button></div>
   <form id="frf"><div class="fields">
-   <label class="f full"><span class="label">Was? *</span><input id="fr_t" required maxlength="100" placeholder="z. B. Spritzen-TÜV, SVLFG-Bescheid prüfen"></label>
+   <label class="f full"><span class="label">Was? *</span><input id="fr_t" required maxlength="100" placeholder="z. B. Tierarzt, Spritzen-TÜV, Viehhändler"></label>
    <label class="f"><span class="label">Datum *</span><input type="date" id="fr_d" required value="${iso(today())}"></label>
    <label class="f"><span class="label">Wiederholung</span><select id="fr_j"><option value="">einmalig</option><option value="1">jedes Jahr</option></select></label>
    <label class="f full"><span class="label">Notiz (optional)</span><input id="fr_i" maxlength="200"></label>
   </div><div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
   $("#frf").addEventListener("submit",async ev=>{ev.preventDefault();const id=Date.now().toString(36);
-    try{await S.db.doc("meta/fristen").set({eigene:{[id]:{titel:$("#fr_t").value.trim(),datum:$("#fr_d").value,jaehrlich:!!$("#fr_j").value,info:$("#fr_i").value.trim()}}},{merge:true});toast("Frist gespeichert.");fristenKalender()}catch(_){toast("Konnte nicht gespeichert werden.")}})}
+    try{await S.db.doc("meta/fristen").set({eigene:{[id]:{titel:$("#fr_t").value.trim(),datum:$("#fr_d").value,jaehrlich:!!$("#fr_j").value,info:$("#fr_i").value.trim()}}},{merge:true});toast("Termin gespeichert.");closeSheet()}catch(_){toast("Konnte nicht gespeichert werden.")}})}
 document.addEventListener("click",async e=>{const a=e.target.closest("[data-fr]");if(a){if(a.dataset.fr==="kal")fristenKalender();else if(a.dataset.fr==="neu")frEigenForm();return}
   const ok=e.target.closest("[data-frok]");if(ok&&frDarf()){ok.disabled=true;const k=ok.dataset.frok,an=!(FR.erledigt||{})[k];
     try{await S.db.doc("meta/fristen").update({["erledigt."+k]:an?{am:iso(today()),wer:meinName()}:null})}catch(_){try{await S.db.doc("meta/fristen").set({erledigt:{[k]:an?{am:iso(today()),wer:meinName()}:null}},{merge:true})}catch(__){toast("Konnte nicht gespeichert werden.");ok.disabled=false}}return}
   const dl=e.target.closest("[data-frdel]");if(dl&&frDarf())arm(dl,"Sicher?",async()=>{try{await S.db.doc("meta/fristen").update({["eigene."+dl.dataset.frdel]:null})}catch(_){toast("Konnte nicht gelöscht werden.")}})});
+/* ── Hof-Kalender: Fristen, TÜV, Wartung, Hofarbeiten, Kohl-Abholungen, eigene Termine ── */
+const KTYP={frist:["Fristen","#7a4fc0"],tuev:["TÜV","#b3261e"],wart:["Wartung","#b26a00"],hof:["Hofarbeiten","#2f6b2a"],kohl:["Kohl","#2f6aa8"],eigen:["Eigene","#5b5f66"]};
+let KAL_MON=(()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),1)})(),KAL_TAG="",KAL_AUS=(()=>{try{return JSON.parse(localStorage.getItem("mp_kalaus")||"[]")}catch(_){return []}})();
+const isoD=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
+function kalAlle(){const out=[],t=today();
+  if(frDarf())frListe().forEach(x=>out.push({typ:x.eigen?"eigen":"frist",dt:x.dt,iso:x.iso,t:x.t,sub:[x.b!=="Eigene"?x.b:"",x.i].filter(Boolean).join(" · "),u:x.u,a:x.a,erl:!!x.erl,key:x.key,eid:x.eid,bis:x.m2?`${pad2(x.d2)}.${pad2(x.m2)}.`:"",ueber:frUeber(x)}));
+  if(darf("maschinen"))S.m.filter(m=>!m.abgemeldet).forEach(m=>termine(m).forEach(tm=>{const dt=tm.typ==="TÜV / HU"?tuevEnd(m.tuevBis):new Date(t.getTime()+tm.d*864e5);
+    out.push({typ:tm.typ==="TÜV / HU"?"tuev":"wart",dt,iso:isoD(dt),t:tm.typ==="TÜV / HU"?`TÜV ${m.name}`:`${tm.typ}: ${m.name}`,sub:tm.label,mid:m.id,a:"aufgabe",ueber:tm.d<0})}));
+  (S.h||[]).filter(h=>h.bis&&h.status!=="erledigt").forEach(h=>{const dt=new Date(h.bis+"T00:00");out.push({typ:"hof",dt,iso:h.bis,t:h.titel,sub:[h.maschineName,h.uid===ICH.uid?"für dich":h.wer].filter(Boolean).join(" · "),hid:h.id,a:"aufgabe",ueber:hTage(h.bis)<0})});
+  if(darf("kohl")){const tg={};(S.k||[]).filter(b=>b.status!=="abgeholt"&&b.abholung).forEach(b=>{(tg[b.abholung]=tg[b.abholung]||[]).push(b)});
+    Object.entries(tg).forEach(([d,bs])=>{const dt=new Date(d+"T00:00");if(dt>=new Date(t.getTime()-864e5*2))out.push({typ:"kohl",dt,iso:d,t:`Kohl: ${bs.length} Abholung${bs.length>1?"en":""}`,sub:bs.map(b=>(b.uhrzeit?b.uhrzeit+" ":"")+b.name).join(", "),kohl:1,a:"hinweis"})})}
+  return out.filter(x=>!KAL_AUS.includes(x.typ)).sort((a,b)=>a.dt-b.dt)}
+function kalZeile(x,mitDatum){const st=x.erl?"ok":x.ueber?"bad":x.a==="aufgabe"&&days(x.dt)<=30?"warn":"none";const d=days(x.dt);
+  const pill=x.erl?"":x.ueber?`<span class="pill bad">${-d} T. drüber</span>`:x.a==="aufgabe"&&d<=60?`<span class="pill ${d<=30?"warn":"none"}">${rel(d)}</span>`:"";
+  const attr=x.mid?`data-open="${esc(x.mid)}"`:x.hid?`data-khof="${esc(x.hid)}"`:x.kohl?`data-kkohl="1"`:"";
+  return `<li class="kz${x.a==="hinweis"&&!x.kohl?" hw":""}" ${attr} ${attr?'tabindex="0"':""}><span class="stripe" style="background:${KTYP[x.typ][1]}"></span><span class="what">${mitDatum?`<span class="frd">${x.dt.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",...(x.dt.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})})}${x.bis?" – "+x.bis:""}</span>`:""}<b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b><small><span class="kdot" style="background:${KTYP[x.typ][1]}"></span>${esc(KTYP[x.typ][0])}${x.sub?" · "+esc(x.sub):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}</small></span>${pill||"<span></span>"}${x.key&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:x.eid&&frDarf()?`<button class="linkbtn" data-frdel="${esc(x.eid)}">Löschen</button>`:"<span></span>"}</li>`}
+function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle();
+  $("#addT").hidden=!frDarf();
+  const ueber=A.filter(x=>x.ueber&&!x.erl),n30=A.filter(x=>!x.erl&&x.a==="aufgabe"&&days(x.dt)>=0&&days(x.dt)<=30).length;
+  const y=KAL_MON.getFullYear(),mo=KAL_MON.getMonth(),imMon=A.filter(x=>x.dt.getFullYear()===y&&x.dt.getMonth()===mo);
+  $("#tallyLbl").hidden=true;
+  $("#tally").innerHTML=`<div><b style="color:${ueber.length?"#ff9d92":"inherit"}">${ueber.length}</b><span>überfällig</span></div><div><b style="color:${n30?"#f6c46d":"inherit"}">${n30}</b><span>≤ 30 Tage</span></div><div><b>${imMon.length}</b><span>im ${KAL_MON.toLocaleDateString("de-DE",{month:"short"})}</span></div>`;
+  $("#kfil").innerHTML=Object.entries(KTYP).filter(([k])=>k==="frist"||k==="eigen"?frDarf():k==="tuev"||k==="wart"?darf("maschinen"):k==="kohl"?darf("kohl"):true).map(([k,[n,c]])=>`<button class="kfb${KAL_AUS.includes(k)?"":" on"}" data-kfil="${k}"><span class="kdot" style="background:${c}"></span>${n}</button>`).join("");
+  $("#kalUeber").innerHTML=ueber.length?`<h3 class="hsub" style="color:#b3261e;margin-top:6px">Überfällig</h3><ul class="due hof kal">${ueber.map(x=>kalZeile(x,true)).join("")}</ul>`:"";
+  $("#kalMon").textContent=KAL_MON.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
+  const erst=(new Date(y,mo,1).getDay()+6)%7,tage=new Date(y,mo+1,0).getDate(),heute=isoD(t);
+  let g=["Mo","Di","Mi","Do","Fr","Sa","So"].map(w=>`<span class="kw">${w}</span>`).join("")+"<span></span>".repeat(erst);
+  for(let d=1;d<=tage;d++){const id=`${y}-${pad2(mo+1)}-${pad2(d)}`,xs=imMon.filter(x=>x.iso===id),typs=[...new Set(xs.map(x=>x.typ))];
+    g+=`<button class="kd${id===heute?" heute":""}${id===KAL_TAG?" sel":""}${xs.some(x=>x.ueber&&!x.erl)?" rot":""}" data-ktag="${id}"><span>${d}</span><i>${typs.slice(0,4).map(k=>`<span class="kdot" style="background:${KTYP[k][1]}"></span>`).join("")}</i></button>`}
+  $("#kalGrid").innerHTML=g;
+  const liste=KAL_TAG?imMon.filter(x=>x.iso===KAL_TAG):imMon;
+  $("#kalTitel").textContent=KAL_TAG?new Date(KAL_TAG+"T00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}):`Alle Termine im ${KAL_MON.toLocaleDateString("de-DE",{month:"long"})}`;
+  $("#kalList").innerHTML=liste.length?`<ul class="due hof kal">${liste.map(x=>kalZeile(x,true)).join("")}</ul>`:`<div class="empty">${KAL_TAG?"An diesem Tag nichts eingetragen.":"Keine Termine in diesem Monat."}</div>`;
+  $("#kalLauf").innerHTML=FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("");$(".kallauf").hidden=!frDarf()}
+document.addEventListener("click",e=>{
+  const km=e.target.closest("[data-kmon]");if(km){KAL_MON=new Date(KAL_MON.getFullYear(),KAL_MON.getMonth()+ +km.dataset.kmon,1);KAL_TAG="";renderKalender();return}
+  const kt=e.target.closest("[data-ktag]");if(kt){KAL_TAG=KAL_TAG===kt.dataset.ktag?"":kt.dataset.ktag;renderKalender();return}
+  const kf=e.target.closest("[data-kfil]");if(kf){const k=kf.dataset.kfil;KAL_AUS=KAL_AUS.includes(k)?KAL_AUS.filter(x=>x!==k):[...KAL_AUS,k];try{localStorage.setItem("mp_kalaus",JSON.stringify(KAL_AUS))}catch(_){}renderKalender();return}
+  if(e.target.closest("[data-frok],[data-frdel],a"))return;
+  const kh=e.target.closest("[data-khof]");if(kh&&!S.open){const h=S.h.find(x=>x.id===kh.dataset.khof);if(h)hofOeffnen(h);return}
+  const kk=e.target.closest("[data-kkohl]");if(kk&&!S.open){VIEW="kohl";merkeView();scrollTo(0,0);navRechte();render()}});
 const hTage=b=>b?Math.round((new Date(b+"T00:00")-today())/864e5):null;
 function renderHof(){
   if(VIEW!=="hof")return;
-  fristenKarte();
   $("#addH").disabled=!S.canWrite;$("#addH").hidden=!darf("hof",true);$("#vHof > .sechead h2").textContent=darf("hof")?"Hofarbeiten":"Meine Aufträge";
   const offen=S.h.filter(h=>h.status!=="erledigt");
   const ueber=offen.filter(h=>h.bis&&hTage(h.bis)<0).length,dr=offen.filter(h=>h.prio==="dringend").length;
@@ -1853,7 +1913,7 @@ if(!configured){
     }else{S.f=[];S.o=[]}
     {const hq=darf("hof")?S.db.collection("hofarbeiten"):S.db.collection("hofarbeiten").where("uid","==",ICH.uid);
      unsub.push(hq.onSnapshot(s=>{S.h=s.docs.map(d=>({id:d.id,...d.data()}));S.hReady=true;navRechte();render()},()=>{S.hReady=true;render()}))}
-    if(ICH.admin||ICH.hof)unsub.push(S.db.doc("meta/fristen").onSnapshot(d=>{FR=d.exists?{erledigt:{},eigene:{},...d.data()}:{erledigt:{},eigene:{}};renderHof();if(S.open&&S.open.type==="fristen"){const sc=$(".sheet")?.scrollTop;fristenKalender();if(sc)$(".sheet").scrollTop=sc}},()=>{}));
+    if(ICH.admin||ICH.hof)unsub.push(S.db.doc("meta/fristen").onSnapshot(d=>{FR=d.exists?{erledigt:{},eigene:{},...d.data()}:{erledigt:{},eigene:{}};renderKalender();if(S.open&&S.open.type==="fristen"){const sc=$(".sheet")?.scrollTop;fristenKalender();if(sc)$(".sheet").scrollTop=sc}},()=>{}));
     if(darf("kohl"))unsub.push(S.db.collection("kohlBestellungen").onSnapshot(s=>{S.k=s.docs.map(d=>({id:d.id,...d.data()}));S.kReady=true;render()},()=>{S.kReady=true;render()}));else{S.k=[];S.kReady=true}
     if(ICH.admin||ICH.hof||darfFelder(true)||darf("hof",true))unsub.push(S.db.collection("nutzer").onSnapshot(s=>{S.u=s.docs.map(d=>({id:d.id,...d.data()}));nutzerListe();nutzerHinweis()},()=>{}));
     if(typeof KarteiStart==="function")unsub.push(KarteiStart());
