@@ -260,6 +260,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .verl{display:grid;gap:10px}.ver{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.ver.gross{border-left:4px solid var(--accent,#2f6b2a)}
 .ver .vh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ver .vh b{font-variant-numeric:tabular-nums;font-size:1.05rem}.ver.gross .vh b{font-size:1.3rem}.ver .vh small{margin-left:auto;color:var(--muted)}
 .ver .vg{background:var(--accent,#2f6b2a);color:#fff;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700}.ver ul{margin:6px 0 0;padding-left:18px}.ver li{margin:2px 0}
+.kd.feier>span,.kd.so>span{color:#c2185b;font-weight:700}.kd.feier{background:rgba(194,24,91,.08)}.kd.heute.feier>span,.kd.heute.so>span{color:#fff}
 .kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
@@ -1304,10 +1305,18 @@ document.addEventListener("click",async e=>{const a=e.target.closest("[data-fr]"
     try{await S.db.doc("meta/fristen").update({["erledigt."+k]:an?{am:iso(today()),wer:meinName()}:null})}catch(_){try{await S.db.doc("meta/fristen").set({erledigt:{[k]:an?{am:iso(today()),wer:meinName()}:null}},{merge:true})}catch(__){toast("Konnte nicht gespeichert werden.");ok.disabled=false}}return}
   const dl=e.target.closest("[data-frdel]");if(dl&&frDarf())arm(dl,"Sicher?",async()=>{try{await S.db.doc("meta/fristen").update({["eigene."+dl.dataset.frdel]:null})}catch(_){toast("Konnte nicht gelöscht werden.")}})});
 /* ── Hof-Kalender: Fristen, TÜV, Wartung, Hofarbeiten, Kohl-Abholungen, eigene Termine ── */
-const KTYP={frist:["Fristen","#7a4fc0"],tuev:["TÜV","#b3261e"],wart:["Wartung","#b26a00"],hof:["Hofarbeiten","#2f6b2a"],kohl:["Kohl","#2f6aa8"],eigen:["Eigene","#5b5f66"]};
+/* Gesetzliche Feiertage in Hessen (§ 1 HFeiertagsG + 3. Oktober), bewegliche aus dem Osterdatum */
+function ostern(y){const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),mo=Math.floor((h+l-7*m+114)/31),da=(h+l-7*m+114)%31+1;return new Date(y,mo-1,da)}
+const FEIER_CACHE={};
+function feiertage(y){if(FEIER_CACHE[y])return FEIER_CACHE[y];const o=ostern(y),p=n=>isoD(new Date(y,o.getMonth(),o.getDate()+n)),L={};
+  L[`${y}-01-01`]="Neujahr";L[p(-2)]="Karfreitag";L[p(0)]="Ostersonntag";L[p(1)]="Ostermontag";L[`${y}-05-01`]="Tag der Arbeit";L[p(39)]="Christi Himmelfahrt";
+  L[p(49)]="Pfingstsonntag";L[p(50)]="Pfingstmontag";L[p(60)]="Fronleichnam";L[`${y}-10-03`]="Tag der Deutschen Einheit";L[`${y}-12-25`]="1. Weihnachtstag";L[`${y}-12-26`]="2. Weihnachtstag";
+  return FEIER_CACHE[y]=L}
+const KTYP={feier:["Feiertage","#c2185b"],frist:["Fristen","#7a4fc0"],tuev:["TÜV","#b3261e"],wart:["Wartung","#b26a00"],hof:["Hofarbeiten","#2f6b2a"],kohl:["Kohl","#2f6aa8"],eigen:["Eigene","#5b5f66"]};
 let KAL_MON=(()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(),1)})(),KAL_TAG="",KAL_AUS=(()=>{try{return JSON.parse(localStorage.getItem("mp_kalaus")||"[]")}catch(_){return []}})();
 const isoD=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 function kalAlle(){const out=[],t=today();
+  for(const y of [t.getFullYear()-1,t.getFullYear(),t.getFullYear()+1,KAL_MON.getFullYear()])Object.entries(feiertage(y)).forEach(([d,n])=>{if(!out.some(x=>x.typ==="feier"&&x.iso===d))out.push({typ:"feier",dt:new Date(d+"T00:00"),iso:d,t:n,sub:"Feiertag in Hessen",a:"hinweis",feier:1})});
   if(frDarf())frListe().forEach(x=>out.push({typ:x.eigen?"eigen":"frist",dt:x.dt,iso:x.iso,t:x.t,sub:[x.b!=="Eigene"?x.b:"",x.i].filter(Boolean).join(" · "),u:x.u,a:x.a,erl:!!x.erl,key:x.key,eid:x.eid,bis:x.m2?`${pad2(x.d2)}.${pad2(x.m2)}.`:"",ueber:frUeber(x)}));
   if(darf("maschinen"))S.m.filter(m=>!m.abgemeldet).forEach(m=>termine(m).forEach(tm=>{const dt=tm.typ==="TÜV / HU"?tuevEnd(m.tuevBis):new Date(t.getTime()+tm.d*864e5);
     out.push({typ:tm.typ==="TÜV / HU"?"tuev":"wart",dt,iso:isoD(dt),t:tm.typ==="TÜV / HU"?`TÜV ${m.name}`:`${tm.typ}: ${m.name}`,sub:tm.label,mid:m.id,a:"aufgabe",ueber:tm.d<0})}));
@@ -1318,20 +1327,21 @@ function kalAlle(){const out=[],t=today();
 function kalZeile(x,mitDatum){const st=x.erl?"ok":x.ueber?"bad":x.a==="aufgabe"&&days(x.dt)<=30?"warn":"none";const d=days(x.dt);
   const pill=x.erl?"":x.ueber?`<span class="pill bad">${-d} T. drüber</span>`:x.a==="aufgabe"&&d<=60?`<span class="pill ${d<=30?"warn":"none"}">${rel(d)}</span>`:"";
   const attr=x.mid?`data-open="${esc(x.mid)}"`:x.hid?`data-khof="${esc(x.hid)}"`:x.kohl?`data-kkohl="1"`:"";
-  return `<li class="kz${x.a==="hinweis"&&!x.kohl?" hw":""}" ${attr} ${attr?'tabindex="0"':""}><span class="stripe" style="background:${KTYP[x.typ][1]}"></span><span class="what">${mitDatum?`<span class="frd">${x.dt.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",...(x.dt.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})})}${x.bis?" – "+x.bis:""}</span>`:""}<b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b><small><span class="kdot" style="background:${KTYP[x.typ][1]}"></span>${esc(KTYP[x.typ][0])}${x.sub?" · "+esc(x.sub):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}</small></span>${pill||"<span></span>"}${x.key&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:"<span></span>"}${x.eid&&frDarf()?`<button class="linkbtn kdel" data-frdel="${esc(x.eid)}" title="Termin löschen">✕</button>`:""}</li>`}
+  return `<li class="kz${x.a==="hinweis"&&!x.kohl&&!x.feier?" hw":""}" ${attr} ${attr?'tabindex="0"':""}><span class="stripe" style="background:${KTYP[x.typ][1]}"></span><span class="what">${mitDatum?`<span class="frd">${x.dt.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",...(x.dt.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})})}${x.bis?" – "+x.bis:""}</span>`:""}<b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b><small><span class="kdot" style="background:${KTYP[x.typ][1]}"></span>${esc(KTYP[x.typ][0])}${x.sub?" · "+esc(x.sub):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}</small></span>${pill||"<span></span>"}${x.key&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:"<span></span>"}${x.eid&&frDarf()?`<button class="linkbtn kdel" data-frdel="${esc(x.eid)}" title="Termin löschen">✕</button>`:""}</li>`}
 function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle();
   $("#addT").hidden=!frDarf();
   const ueber=A.filter(x=>x.ueber&&!x.erl),n30=A.filter(x=>!x.erl&&x.a==="aufgabe"&&days(x.dt)>=0&&days(x.dt)<=30).length;
   const y=KAL_MON.getFullYear(),mo=KAL_MON.getMonth(),imMon=A.filter(x=>x.dt.getFullYear()===y&&x.dt.getMonth()===mo);
   $("#tallyLbl").hidden=true;
-  $("#tally").innerHTML=`<div><b style="color:${ueber.length?"#ff9d92":"inherit"}">${ueber.length}</b><span>überfällig</span></div><div><b style="color:${n30?"#f6c46d":"inherit"}">${n30}</b><span>≤ 30 Tage</span></div><div><b>${imMon.length}</b><span>im ${KAL_MON.toLocaleDateString("de-DE",{month:"short"})}</span></div>`;
-  $("#kfil").innerHTML=Object.entries(KTYP).filter(([k])=>k==="frist"||k==="eigen"?frDarf():k==="tuev"||k==="wart"?darf("maschinen"):k==="kohl"?darf("kohl"):true).map(([k,[n,c]])=>`<button class="kfb${KAL_AUS.includes(k)?"":" on"}" data-kfil="${k}"><span class="kdot" style="background:${c}"></span>${n}</button>`).join("");
+  $("#tally").innerHTML=`<div><b style="color:${ueber.length?"#ff9d92":"inherit"}">${ueber.length}</b><span>überfällig</span></div><div><b style="color:${n30?"#f6c46d":"inherit"}">${n30}</b><span>≤ 30 Tage</span></div><div><b>${imMon.filter(x=>x.typ!=="feier").length}</b><span>im ${KAL_MON.toLocaleDateString("de-DE",{month:"short"})}</span></div>`;
+  $("#kfil").innerHTML=Object.entries(KTYP).filter(([k])=>k==="feier"?true:k==="frist"||k==="eigen"?frDarf():k==="tuev"||k==="wart"?darf("maschinen"):k==="kohl"?darf("kohl"):true).map(([k,[n,c]])=>`<button class="kfb${KAL_AUS.includes(k)?"":" on"}" data-kfil="${k}"><span class="kdot" style="background:${c}"></span>${n}</button>`).join("");
   $("#kalUeber").innerHTML=ueber.length?`<h3 class="hsub" style="color:#b3261e;margin-top:6px">Überfällig</h3><ul class="due hof kal">${ueber.map(x=>kalZeile(x,true)).join("")}</ul>`:"";
   $("#kalMon").textContent=KAL_MON.toLocaleDateString("de-DE",{month:"long",year:"numeric"});
   const erst=(new Date(y,mo,1).getDay()+6)%7,tage=new Date(y,mo+1,0).getDate(),heute=isoD(t);
   let g=["Mo","Di","Mi","Do","Fr","Sa","So"].map(w=>`<span class="kw">${w}</span>`).join("")+"<span></span>".repeat(erst);
   for(let d=1;d<=tage;d++){const id=`${y}-${pad2(mo+1)}-${pad2(d)}`,xs=imMon.filter(x=>x.iso===id),typs=[...new Set(xs.map(x=>x.typ))];
-    g+=`<button class="kd${id===heute?" heute":""}${id===KAL_TAG?" sel":""}${xs.some(x=>x.ueber&&!x.erl)?" rot":""}" data-ktag="${id}"><span>${d}</span><i>${typs.slice(0,4).map(k=>`<span class="kdot" style="background:${KTYP[k][1]}"></span>`).join("")}</i></button>`}
+    const ft=!KAL_AUS.includes("feier")&&feiertage(y)[id];
+    g+=`<button class="kd${ft?" feier":""}${(new Date(y,mo,d).getDay()===0)?" so":""}${id===heute?" heute":""}${id===KAL_TAG?" sel":""}${xs.some(x=>x.ueber&&!x.erl)?" rot":""}" data-ktag="${id}"><span>${d}</span><i>${typs.filter(k=>k!=="feier").slice(0,4).map(k=>`<span class="kdot" style="background:${KTYP[k][1]}"></span>`).join("")}</i></button>`}
   $("#kalGrid").innerHTML=g;
   const tagTxt=KAL_TAG?new Date(KAL_TAG+"T00:00").toLocaleDateString("de-DE",{day:"numeric",month:"numeric"}):"";
   $("#kalNeu").innerHTML=KAL_TAG&&(frDarf()||darf("hof",true))?`${frDarf()?`<button class="primary" data-kneu="termin">+ Termin am ${tagTxt}</button>`:""}${darf("hof",true)?`<button data-kneu="hof">+ Hofarbeit bis ${tagTxt}</button>`:""}`:"";
@@ -2301,6 +2311,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.2.0",d:"15.12.2026",n:[["Kalender: gesetzliche Feiertage in Hessen, Sonn- und Feiertage rot markiert"]]},
  {v:"5.1.0",d:"15.12.2026",n:[["Benachrichtigungen selbst wählen: TÜV, Wartung, Fristen, Hofarbeiten, Kohl – pro Gerät"],["Neue Aufträge und fällige Hofarbeiten kommen aufs Handy"],["Wetter-Warnungen (Frost, Sturm, Starkregen, Gewitter, Hitze)","wetter"],["Versionsnummer und „Was ist neu“"]]},
  {v:"5.0.0",d:"15.12.2026",gross:"Hof-Kalender",n:[["Eigener Bereich Kalender: gesetzliche Fristen, TÜV, Wartung, Hofarbeiten, Kohl-Abholungen und eigene Termine"],["Am Tag direkt Termin oder Hofarbeit eintragen"],["Fristen für Hessen werden monatlich geprüft und aktualisiert, „Gilt gerade“ zeigt laufende Sperrzeiten"]]},
  {v:"4.8.0",d:"15.12.2026",n:[["Tankbuch: Hoftank-Stand, Tankungen je Maschine, Verbrauch, Anlieferungen, Tabelle"],["Schnellknopf „+ Getankt“"]]},
