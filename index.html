@@ -256,6 +256,10 @@ img{max-width:100%}[hidden]{display:none!important}
 .pushz>span{flex:1;display:grid;gap:2px}.pushz small{color:var(--muted);font-size:.82rem}.pushz input{position:absolute;opacity:0;pointer-events:none}
 .pushz i{flex:none;width:44px;height:26px;border-radius:13px;background:var(--line);position:relative;transition:.2s}.pushz i::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
 .pushz input:checked+i{background:var(--accent,#2f6b2a)}.pushz input:checked+i::after{left:21px}.pushz input:focus-visible+i{outline:2px solid var(--accent,#2f6b2a);outline-offset:2px}
+.verzeile{text-align:center;margin:4px 0 18px}.verzeile .linkbtn{font-size:.8rem;color:var(--muted)}
+.verl{display:grid;gap:10px}.ver{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}.ver.gross{border-left:4px solid var(--accent,#2f6b2a)}
+.ver .vh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ver .vh b{font-variant-numeric:tabular-nums;font-size:1.05rem}.ver.gross .vh b{font-size:1.3rem}.ver .vh small{margin-left:auto;color:var(--muted)}
+.ver .vg{background:var(--accent,#2f6b2a);color:#fff;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700}.ver ul{margin:6px 0 0;padding-left:18px}.ver li{margin:2px 0}
 .kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
@@ -417,6 +421,7 @@ body.kvoll-an{overflow:hidden}
   <div class="foot"><p class="note" id="conn">Verbinde…</p><button id="pushBtn" hidden>Benachrichtigungen einschalten</button><button class="linkbtn" id="nutzerBtn" hidden>👥 Benutzer &amp; Rechte</button><button class="linkbtn" id="logout">Abmelden</button></div>
   <p class="signatur" id="ichName"></p>
   <p class="note wer" id="wer"></p>
+  <p class="verzeile"><button class="linkbtn" id="verBtn">Version <span id="verNr"></span> · Was ist neu</button></p>
 </div></main>
 <div id="toast" class="toast" hidden></div>
 
@@ -2294,6 +2299,42 @@ if("serviceWorker" in navigator){
     document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")r.update().catch(()=>{})})}).catch(()=>{});
 }
 
+/* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
+const VERSIONEN=[
+ {v:"5.1.0",d:"15.12.2026",n:[["Benachrichtigungen selbst wählen: TÜV, Wartung, Fristen, Hofarbeiten, Kohl – pro Gerät"],["Neue Aufträge und fällige Hofarbeiten kommen aufs Handy"],["Wetter-Warnungen (Frost, Sturm, Starkregen, Gewitter, Hitze)","wetter"],["Versionsnummer und „Was ist neu“"]]},
+ {v:"5.0.0",d:"15.12.2026",gross:"Hof-Kalender",n:[["Eigener Bereich Kalender: gesetzliche Fristen, TÜV, Wartung, Hofarbeiten, Kohl-Abholungen und eigene Termine"],["Am Tag direkt Termin oder Hofarbeit eintragen"],["Fristen für Hessen werden monatlich geprüft und aktualisiert, „Gilt gerade“ zeigt laufende Sperrzeiten"]]},
+ {v:"4.8.0",d:"15.12.2026",n:[["Tankbuch: Hoftank-Stand, Tankungen je Maschine, Verbrauch, Anlieferungen, Tabelle"],["Schnellknopf „+ Getankt“"]]},
+ {v:"4.7.3",d:"15.12.2026",n:[["Nur Karten lassen sich mit zwei Fingern zoomen, nicht mehr die ganze Seite"],["Kartei weiter vorne in der Leiste","kartei"]]},
+ {v:"4.7.2",d:"15.12.2026",n:[["Regenradar: näher zoombar, Haus-Knopf überarbeitet","wetter"]]},
+ {v:"4.7.1",d:"14.12.2026",n:[["App startet im zuletzt geöffneten Bereich"]]},
+ {v:"4.7.0",d:"14.12.2026",n:[["Wetter: Vorhersage mit Spritzfenstern, Regenradar des DWD und Regen-Hinweis am Hof","wetter"]]},
+ {v:"4.6.0",d:"13.12.2026",n:[["Wetter-Bereich für die eigene Wetterstation","wetter"]]},
+ {v:"4.5.0",d:"10.12.2026",n:[["Kartei: Bienenschutz B1–B4 je Mittel, auch bei Tankmischungen","kartei"],["Viehanhänger GER Animal 2 angelegt"]]},
+ {v:"4.4.0",d:"04.12.2026",n:[["Kartei: Sammelmaßnahme für mehrere Schläge, Auswahl nach Kultur","kartei"]]},
+ {v:"4.3.0",d:"01.12.2026",n:[["Kartei: Auflagen je Mittel aus der BVL (Uhrzeit, Wartezeit, Abstände), Maschinen antippen","kartei"]]},
+ {v:"4.2.0",d:"01.12.2026",n:[["Name wird beim ersten Anmelden abgefragt, Admin kann Namen ändern"]]},
+ {v:"4.1.0",d:"30.11.2026",n:[["Kartei: Übersichtskarte, Anbauverteilung, EPPO-Codes, Anwender automatisch","kartei"]]},
+ {v:"4.0.0",d:"29.11.2026",gross:"Schlagkartei",n:[["Eigene Ackerschlagkartei mit Pflanzenschutz und Düngung, BVL-Mittelliste aktualisiert sich selbst, Erntejahre wie MyFarm24","kartei"]]},
+ {v:"3.1.1",d:"25.11.2026",n:[["Lager: Bezeichnung wurde mit dem Anmeldenamen überschrieben – behoben"]]},
+ {v:"3.1.0",d:"24.11.2026",n:[["Karte: Bodenart und historische Luftbilder 1952/53 mit Überblend-Regler"]]},
+ {v:"3.0.0",d:"23.11.2026",gross:"Eigene Anmeldung und Rechte",n:[["Persönliche Google-Anmeldung, Rechte pro Bereich, Admin-Verwaltung"],["Felder nur mit Auftrag sichtbar, Bodenpunkte extra freigeben"],["Aufträge an Maschinen und Personen vergeben"]]},
+ {v:"2.6.1",d:"22.11.2026",n:[["Namensabfrage lässt sich nicht wegklicken, Minus beim Frostschutz fest vorgegeben"]]},
+ {v:"2.6.0",d:"20.11.2026",n:[["Kühlerfrostschutz bei allen Maschinen mit Motor"]]},
+ {v:"2.5.0",d:"18.11.2026",n:[["Orte als Stecknadeln mit eigenen Symbolen, Hofarbeiten mit Orten verknüpft"],["Lange drücken setzt Ort oder Hindernis (Stein, Baum, Schacht …)"],["Kartenfilter auch im Vollbild, Bilder für die 6155R"]]},
+ {v:"2.4.0",d:"17.11.2026",n:[["Karte: Bodenschätzung (Acker-/Grünlandzahl) als Ebene"],["Felder: Grenzen ändern, Tauschflächen, Messen-Werkzeug"]]},
+ {v:"2.3.0",d:"17.11.2026",n:[["Lager: Unterlagen mit der Oldtimer-Sammlung (Betriebs- und Ersatzteillisten)"]]},
+ {v:"2.2.0",d:"17.11.2026",n:[["Maschinen: Betrieb / Oldtimer / Alle, Speichern-Knopf auch oben"]]},
+ {v:"2.1.1",d:"16.11.2026",n:[["Karte startet am Hof, Zurück-Taste schließt Fenster statt der App"]]},
+ {v:"2.0.0",d:"16.11.2026",gross:"Karte",n:[["Karte mit Luftbild, Maschinen als Bilder, Felder einzeichnen oder importieren mit Flächenberechnung, Vollbild"]]},
+ {v:"1.0.0",d:"bis 15.11.2026",gross:"Erste Version",n:[["Maschinen mit TÜV und Wartung, Lager, Hofarbeiten, Kohl-Vorbestellungen, TÜV-Erinnerung aufs Handy"]]}];
+const VERSION=VERSIONEN[0].v;{const vn=document.getElementById("verNr");if(vn)vn.textContent=VERSION}
+const verSicht=t=>!t||(t==="wetter"?sieht("wetter"):t==="kartei"?sieht("kartei"):true);
+function versionSheet(){S.open={type:"tform"};
+  const L=VERSIONEN.map(x=>({...x,n:x.n.filter(([,t])=>verSicht(t))})).filter(x=>x.n.length);
+  openSheet(`<div class="sheet-head"><h2>Was ist neu</h2><button class="ghost" data-act="close">Fertig</button></div>
+  <p class="note" style="margin-top:0">Maschinenpark Version <b>${VERSION}</b>. Erste Zahl = großes Update, zweite = neue Funktion, dritte = Korrektur.</p>
+  <div class="verl">${L.map(x=>`<div class="ver${x.gross?" gross":""}"><div class="vh"><b>${x.v}</b>${x.gross?`<span class="vg">${esc(x.gross)}</span>`:""}<small>${esc(x.d)}</small></div><ul>${x.n.map(([t])=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}</div>`)}
+document.addEventListener("click",e=>{if(e.target.closest("#verBtn"))versionSheet()});
 let pushReady=null,PUSH_TOKEN="";
 /* Welche Benachrichtigungen dieses Gerät bekommt. Der Server schickt nur, was hier an ist UND was der Nutzer laut Rechten sehen darf. */
 const PUSH_ARTEN=[
