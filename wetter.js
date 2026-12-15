@@ -165,7 +165,7 @@ function radarEl(){
   if(RD.el)return RD.el;
   const el=document.createElement('section');el.className='wradar';
   el.innerHTML=`<div class="sechead"><h3>Regenradar</h3><span class="note wr-zeit"></span></div>
-    <div class="wr-box"><div class="wr-map" aria-label="Regenradar-Karte"></div><button type="button" class="wr-heim" aria-label="Zurück zum Hof" title="Zurück zum Hof">⌂</button><div class="wr-lade" hidden></div></div>
+    <div class="wr-box"><div class="wr-map" aria-label="Regenradar-Karte"></div><button type="button" class="wr-heim" aria-label="Zurück zum Hof" title="Zurück zum Hof"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M3 11.5 12 4l9 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 10v9.5h4.5v-5.5h4v5.5h4.5V10" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button><div class="wr-lade" hidden></div></div>
     <div class="wr-ctl"><button type="button" class="wr-play" aria-label="Abspielen">▶</button><input type="range" class="wr-slider" min="0" max="0" value="0" aria-label="Zeitpunkt"><span class="wr-lbl"></span></div>
     <div class="wr-leg"><span><i style="background:#3ee8e8"></i>leicht</span><span><i style="background:#14a13c"></i>mäßig</span><span><i style="background:#f2e600"></i>stark</span><span><i style="background:#f01e14"></i>sehr stark</span><span class="wr-hof"><i></i>Hof</span></div>
     <p class="note">Radar und 2-Std.-Vorhersage: <a href="https://www.dwd.de" target="_blank" rel="noopener">Deutscher Wetterdienst</a> · Karte © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></p>`;
