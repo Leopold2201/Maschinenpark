@@ -238,12 +238,16 @@ img{max-width:100%}[hidden]{display:none!important}
 .foot #conn{flex:1 1 100%;margin:0}
 .login{min-height:70vh;display:grid;place-items:center;padding-block:32px}
 .lgbox{width:100%;max-width:360px;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:22px;display:grid;gap:14px}.login form{display:grid;gap:14px;margin-top:12px}#wname:not([hidden]){display:grid;gap:10px}.gbtn{padding:13px;font-size:1.05rem}.hofz summary{cursor:pointer;color:var(--muted);font-size:.9rem}
-.tankrow{display:flex;gap:8px;align-items:stretch;margin-bottom:14px}.tankrow .tankcard{margin-bottom:0;flex:1;min-width:0}
-.tankschnell{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:1.5rem;padding:6px 14px;border-radius:14px}.tankschnell span{font-size:.85rem;font-weight:700}
-.tmehr{margin-top:10px}.tmehr summary{cursor:pointer;color:var(--muted);font-weight:600;padding:6px 0}.tmehr .fields{margin-top:8px}
-.tankcard{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 14px;margin-bottom:14px;cursor:pointer;font:inherit;color:inherit}
-.tankcard .ti{font-size:1.6rem}.tankcard .tt{flex:1;display:grid;gap:2px}.tankcard small{color:var(--muted)}.tankcard .tg{font-weight:700;color:var(--accent,#2f6b2a);white-space:nowrap}.tankcard.leer{border-color:var(--warn,#b26a00);border-width:2px}
-.tbar{display:block;height:6px;border-radius:4px;background:var(--line);overflow:hidden;margin-top:4px;max-width:260px}.tbar i{display:block;height:100%;background:var(--accent,#2f6b2a)}.tbar.big{height:10px;max-width:none}.tankcard.leer .tbar i{background:var(--warn,#b26a00)}
+.due.hof.frl li{grid-template-columns:6px 1fr auto auto auto;align-items:center}.frl .frd{display:block;font-size:.8rem;font-weight:700;letter-spacing:.02em;color:var(--muted);font-variant-numeric:tabular-nums;margin-bottom:1px}.frl li.hw .what b{font-weight:600;color:var(--muted)}.frl .what small a{color:inherit}
+.hok.an{background:var(--ok,#2f6b2a);color:#fff}.frlauf{margin:0 0 10px;padding-left:20px;color:var(--muted)}.frlauf li{margin:4px 0}
+#fristen{margin-bottom:18px}
+.tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
+.tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
+.tankcard .ti{font-size:1.3rem;line-height:1}.tankcard .tt{flex:1;min-width:0;display:grid;gap:3px}
+.tankcard .tl{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.tankcard .tw{font-variant-numeric:tabular-nums}
+.tankcard small{color:var(--muted);font-size:.8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tankcard.leer{border-color:var(--warn,#b26a00);border-width:2px}
+.tbar{display:block;height:5px;border-radius:4px;background:var(--line);overflow:hidden}.tbar i{display:block;height:100%;background:var(--accent,#2f6b2a)}.tbar.big{height:10px;margin-top:4px}.tankcard.leer .tbar i{background:var(--warn,#b26a00)}
+.tankschnell{flex:none;border-radius:12px;padding:0 14px;font-weight:700;white-space:nowrap}
 .kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:4px 0 14px}.kv dt{color:var(--muted);font-size:.85rem}.kv dd{margin:0}
 .nu{border:1px solid var(--line);border-radius:12px;padding:12px;margin-bottom:10px;background:var(--surface)}.nu.wartet{border-color:var(--warn);border-width:2px}.nu.gesperrt{opacity:.6}.nu small{display:block;color:var(--muted)}.nur{display:grid;grid-template-columns:1fr 1fr;gap:6px 10px;margin-top:8px}.nur label{display:grid;gap:2px;font-size:.8rem;color:var(--muted)}.nur select{font-size:.9rem;padding:6px}
 .login h2{font-size:1.6rem}
@@ -364,6 +368,7 @@ body.kvoll-an{overflow:hidden}
     <div id="llist"></div>
   </section>
   <section id="vHof" hidden>
+    <div id="fristen"></div>
     <div class="sechead">
       <h2>Hofarbeiten</h2>
       <div class="toolbar"><label class="toggle"><input id="hAlle" type="checkbox"> Erledigte zeigen</label><button class="primary" id="addH">+ Arbeit</button></div>
@@ -517,7 +522,8 @@ function verbrauch(m){const t=S.e.filter(e=>e.maschineId===m.id&&istTank(e)&&e.s
 const letzterStand=m=>{const t=S.e.filter(e=>e.maschineId===m.id&&istTank(e)&&e.stand!==""&&e.stand!=null).sort((a,b)=>(+b.stand)-(+a.stand));return t.length?+t[0].stand:null};
 function tankKarte(){const el=$("#tankcard");if(!el)return;if(!darf("maschinen")){el.innerHTML="";return}
   const h=hoftank(),p=h.kap&&h.stand!=null?Math.max(0,Math.min(100,h.stand/h.kap*100)):null,leer=h.stand!=null&&h.warn&&h.stand<=h.warn;
-  el.innerHTML=`<div class="tankrow"><button class="tankcard${leer?" leer":""}" data-tank="ansicht"><span class="ti">⛽</span><span class="tt"><b>Hoftank${h.stand!=null?`: ${fmtN(Math.round(h.stand))} l`:""}</b><small>${h.stand==null?"Stand noch nicht erfasst – im Tankbuch einmal peilen":h.kap?`von ${fmtN(h.kap)} l${leer?" · bald nachbestellen!":""}`:"Tankbuch öffnen"}</small>${p!=null?`<span class="tbar"><i style="width:${p.toFixed(1)}%"></i></span>`:""}</span><span class="tg">Tankbuch ›</span></button>${S.canWrite?`<button class="primary tankschnell" data-tank="neu">⛽<span>Getankt</span></button>`:""}</div>`}
+  const sub=h.stand==null?"Noch nicht gepeilt":h.kap?`von ${fmtN(h.kap)} l${leer?" · nachbestellen!":""}`:"";
+  el.innerHTML=`<div class="tankrow"><button class="tankcard${leer?" leer":""}" data-tank="ansicht"><span class="ti">⛽</span><span class="tt"><span class="tl"><b>Hoftank</b><b class="tw">${h.stand!=null?fmtN(Math.round(h.stand))+" l":"–"}</b></span>${p!=null?`<span class="tbar"><i style="width:${p.toFixed(1)}%"></i></span>`:""}<small>${sub?sub+" · ":""}Tankbuch ›</small></span></button>${S.canWrite?`<button class="primary tankschnell" data-tank="neu">+ Getankt</button>`:""}</div>`}
 function tankAbschnitt(m,ents){const t=ents.filter(istTank);if(!t.length&&!S.canWrite)return "";const v=verbrauch(m),ls=letzterStand(m);
   return `<div><div class="sechead" style="margin:14px 0 6px"><h2 style="font-size:1.15rem">Tanken</h2>${S.canWrite?`<button data-tank="neu" data-mid="${esc(m.id)}">⛽ Getankt</button>`:""}</div>
   ${v||ls!=null?`<p class="note" style="margin:0 0 6px">${[ls!=null?`Stand zuletzt <b>${fmtN(ls)} ${standEinh(m)}</b>`:"",v?`Verbrauch Ø <b>${v.wert.toLocaleString("de-DE",{maximumFractionDigits:1})} ${v.einh}</b>`:""].filter(Boolean).join(" · ")}</p>`:""}
@@ -1213,10 +1219,80 @@ document.addEventListener("change",async e=>{if(e.target.id!=="kfotoIn"||!e.targ
 const HBER=["Gebäude & Dach","Stall","Futter & Futterbahn","Hof & Wege","Zäune & Weide","Werkstatt","Sonstiges"];
 const HPRIO=[["dringend","Dringend"],["normal","Normal"],["irgendwann","Irgendwann"]];
 let HALLE=false;
+/* ── Fristen-Kalender: gesetzliche Termine für Hof Teigeler (Hessen, Schwalm-Eder-Kreis), Stand 12/2026 ──
+   a = "aufgabe" (abhakbar) oder "hinweis"; m/d = jährlich, y = einmalig; m2/d2 = Zeitraum-Ende */
+const FRISTEN=[
+ {id:"tam2",m:1,d:14,a:"aufgabe",b:"Schweine",t:"Antibiotika-Datenbank (TAM): Meldung 2. Halbjahr",i:"Tierzahlen bzw. Nullmeldung in HI-Tier. Laut RP Gießen ab Datenjahr 2027 jährlich – mit Hoftierarzt klären.",u:"https://rp-giessen.hessen.de/sites/rp-giessen.hessen.de/files/2026-01/aktuelles_zum_stand_der_rechtlichen_umsetzung_der_antibiotikameldungen_23.12.2025_schrifteingebetet_bf.pdf"},
+ {id:"hit",m:1,d:15,a:"aufgabe",b:"Schweine",t:"HIT-Stichtagsmeldung Schweine",i:"Bestand vom 1. Januar melden – auch bei null Tieren. Online in HI-Tier oder per Meldekarte an den HVL Alsfeld.",u:"https://www.gesetze-im-internet.de/viehverkv_2007/__26.html"},
+ {id:"tsk",m:1,d:15,a:"aufgabe",b:"Schweine",t:"Bestandsmeldung Hessische Tierseuchenkasse",i:"Bestand zum Stichtag innerhalb von 2 Wochen melden. Wichtig für Entschädigung im Seuchenfall.",u:"https://hessischetierseuchenkasse.de"},
+ {id:"psperr",m:1,d:16,a:"hinweis",b:"Düngung",t:"Ende Sperrzeit Phosphat-Dünger, Festmist, Kompost"},
+ {id:"nsperr",m:2,d:1,a:"hinweis",b:"Düngung",t:"Ende Sperrzeit N-Dünger Acker & Grünland"},
+ {id:"pflug",m:2,d:15,a:"hinweis",b:"GAP",t:"Ende Pflugverbot GLÖZ 5 (Erosionskulisse Wasser)"},
+ {id:"hecke",m:3,d:1,m2:9,d2:30,a:"hinweis",b:"Naturschutz",t:"Schnittverbot Hecken & Bäume",i:"Vom 1. März bis 30. September kein Rückschnitt von Hecken und Bäumen."},
+ {id:"gapauf",m:3,d:15,a:"hinweis",b:"GAP",t:"Agrarportal (WIBank) öffnet für den Gemeinsamen Antrag",i:"Ungefähr Mitte März – neues Merkblatt lesen."},
+ {id:"duengsum",m:3,d:31,a:"aufgabe",b:"Düngung",t:"Zusammenfassung Düngemitteleinsatz (Vorjahr) fertigstellen",i:"Gesamtbetriebliche Jahreszusammenfassung nach DüV. Bis zum selben Tag: Wirtschaftsdünger aus anderen Bundesländern melden (falls aufgenommen).",u:"https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf"},
+ {id:"gap",m:5,d:15,a:"aufgabe",b:"GAP",t:"Gemeinsamer Antrag (GAP) abgeben",i:"Letzter Tag ohne Kürzung. Danach eingehende Anträge und Flächen-Nachmeldungen gelten als verspätet.",u:"https://rp-darmstadt.hessen.de/sites/rp-darmstadt.hessen.de/files/2026-04/merkblatt_zum_ga_2026.pdf"},
+ {id:"haupt",m:6,d:1,m2:7,d2:15,a:"hinweis",b:"GAP",t:"Zeitraum Hauptnutzung",i:"Hauptkultur ist, was in diesem Zeitraum am längsten auf der Fläche steht."},
+ {id:"tam1",m:7,d:14,a:"aufgabe",b:"Schweine",t:"TAM-Meldung 1. Halbjahr (prüfen, ob noch nötig)",i:"Bisher halbjährlich. Ab Datenjahr 2027 evtl. nur noch jährlich – mit Hoftierarzt klären."},
+ {id:"gapaend",m:9,d:30,a:"hinweis",b:"GAP",t:"Letzte Änderungen am GAP-Antrag",i:"Z. B. nach Hinweisen aus dem Flächenmonitoring."},
+ {id:"gsperr",m:11,d:1,a:"hinweis",b:"Düngung",t:"Beginn Sperrzeit N-Dünger Grünland (bis 31.1.)"},
+ {id:"pdez",m:12,d:1,a:"hinweis",b:"Düngung",t:"Beginn Sperrzeit Phosphat-Dünger, Festmist, Kompost (bis 15.1.)"},
+ {id:"diesel",m:12,d:31,a:"aufgabe",b:"Diesel",t:"Agrardiesel-Antrag für das Vorjahr",i:"Online im Zoll-Portal (Elster-Zertifikat). Ab Verbrauch 2026 wieder 21,48 ct/l. Liter aus dem Tankbuch.",u:"https://www.topagrar.com/betriebsleitung/news/bleibt-es-2027-bei-der-agrardieselvergutung-trotz-tankrabatt-a-20031806.html"},
+ {id:"psm27",y:2027,m:1,d:1,a:"hinweis",b:"Pflanzenschutz",t:"Pflanzenschutz-Aufzeichnung nur noch elektronisch & maschinenlesbar",u:"https://landwirtschaft.sachsen.de/download/20260319_Fachbeitrag_PSM_Aufzeichnungspflicht_elektronisch_2026.pdf"},
+ {id:"thkg",y:2027,m:10,d:1,a:"hinweis",b:"Schweine",t:"Start Tierhaltungskennzeichnung (verbindlich ab 1.1.2028)",u:"https://www.topagrar.com/management-und-politik/news/verschiebung-der-tierhaltungskennzeichnung-gesetzt-20030822.html"},
+ {id:"erech",y:2028,m:1,d:1,a:"hinweis",b:"Steuer",t:"E-Rechnungspflicht für alle Rechnungen an Unternehmen",i:"Mit dem eigenen ZUGFeRD-Rechnungsprogramm erfüllt.",u:"https://www.dihk.de/de/serviceportal/fuer-gewerbetreibende-unternehmer/recht-regeln-und-sicherheit/e-rechnung-2027-endet-fuer-groessere-betriebe-die-allgemeine-uebergangsfrist--194590"},
+ {id:"deck",y:2029,m:2,d:9,a:"hinweis",b:"Schweine",t:"Deckzentrum: nur noch Gruppenhaltung",i:"Härtefall-Verlängerung bis 9.2.2031 möglich."},
+ {id:"abferkel",y:2036,m:2,d:9,a:"hinweis",b:"Schweine",t:"Abferkelbucht: mind. 6,5 m², max. 5 Tage Fixierung"}];
+const FRISTEN_LAUFEND=["Schweine-Zugänge innerhalb von 7 Tagen in HIT melden","Düngung innerhalb von 14 Tagen aufzeichnen, Düngebedarfsermittlung vorher","Pflanzenschutz ohne Verzögerung aufzeichnen (i. d. R. 14 Tage), 3 Jahre aufbewahren","Nach Ernte der Hauptfrucht: Sperrzeit N-Dünger Acker bis 31.1. (Ausnahmen Zwischenfrucht, Raps, Wintergerste)","Spritze alle 6 Kalenderhalbjahre zur Gerätekontrolle","Sachkunde-Fortbildung Pflanzenschutz regelmäßig nachweisen"];
+let FR={erledigt:{},eigene:{}};
+const frDarf=()=>!!(ICH.admin||ICH.hof);
+const pad2=n=>String(n).padStart(2,"0");
+function frListe(){const t=today(),Y=t.getFullYear(),out=[];
+  const eig=Object.entries(FR.eigene||{}).filter(([,v])=>v&&v.datum).map(([id,v])=>{const [y,m,d]=v.datum.split("-").map(Number);return {id:"e_"+id,eid:id,eigen:true,y:v.jaehrlich?undefined:y,m,d,a:"aufgabe",b:"Eigene",t:v.titel,i:v.info||""}});
+  for(const f of [...FRISTEN,...eig]){const ys=f.y?[f.y]:[Y-1,Y,Y+1,Y+2];
+    for(const y of ys){const dt=new Date(y,f.m-1,f.d),key=f.id+"_"+y,tg=Math.round((dt-t)/864e5),erl=(FR.erledigt||{})[key];
+      const bisT=f.m2?Math.round((new Date(y,f.m2-1,f.d2)-t)/864e5):tg;
+      out.push({...f,jahr:y,dt,key,tg,bisT,iso:`${y}-${pad2(f.m)}-${pad2(f.d)}`,erl})}}
+  return out.sort((a,b)=>a.dt-b.dt)}
+const frUeber=x=>x.a==="aufgabe"&&!x.erl&&x.tg<0&&x.tg>=-120;
+const frDat=x=>`${pad2(x.d)}.${pad2(x.m)}.${x.y||x.dt.getFullYear()!==today().getFullYear()?x.dt.getFullYear():""}`.replace(/\.$/,".");
+function frZeile(x,voll){const st=x.erl?"ok":frUeber(x)?"bad":x.a==="aufgabe"&&x.tg<=30?"warn":"none";
+  const pill=x.erl?`<span></span>`:x.a==="aufgabe"?`<span class="pill ${frUeber(x)?"bad":x.tg<=30?"warn":"none"}">${frUeber(x)?`${-x.tg} Tage drüber`:rel(x.tg)==="in Ordnung"?"":rel(x.tg)}</span>`:x.bisT>=0&&x.tg<=0?`<span class="pill none">läuft</span>`:"";
+  return `<li class="fr${x.a==="hinweis"?" hw":""}"><span class="stripe s-${st}"></span><span class="what"><span class="frd">${frDat(x)}${x.m2?` – ${pad2(x.d2)}.${pad2(x.m2)}.`:""}</span><b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b>${voll?`<small>${esc(x.b)}${x.i?" · "+esc(x.i):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}${x.erl?` · ✓ ${esc(x.erl.wer||"")}`:""}</small>`:`<small>${esc(x.b)}</small>`}</span>${pill}${voll&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:voll&&x.eigen&&frDarf()?"":"<span></span>"}${voll&&x.eigen&&frDarf()?`<button class="linkbtn" data-frdel="${esc(x.eid)}">Löschen</button>`:""}</li>`}
+function fristenKarte(){const el=$("#fristen");if(!el)return;if(!frDarf()){el.innerHTML="";return}
+  const L=frListe(),ueber=L.filter(frUeber),bald=L.filter(x=>x.a==="aufgabe"&&!x.erl&&x.tg>=0&&x.tg<=45).slice(0,Math.max(0,4-ueber.length));
+  el.innerHTML=`<div class="sechead"><h2>📅 Fristen</h2><div class="toolbar"><button data-fr="kal">Kalender ›</button></div></div>
+  ${ueber.length||bald.length?`<ul class="due hof frl">${[...ueber,...bald].map(x=>frZeile(x,false)).join("")}</ul>`:`<div class="empty" style="padding:14px">In den nächsten 45 Tagen keine Fristen.</div>`}`}
+function fristenKalender(){S.open={type:"fristen"};const L=frListe(),t=today(),ende=new Date(t.getFullYear()+1,t.getMonth(),1);
+  const ueber=L.filter(frUeber),kommend=L.filter(x=>(x.tg>=0||x.bisT>=0)&&x.dt<ende),lang=L.filter(x=>x.y&&x.dt>=ende);
+  const MON=["Januar","Februar","März","April","Mai","Juni","Juli","August","September","Oktober","November","Dezember"];
+  const grp={};kommend.forEach(x=>{const k=x.dt<new Date(t.getFullYear(),t.getMonth(),1)?`${t.getFullYear()}-${pad2(t.getMonth()+1)}`:`${x.dt.getFullYear()}-${pad2(x.m)}`;(grp[k]=grp[k]||[]).push(x)});
+  openSheet(`<div class="sheet-head"><h2>📅 Fristen-Kalender</h2><button class="ghost" data-act="close">Fertig</button></div>
+  <p class="note" style="margin-top:0">Gesetzliche Termine für Hof Teigeler (Hessen, Schwalm-Eder-Kreis), Stand Dezember 2026. Aufgaben lassen sich abhaken – das gilt für alle Admins. Keine Rechtsberatung.</p>
+  ${frDarf()?`<div class="row" style="justify-content:flex-start"><button data-fr="neu">+ Eigene Frist</button></div>`:""}
+  ${ueber.length?`<h3 class="hsub" style="color:var(--bad,#b3261e)">Überfällig</h3><ul class="due hof frl">${ueber.map(x=>frZeile(x,true)).join("")}</ul>`:""}
+  ${Object.keys(grp).sort().map(k=>{const [y,m]=k.split("-");return `<h3 class="hsub">${MON[+m-1]} ${y}</h3><ul class="due hof frl">${grp[k].map(x=>frZeile(x,true)).join("")}</ul>`}).join("")}
+  ${lang.length?`<h3 class="hsub">Langfristig</h3><ul class="due hof frl">${lang.map(x=>frZeile(x,true)).join("")}</ul>`:""}
+  <h3 class="hsub">Laufend</h3><ul class="frlauf">${FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`)}
+function frEigenForm(){S.open={type:"tform"};
+  openSheet(`<div class="sheet-head"><h2>Eigene Frist</h2><button class="ghost" data-act="close">Abbrechen</button></div>
+  <form id="frf"><div class="fields">
+   <label class="f full"><span class="label">Was? *</span><input id="fr_t" required maxlength="100" placeholder="z. B. Spritzen-TÜV, SVLFG-Bescheid prüfen"></label>
+   <label class="f"><span class="label">Datum *</span><input type="date" id="fr_d" required value="${iso(today())}"></label>
+   <label class="f"><span class="label">Wiederholung</span><select id="fr_j"><option value="">einmalig</option><option value="1">jedes Jahr</option></select></label>
+   <label class="f full"><span class="label">Notiz (optional)</span><input id="fr_i" maxlength="200"></label>
+  </div><div class="row"><button class="primary" type="submit">Speichern</button></div></form>`);
+  $("#frf").addEventListener("submit",async ev=>{ev.preventDefault();const id=Date.now().toString(36);
+    try{await S.db.doc("meta/fristen").set({eigene:{[id]:{titel:$("#fr_t").value.trim(),datum:$("#fr_d").value,jaehrlich:!!$("#fr_j").value,info:$("#fr_i").value.trim()}}},{merge:true});toast("Frist gespeichert.");fristenKalender()}catch(_){toast("Konnte nicht gespeichert werden.")}})}
+document.addEventListener("click",async e=>{const a=e.target.closest("[data-fr]");if(a){if(a.dataset.fr==="kal")fristenKalender();else if(a.dataset.fr==="neu")frEigenForm();return}
+  const ok=e.target.closest("[data-frok]");if(ok&&frDarf()){ok.disabled=true;const k=ok.dataset.frok,an=!(FR.erledigt||{})[k];
+    try{await S.db.doc("meta/fristen").update({["erledigt."+k]:an?{am:iso(today()),wer:meinName()}:null})}catch(_){try{await S.db.doc("meta/fristen").set({erledigt:{[k]:an?{am:iso(today()),wer:meinName()}:null}},{merge:true})}catch(__){toast("Konnte nicht gespeichert werden.");ok.disabled=false}}return}
+  const dl=e.target.closest("[data-frdel]");if(dl&&frDarf())arm(dl,"Sicher?",async()=>{try{await S.db.doc("meta/fristen").update({["eigene."+dl.dataset.frdel]:null})}catch(_){toast("Konnte nicht gelöscht werden.")}})});
 const hTage=b=>b?Math.round((new Date(b+"T00:00")-today())/864e5):null;
 function renderHof(){
   if(VIEW!=="hof")return;
-  $("#addH").disabled=!S.canWrite;$("#addH").hidden=!darf("hof",true);$("#vHof h2").textContent=darf("hof")?"Hofarbeiten":"Meine Aufträge";
+  fristenKarte();
+  $("#addH").disabled=!S.canWrite;$("#addH").hidden=!darf("hof",true);$("#vHof > .sechead h2").textContent=darf("hof")?"Hofarbeiten":"Meine Aufträge";
   const offen=S.h.filter(h=>h.status!=="erledigt");
   const ueber=offen.filter(h=>h.bis&&hTage(h.bis)<0).length,dr=offen.filter(h=>h.prio==="dringend").length;
   $("#tallyLbl").hidden=true;
@@ -1777,6 +1853,7 @@ if(!configured){
     }else{S.f=[];S.o=[]}
     {const hq=darf("hof")?S.db.collection("hofarbeiten"):S.db.collection("hofarbeiten").where("uid","==",ICH.uid);
      unsub.push(hq.onSnapshot(s=>{S.h=s.docs.map(d=>({id:d.id,...d.data()}));S.hReady=true;navRechte();render()},()=>{S.hReady=true;render()}))}
+    if(ICH.admin||ICH.hof)unsub.push(S.db.doc("meta/fristen").onSnapshot(d=>{FR=d.exists?{erledigt:{},eigene:{},...d.data()}:{erledigt:{},eigene:{}};renderHof();if(S.open&&S.open.type==="fristen"){const sc=$(".sheet")?.scrollTop;fristenKalender();if(sc)$(".sheet").scrollTop=sc}},()=>{}));
     if(darf("kohl"))unsub.push(S.db.collection("kohlBestellungen").onSnapshot(s=>{S.k=s.docs.map(d=>({id:d.id,...d.data()}));S.kReady=true;render()},()=>{S.kReady=true;render()}));else{S.k=[];S.kReady=true}
     if(ICH.admin||ICH.hof||darfFelder(true)||darf("hof",true))unsub.push(S.db.collection("nutzer").onSnapshot(s=>{S.u=s.docs.map(d=>({id:d.id,...d.data()}));nutzerListe();nutzerHinweis()},()=>{}));
     if(typeof KarteiStart==="function")unsub.push(KarteiStart());
