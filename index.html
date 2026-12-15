@@ -2,7 +2,7 @@
 <html lang="de">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Maschinenpark</title>
 <meta name="theme-color" content="#23331f">
 <link rel="manifest" href="manifest.webmanifest">
@@ -74,6 +74,8 @@ button:disabled{opacity:.5;cursor:default}
 .s-ok{background:var(--ok)} .s-warn{background:var(--warn)} .s-bad{background:var(--bad)}
 /* Maschinen */
 .toolbar{display:flex;gap:8px;flex-wrap:wrap}
+/* Seite selbst nicht per Zwei-Finger-Geste vergrößern – nur die Karten zoomen */
+html,body{touch-action:pan-x pan-y}.map,.map *,.wr-map,.wr-map *,.kgmap,.kgmap *,.leaflet-container,.gm-style{touch-action:none}
 .viewnav{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;background:var(--sunk);border:1px solid var(--line);border-radius:12px;padding:3px;position:sticky;top:env(safe-area-inset-top,0px);z-index:5}
 .viewnav button{border:0;background:transparent;border-radius:9px;padding:10px 1px;min-width:0;letter-spacing:-.01em;font-weight:700;font-family:var(--f-display);font-size:clamp(.78rem,3.4vw,1.05rem);letter-spacing:0;color:var(--muted)}
 .viewnav button.on{background:var(--accent);color:var(--accent-ink)}
