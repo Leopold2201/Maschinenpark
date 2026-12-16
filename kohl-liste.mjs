@@ -1,6 +1,6 @@
-// Schickt jeden Abend kurz nach 17 Uhr (Bestellschluss) die Schnittliste für morgen aufs Handy.
+// Schickt jeden Abend nach 17 Uhr (Bestellschluss) die Schnittliste für morgen aufs Handy.
 // Läuft über GitHub Actions (.github/workflows/kohl.yml). Ohne Bestellungen kommt keine Nachricht.
-import { start, geraeteLaden, will, senden } from "./push-lib.mjs";
+import { start, geraeteLaden, will, senden, einmalTaeglich } from "./push-lib.mjs";
 
 const db = start();
 const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Berlin" }));
@@ -15,10 +15,8 @@ const now = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/Berl
   }
   if (alt.size) console.log(`${alt.size} alte Bestellungen gelöscht (Abholung vor ${grenze}).`);
 }
-// Zwei Zeitpläne (Sommer/Winter), es sendet nur der, der gerade 17 Uhr in Deutschland ist.
-const SCHED = process.env.SCHED || "";
-const off = Math.round((now - new Date(new Date().toLocaleString("en-US", { timeZone: "UTC" }))) / 36e5);
-if (SCHED && !((off === 2 && SCHED.startsWith("2 15 ")) || (off === 1 && SCHED.startsWith("2 16 ")))) { console.log("Anderer Zeitplan für Sommer-/Winterzeit."); process.exit(0); }
+// Stündlich gestartet; gesendet wird einmal am Tag zwischen 17 und 21 Uhr (GitHub startet oft verspätet).
+if (!process.env.MANUELL && !(await einmalTaeglich(db, "kohl", 17, 21))) process.exit(0);
 
 const m = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
 const morgen = `${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}-${String(m.getDate()).padStart(2, "0")}`;

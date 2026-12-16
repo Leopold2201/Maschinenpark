@@ -94,3 +94,20 @@ export function jetzt() {
   return { now, today };
 }
 export const isoTag = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+// GitHub startet geplante Läufe oft stark verspätet (teils viele Stunden). Deshalb laufen die Skripte stündlich
+// und senden nur innerhalb eines Zeitfensters – und pro Tag nur einmal (Merker in meta/push).
+export async function einmalTaeglich(db, schluessel, vonStunde, bisStunde) {
+  const { now } = jetzt();
+  const h = now.getHours();
+  if (h < vonStunde || h >= bisStunde) { console.log(`[${schluessel}] außerhalb ${vonStunde}–${bisStunde} Uhr (jetzt ${h} Uhr).`); return false; }
+  const heute = isoTag(now), ref = db.doc("meta/push");
+  const schon = await db.runTransaction(async tx => {
+    const d = (await tx.get(ref)).data() || {};
+    if (d[schluessel] === heute) return true;
+    tx.set(ref, { [schluessel]: heute }, { merge: true });
+    return false;
+  });
+  if (schon) console.log(`[${schluessel}] heute schon erledigt.`);
+  return !schon;
+}

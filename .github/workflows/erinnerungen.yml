@@ -2,10 +2,7 @@ name: Erinnerungen
 
 on:
   schedule:
-    - cron: "0 5 * * *"   # 7 Uhr Sommerzeit
-    - cron: "0 6 * * *"   # 7 Uhr Winterzeit
-    - cron: "0 16 * * *"  # 18 Uhr Sommerzeit
-    - cron: "0 17 * * *"  # 18 Uhr Winterzeit
+    - cron: "7 * * * *"   # stündlich; gesendet wird nur im Zeitfenster (7–11 / 18–22 Uhr), je einmal am Tag
   workflow_dispatch:
     inputs:
       test:
@@ -32,7 +29,6 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test && '1' || '0' }}
-          SCHED: ${{ github.event.schedule }}
         run: node erinnerungen.mjs
       - name: Zeitplan aktiv halten
         if: always()

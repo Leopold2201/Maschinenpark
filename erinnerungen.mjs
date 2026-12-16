@@ -12,19 +12,19 @@
 //   - Neue Hofarbeiten seit dem Morgen (hof)
 // TEST=1: schickt jedem Gerät sofort eine Testnachricht mit seinen Einstellungen.
 import { readFileSync } from "node:fs";
-import { start, geraeteLaden, will, senden, jetzt, isoTag, ARTEN } from "./push-lib.mjs";
+import { start, geraeteLaden, will, senden, jetzt, isoTag, ARTEN, einmalTaeglich } from "./push-lib.mjs";
 
 const db = start();
 const TEST = process.env.TEST === "1";
 const { now, today } = jetzt();
 
-// Zwei Zeitpläne je Uhrzeit (Sommer/Winter), es läuft nur der passende.
-const SCHED = process.env.SCHED || "";
-const off = Math.round((now - new Date(new Date().toLocaleString("en-US", { timeZone: "UTC" }))) / 36e5);
-const slot = !SCHED ? (now.getHours() < 12 ? "morgen" : "abend")
-  : (off === 2 && SCHED.startsWith("0 5 ")) || (off === 1 && SCHED.startsWith("0 6 ")) ? "morgen"
-  : (off === 2 && SCHED.startsWith("0 16 ")) || (off === 1 && SCHED.startsWith("0 17 ")) ? "abend" : "";
-if (!TEST && !slot) { console.log("Anderer Zeitplan für Sommer-/Winterzeit, nichts zu tun."); process.exit(0); }
+// Stündlich gestartet; gesendet wird morgens zwischen 7 und 11 Uhr und abends zwischen 18 und 22 Uhr, jeweils einmal.
+let slot = "";
+if (!TEST) {
+  if (await einmalTaeglich(db, "morgen", 7, 11)) slot = "morgen";
+  else if (await einmalTaeglich(db, "abend", 18, 22)) slot = "abend";
+  if (!slot) process.exit(0);
+}
 
 const G = await geraeteLaden(db);
 if (!G.length) { console.log("Keine Geräte mit Benachrichtigungen."); process.exit(0); }

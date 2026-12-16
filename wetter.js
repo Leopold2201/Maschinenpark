@@ -58,14 +58,24 @@ WetterStart=()=>{
   const db=S.db,un=[];
   MESS=[];LETZT=null;TAGE={};READY=false;FEHLER='';
   const fail=e=>{FEHLER=e&&e.code==='permission-denied'?'Kein Zugriff auf die Wetterdaten – die Firestore-Regeln für „wetter“ fehlen noch.':'Wetterdaten konnten nicht geladen werden.';READY=true;render()};
-  /* Messungen der letzten 7 Tage (288 pro Tag) – reicht für beide Diagramm-Zeiträume */
-  const ab=new Date(Date.now()-7*864e5);
-  un.push(db.collection('wetter').where('zeit','>=',ab).orderBy('zeit').onSnapshot(s=>{MESS=s.docs.map(holeDoc);READY=true;FEHLER='';render()},fail));
+  /* Messungen der letzten 7 Tage (288 pro Tag). Damit nicht bei jedem Öffnen ~2000 Dokumente gelesen werden
+     (Firestore-Tageskontingent!), liegen sie im Gerät zwischengespeichert; geladen wird nur, was neu dazukam. */
+  const ab=Date.now()-7*864e5;
+  let C={};try{const j=JSON.parse(localStorage.getItem('wt_mess')||'null');if(j&&j.v===1)j.d.forEach(x=>{if(x.ms>=ab)C[x.id]=x})}catch(_){}
+  const sortiert=()=>Object.values(C).filter(x=>x.ms>=Date.now()-7*864e5).sort((a,b)=>a.ms-b.ms);
+  MESS=sortiert();if(MESS.length){READY=true}
+  const seit=MESS.length?MESS[MESS.length-1].ms-10*6e4:ab;
+  let speichernT=0;const speichern=()=>{clearTimeout(speichernT);speichernT=setTimeout(()=>{try{localStorage.setItem('wt_mess',JSON.stringify({v:1,d:MESS}))}catch(_){}},1500)};
+  un.push(db.collection('wetter').where('zeit','>=',new Date(seit)).orderBy('zeit').onSnapshot(s=>{
+    s.docs.forEach(d=>{const x=holeDoc(d);delete x.zeit;x.id=d.id;C[d.id]=x});MESS=sortiert();READY=true;FEHLER='';speichern();render()},fail));
   /* Letzte Messung auch dann, wenn die Station länger nichts geschickt hat */
   un.push(db.collection('wetter').orderBy('zeit','desc').limit(1).onSnapshot(s=>{LETZT=s.empty?null:holeDoc(s.docs[0]);render()},()=>{}));
   /* Tageswerte seit Anfang des Vorjahres – für Regensummen */
   const von=(new Date().getFullYear()-1)+'-01-01';
-  un.push(db.collection('wetterTage').where(firebase.firestore.FieldPath.documentId(),'>=',von).onSnapshot(s=>{TAGE={};s.docs.forEach(d=>TAGE[d.id]=d.data());render()},()=>{}));
+  /* Tageswerte ebenfalls zwischengespeichert; neu geladen werden nur die letzten 3 Tage */
+  try{const j=JSON.parse(localStorage.getItem('wt_tage')||'null');if(j)Object.keys(j).forEach(k=>{if(k>=von)TAGE[k]=j[k]})}catch(_){}
+  const bekannt=Object.keys(TAGE).sort(),abTag=bekannt.length?(()=>{const d=new Date(bekannt[bekannt.length-1]+'T12:00');d.setDate(d.getDate()-2);return d.toISOString().slice(0,10)})():von;
+  un.push(db.collection('wetterTage').where(firebase.firestore.FieldPath.documentId(),'>=',abTag).onSnapshot(s=>{s.docs.forEach(d=>TAGE[d.id]=d.data());try{localStorage.setItem('wt_tage',JSON.stringify(TAGE))}catch(_){}render()},()=>{}));
   holePrognose();holeRadarPunkt();
   const tick=setInterval(()=>{if(VIEW==='wetter'){holePrognose();holeRadarPunkt();render()}},60000);
   return()=>{un.forEach(f=>{try{f()}catch(_){}});clearInterval(tick);radarStop();MESS=[];LETZT=null;TAGE={};READY=false};
