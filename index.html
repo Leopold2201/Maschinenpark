@@ -1514,7 +1514,7 @@ function openSheet(html){if(!$("#layer").innerHTML)hPush("sh");
 }
 function closeSheet(still){if(still!=="erzwingen"&&S.open&&S.open.type==="name"&&!meinName()){if(HPOP)hPush("sh");const f=$("#n_name");if(f){f.focus();$("#nferr").hidden=false;$("#nferr").textContent="Bitte zuerst deinen vollen Namen eintragen."}return}
   if($("#layer").innerHTML)hBack("sh");if(!KVOLL||VIEW!=="karte")document.body.classList.remove("kvoll-an");$("#layer").innerHTML="";S.open=null;if(!still&&VIEW==="karte"&&!document.querySelector("#vKarte #map"))setTimeout(()=>{if(VIEW==="karte"&&!S.open)karte(null,false)},0)}
-document.addEventListener("keydown",e=>{if(e.key==="Escape"&&S.open)closeSheet()});
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(S.open||$("#layer").innerHTML){closeSheet();return}if(window.__kvollAus&&document.querySelector("#kwrap.voll")){e.preventDefault();window.__kvollAus()}});
 
 function drawDetail(){
   const m=S.m.find(x=>x.id===S.open.id);if(!m){closeSheet();return}
@@ -2311,6 +2311,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.2.1",d:"16.12.2026",n:[["Am Rechner: Esc beendet das Karten-Vollbild"]]},
  {v:"5.2.0",d:"15.12.2026",n:[["Kalender: gesetzliche Feiertage in Hessen, Sonn- und Feiertage rot markiert"]]},
  {v:"5.1.0",d:"15.12.2026",n:[["Benachrichtigungen selbst wählen: TÜV, Wartung, Fristen, Hofarbeiten, Kohl – pro Gerät"],["Neue Aufträge und fällige Hofarbeiten kommen aufs Handy"],["Wetter-Warnungen (Frost, Sturm, Starkregen, Gewitter, Hitze)","wetter"],["Versionsnummer und „Was ist neu“"]]},
  {v:"5.0.0",d:"15.12.2026",gross:"Hof-Kalender",n:[["Eigener Bereich Kalender: gesetzliche Fristen, TÜV, Wartung, Hofarbeiten, Kohl-Abholungen und eigene Termine"],["Am Tag direkt Termin oder Hofarbeit eintragen"],["Fristen für Hessen werden monatlich geprüft und aktualisiert, „Gilt gerade“ zeigt laufende Sperrzeiten"]]},
