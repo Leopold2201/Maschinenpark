@@ -35,9 +35,15 @@ for (const f of F) {
   for (const y of jahre) {
     const s = tag(y, f.m, f.d);
     if (!drin(s) || erl[`${f.id}_${y}`]) continue;
-    const ende = f.m2 ? tag(f.m2 < f.m ? y + 1 : y, f.m2, f.d2) : null;
-    E.push({ uid: `frist-${f.id}-${y}`, start: s, ende, titel: (f.eigen ? "" : f.a === "aufgabe" ? "Frist: " : "") + f.t,
-      text: [f.i, f.u ? "Quelle: " + f.u : ""].filter(Boolean).join("\n"), alarm: f.a === "aufgabe" });
+    const text = [f.i, f.u ? "Quelle: " + f.u : ""].filter(Boolean).join("\n");
+    if (f.m2) {
+      // Zeiträume (Sperrzeiten usw.) nicht als wochenlangen Balken, sondern nur Beginn und Ende als einzelne Tage
+      const ende = tag(f.m2 < f.m ? y + 1 : y, f.m2, f.d2);
+      E.push({ uid: `frist-${f.id}-${y}-beginn`, start: s, titel: `Beginn: ${f.t}`, text: `bis ${String(f.d2).padStart(2, "0")}.${String(f.m2).padStart(2, "0")}.\n` + text });
+      if (drin(ende)) E.push({ uid: `frist-${f.id}-${y}-ende`, start: ende, titel: `Ende: ${f.t}`, text: `letzter Tag\n` + text });
+      continue;
+    }
+    E.push({ uid: `frist-${f.id}-${y}`, start: s, titel: (f.eigen ? "" : f.a === "aufgabe" ? "Frist: " : "") + f.t, text, alarm: f.a === "aufgabe" });
   }
 }
 
