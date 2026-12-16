@@ -261,6 +261,7 @@ img{max-width:100%}[hidden]{display:none!important}
 .ver .vh{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.ver .vh b{font-variant-numeric:tabular-nums;font-size:1.05rem}.ver.gross .vh b{font-size:1.3rem}.ver .vh small{margin-left:auto;color:var(--muted)}
 .ver .vg{background:var(--accent,#2f6b2a);color:#fff;border-radius:999px;padding:1px 9px;font-size:.78rem;font-weight:700}.ver ul{margin:6px 0 0;padding-left:18px}.ver li{margin:2px 0}
 .kd.feier>span,.kd.so>span{color:#c2185b;font-weight:700}.kd.feier{background:rgba(194,24,91,.08)}.kd.heute.feier>span,.kd.heute.so>span{color:#fff}
+.abol{margin:6px 0 10px;padding-left:20px}.abol li{margin:5px 0}#abo_url{font-size:.8rem}
 .kallauf{margin:16px 0 6px}.kallauf summary{cursor:pointer;font-weight:700;color:var(--muted)}
 .tankrow{display:flex;gap:8px;align-items:stretch;margin:4px 0 18px}
 .tankcard{flex:1;min-width:0;display:flex;align-items:center;gap:10px;text-align:left;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px 12px;cursor:pointer;font:inherit;color:inherit}
@@ -399,7 +400,7 @@ body.kvoll-an{overflow:hidden}
   <section id="vKartei" hidden></section>
   <section id="vWetter" hidden></section>
   <section id="vKalender" hidden>
-    <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button class="primary" id="addT" data-fr="neutag">+ Termin</button></div></div>
+    <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button id="aboBtn" title="Mit dem Handy-Kalender verbinden">📲</button><button class="primary" id="addT" data-fr="neutag">+ Termin</button></div></div>
     <div id="kfil" class="kfil"></div>
     <div id="kalUeber"></div>
     <div id="kalJetzt"></div>
@@ -1329,7 +1330,7 @@ function kalZeile(x,mitDatum){const st=x.erl?"ok":x.ueber?"bad":x.a==="aufgabe"&
   const attr=x.mid?`data-open="${esc(x.mid)}"`:x.hid?`data-khof="${esc(x.hid)}"`:x.kohl?`data-kkohl="1"`:"";
   return `<li class="kz${x.a==="hinweis"&&!x.kohl&&!x.feier?" hw":""}" ${attr} ${attr?'tabindex="0"':""}><span class="stripe" style="background:${KTYP[x.typ][1]}"></span><span class="what">${mitDatum?`<span class="frd">${x.dt.toLocaleDateString("de-DE",{weekday:"short",day:"2-digit",month:"2-digit",...(x.dt.getFullYear()!==today().getFullYear()?{year:"numeric"}:{})})}${x.bis?" – "+x.bis:""}</span>`:""}<b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b><small><span class="kdot" style="background:${KTYP[x.typ][1]}"></span>${esc(KTYP[x.typ][0])}${x.sub?" · "+esc(x.sub):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}</small></span>${pill||"<span></span>"}${x.key&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:"<span></span>"}${x.eid&&frDarf()?`<button class="linkbtn kdel" data-frdel="${esc(x.eid)}" title="Termin löschen">✕</button>`:""}</li>`}
 function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle();
-  $("#addT").hidden=!frDarf();
+  $("#addT").hidden=!frDarf();$("#aboBtn").hidden=!frDarf();
   const ueber=A.filter(x=>x.ueber&&!x.erl),n30=A.filter(x=>!x.erl&&x.a==="aufgabe"&&days(x.dt)>=0&&days(x.dt)<=30).length;
   const y=KAL_MON.getFullYear(),mo=KAL_MON.getMonth(),imMon=A.filter(x=>x.dt.getFullYear()===y&&x.dt.getMonth()===mo);
   $("#tallyLbl").hidden=true;
@@ -2311,6 +2312,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.3.0",d:"16.12.2026",n:[["Kalender-Abo: Hof-Termine automatisch im Handy-Kalender (Google, Samsung, iPhone)"]]},
  {v:"5.2.1",d:"16.12.2026",n:[["Am Rechner: Esc beendet das Karten-Vollbild"]]},
  {v:"5.2.0",d:"15.12.2026",n:[["Kalender: gesetzliche Feiertage in Hessen, Sonn- und Feiertage rot markiert"]]},
  {v:"5.1.0",d:"15.12.2026",n:[["Benachrichtigungen selbst wählen: TÜV, Wartung, Fristen, Hofarbeiten, Kohl – pro Gerät"],["Neue Aufträge und fällige Hofarbeiten kommen aufs Handy"],["Wetter-Warnungen (Frost, Sturm, Starkregen, Gewitter, Hitze)","wetter"],["Versionsnummer und „Was ist neu“"]]},
@@ -2347,6 +2349,19 @@ function versionSheet(){S.open={type:"tform"};
   <p class="note" style="margin-top:0">Maschinenpark Version <b>${VERSION}</b>. Erste Zahl = großes Update, zweite = neue Funktion, dritte = Korrektur.</p>
   <div class="verl">${L.map(x=>`<div class="ver${x.gross?" gross":""}"><div class="vh"><b>${x.v}</b>${x.gross?`<span class="vg">${esc(x.gross)}</span>`:""}<small>${esc(x.d)}</small></div><ul>${x.n.map(([t])=>`<li>${esc(t)}</li>`).join("")}</ul></div>`).join("")}</div>`)}
 document.addEventListener("click",e=>{if(e.target.closest("#verBtn"))versionSheet()});
+async function aboSheet(){S.open={type:"tform"};let k={};try{const d=await S.db.doc("meta/kalender").get();k=d.exists?d.data():{}}catch(_){}
+  const repo="https://github.com/Leopold2201/Maschinenpark";
+  openSheet(`<div class="sheet-head"><h2>Mit Handy-Kalender verbinden</h2><button class="ghost" data-act="close">Fertig</button></div>
+  ${k.url?`<p class="note" style="margin-top:0">Dein Kalender-Abo ist eingerichtet: ${k.termine||0} Termine, zuletzt aktualisiert ${new Date(k.aktualisiert).toLocaleString("de-DE",{dateStyle:"short",timeStyle:"short"})}.</p>
+   <label class="f full"><span class="label">Geheimer Abo-Link – nicht weitergeben</span><input id="abo_url" readonly value="${esc(k.url)}"></label>
+   <div class="row" style="justify-content:flex-start"><button class="primary" id="abo_copy">Link kopieren</button></div>
+   <h3 class="hsub">Samsung-Kalender (über Google)</h3>
+   <ol class="abol"><li>Am Laptop <b>calendar.google.com</b> öffnen, mit dem Google-Konto, das auch auf dem Handy ist.</li><li>Links bei „Weitere Kalender“ auf <b>+</b> › <b>Per URL</b>.</li><li>Link einfügen › <b>Kalender hinzufügen</b>.</li><li>Am Handy im Samsung-Kalender › Menü › <b>Kalender verwalten</b> › beim Google-Konto „Hof Teigeler“ einschalten. Falls er nicht auftaucht: Einstellungen › Konten › Google › Synchronisieren.</li></ol>
+   <p class="note">Google holt das Abo selbst, meist alle paar Stunden bis einmal am Tag – Änderungen kommen also mit etwas Verzögerung. Drin sind Fristen, TÜV, Wartung, Hofarbeiten mit Frist, eigene Termine und Kohl-Abholungen (nur Anzahl und Uhrzeit, keine Namen). Feiertage hat dein Kalender schon selbst.</p>`
+  :`<p class="note" style="margin-top:0">Noch nicht eingerichtet. Einmalig nötig (ca. 3 Minuten am Laptop):</p>
+   <ol class="abol"><li>Auf GitHub: Profilbild › <b>Settings</b> › <b>Developer settings</b> › <b>Personal access tokens</b> › <b>Fine-grained tokens</b> › <b>Generate new token</b>.</li><li>Name „Hof-Kalender“, Ablauf z. B. 1 Jahr. Unter <b>Account permissions</b> › <b>Gists</b> › <b>Read and write</b>. Sonst nichts. Token erzeugen und kopieren.</li><li>Im Repository <a href="${repo}/settings/secrets/actions" target="_blank" rel="noopener">Settings › Secrets › Actions</a> › <b>New repository secret</b>: Name <b>GIST_TOKEN</b>, den Token einfügen. Den Token niemandem schicken.</li><li><a href="${repo}/actions/workflows/kalender.yml" target="_blank" rel="noopener">Actions › Kalender-Abo</a> › <b>Run workflow</b>.</li><li>Nach etwa einer Minute hier wieder öffnen – dann steht der Link da.</li></ol>`}`);
+  const c=$("#abo_copy");if(c)c.onclick=async()=>{try{await navigator.clipboard.writeText(k.url);toast("Link kopiert.")}catch(_){$("#abo_url").select();toast("Link markiert – jetzt kopieren.")}}}
+document.addEventListener("click",e=>{if(e.target.closest("#aboBtn"))aboSheet()});
 let pushReady=null,PUSH_TOKEN="";
 /* Welche Benachrichtigungen dieses Gerät bekommt. Der Server schickt nur, was hier an ist UND was der Nutzer laut Rechten sehen darf. */
 const PUSH_ARTEN=[
