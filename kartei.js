@@ -31,7 +31,7 @@ const CROPC={VICFM:'#5f8f4e',TTLWI:'#cbd7a0',TRZAW:'#e3b457',HORVW:'#d2c27a',BRS
 
 
 /* ===== Daten: Firestore ===== */
-const BASE='kartei/daten',COLS=['mittel','massnahmen','duenger','dbe'],ATTRK=['kultur','eppo','sorte','flik','rot','gelb'];
+const BASE='kartei/daten',COLS=['mittel','massnahmen','duenger','dbe'],ATTRK=['kultur','eppo','sorte','flik','rot','gelb','ff'];
 let S={anwender:['Dirk Teigeler','Leopold Teigeler'],maschinen:['John Deere 6140M + Feldspritze','John Deere 6155R (neu)','John Deere 6155R (alt)','John Deere 3020','Claas Trion 530'],he:{zusatz:false},bvl:{stand:'',list:[]},schlaege:[],mittel:[],massnahmen:[],duenger:[],dbe:[]};
 let FELDER=[],ATTR={},LAST={mittel:{},massnahmen:{},duenger:{},dbe:{},schlaege:{},set:'',bvl:''},BVLFILE=null,BVLMAN=null,syncState='lädt',seeded=false,READY=false;
 let AI=null,DICT=null,listening=false;
@@ -39,18 +39,18 @@ const DL={save:async({filename,data})=>{const a=document.createElement('a');a.hr
 const db=()=>KAPP.db(),dref=p=>db().doc(p);
 const clean=o=>JSON.parse(JSON.stringify(o));
 const OWNK=['own','name','ha','nr','punkte'];
-const attrOf=s=>{const a={};(s.own?OWNK.concat(ATTRK):ATTRK).forEach(k=>{const v=s[k];if(v!==undefined&&v!==null&&v!==''&&v!==false)a[k]=v});return a};
+const attrOf=s=>{const a={};(s.own?OWNK.concat(ATTRK):ATTRK).forEach(k=>{const v=s[k];if(v!==undefined&&v!==null&&v!==''&&v!==false&&!(k==='ff'&&!Object.keys(v||{}).length))a[k]=v});return a};
 const setOf=()=>({anwender:S.anwender,maschinen:S.maschinen,he:S.he});
 function mitte(p){let a=0,b=0;p.forEach(q=>{a+=+q.lat;b+=+q.lng});return {lat:+(a/p.length).toFixed(5),lng:+(b/p.length).toFixed(5)}}
 function buildSchlaege(){
   /* Eigene Schläge (z. B. aus MyFarm24 übernommen) haben Vorrang vor den Feldern der Karte */
   const own=Object.entries(ATTR).filter(([,a])=>a.own);
   if(own.length){S.schlaege=own.map(([id,a])=>{const p=Array.isArray(a.punkte)?a.punkte:[],c=p.length>=3?mitte(p):{lat:null,lng:null};
-    const s={id,own:true,nr:a.nr||'',name:a.name||'Schlag',ha:+a.ha||0,punkte:p,nutz:/grünland|wiese/i.test(a.kultur||'')?'gruen':/stillleg/i.test(a.kultur||'')?'still':'acker',flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||'',eppo:a.eppo||eppoOf(a.kultur),sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:p.length>=3?[p.map(q=>[+q.lng,+q.lat])]:null};
+    const s={id,own:true,nr:a.nr||'',name:a.name||'Schlag',ha:+a.ha||0,punkte:p,nutz:/grünland|wiese/i.test(a.kultur||'')?'gruen':/stillleg/i.test(a.kultur||'')?'still':'acker',flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||'',eppo:a.eppo||eppoOf(a.kultur),sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,ff:a.ff&&typeof a.ff==='object'?a.ff:{},geo:p.length>=3?[p.map(q=>[+q.lng,+q.lat])]:null};
     LAST.schlaege[id]=JSON.stringify(attrOf(s));return s});return}
   S.schlaege=FELDER.filter(f=>Array.isArray(f.punkte)&&f.punkte.length>=3).map(f=>{const a=ATTR[f.id]||{},n=KAPP.nutz(f),c=mitte(f.punkte);
     const def=n==='gruen'?'Grünland':n==='still'?'Stilllegung':n==='baeume'?'Weihnachtsbäume':n==='wald'?'Wald':'';
-    const s={id:f.id,name:f.name||'Feld',ha:Math.round(KAPP.ha(f.punkte)*100)/100,nutz:n,flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||f.kultur||def,eppo:a.eppo||eppoOf(a.kultur||f.kultur),sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,geo:[f.punkte.map(q=>[+q.lng,+q.lat])]};
+    const s={id:f.id,name:f.name||'Feld',ha:Math.round(KAPP.ha(f.punkte)*100)/100,nutz:n,flik:a.flik||'',lat:c.lat,lng:c.lng,kultur:a.kultur||f.kultur||def,eppo:a.eppo||eppoOf(a.kultur||f.kultur),sorte:a.sorte||'',rot:!!a.rot,gelb:!!a.gelb,ff:a.ff&&typeof a.ff==='object'?a.ff:{},geo:[f.punkte.map(q=>[+q.lng,+q.lat])]};
     LAST.schlaege[s.id]=JSON.stringify(attrOf(s));return s});
 }
 function pickBvl(){
@@ -153,6 +153,47 @@ function mapSVG(){
     return `<path d="${s.geo.map(r=>'M'+r.map(q=>X(q[0])+' '+Y(q[1])).join('L')+'Z').join('')}" fill="${cropColor(s)}" class="${cls}" data-act="pick" data-id="${esc(s.id)}"><title>${esc(s.name)} · ${num(s.ha)} ha</title></path>`}).join('');
   return {svg:`<svg class="map" viewBox="${(-p).toFixed(1)} ${(-p).toFixed(1)} ${(W+2*p).toFixed(1)} ${(H+2*p).toFixed(1)}" role="img" aria-label="Karte der Schläge">${paths}</svg>`,far};
 }
+/* ── Fruchtfolge: was stand in den letzten Erntejahren auf dem Schlag, Anbaupausen und GLÖZ 7 ──
+   Quelle je Jahr: selbst eingetragen (s.ff) > aus den Maßnahmen des Erntejahres > aktuelle Kultur des Schlags.
+   Anbaupausen = Faustzahlen (Jahre zwischen zwei Anbauten) nach LWK NRW / DLG-Poster „Fruchtfolgen“; Empfehlung, kein Gesetz. */
+const PAUSEN=[
+ {g:'Raps/Kreuzblütler',re:/raps|rübsen|senf|kohl|ölrettich|leindotter/i,p:[3,5]},
+ {g:'Rüben',re:/zuckerrüb|futterrüb|runkel/i,p:[4,4]},
+ {g:'Sonnenblume',re:/sonnenblum/i,p:[6,6]},
+ {g:'Kartoffel',re:/kartoffel/i,p:[3,4]},
+ {g:'Erbse',re:/erbse/i,p:[4,8]},
+ {g:'Ackerbohne/Lupine/Wicke',re:/ackerbohne|lupine|wicke|peluschke/i,p:[3,5]},
+ {g:'Sojabohne',re:/soja/i,p:[3,4]},
+ {g:'Klee/Luzerne',re:/rotklee|luzerne|esparsette|inkarnat/i,p:[4,7]},
+ {g:'Lein',re:/lein(?!dotter)/i,p:[6,6]},
+ {g:'Hafer',re:/hafer/i,p:[3,5]},
+ {g:'Wintergerste',re:/wintergerste/i,p:[2,3]},
+ {g:'Sommergerste',re:/sommergerste|braugerste/i,p:[2,2]},
+ {g:'Weizen',re:/weizen/i,p:[2,2]},
+ {g:'Triticale/Dinkel',re:/triticale|dinkel/i,p:[2,3]},
+ {g:'Roggen',re:/roggen/i,p:[1,2]},
+ {g:'Mais',re:/mais/i,p:[1,2]}];
+const pauseOf=k=>PAUSEN.find(x=>x.re.test(k||''))||null;
+const ffFrei=k=>/grünland|wiese|weide|stillleg|brache|blüh|weihnacht|tanne|wald|kleegras|ackergras|roggen/i.test(k||'');
+/* Hauptkultur für GLÖZ 7: Mais-Mischkulturen zählen als Mais (ab 2026) */
+const hauptK=k=>{k=String(k||'').trim().toLowerCase();if(/mais/.test(k))return 'mais';return k.replace(/\s*\(.*\)\s*$/,'')};
+function ffJahr(s,ej){ej=String(ej);
+  if(s.ff&&s.ff[ej])return {k:s.ff[ej],q:'eingetragen'};
+  const z={};S.massnahmen.filter(m=>m.schlagId===s.id&&ejOf(m)===ej&&m.kultur).forEach(m=>{z[m.kultur]=(z[m.kultur]||0)+1});
+  const best=Object.entries(z).sort((a,b)=>b[1]-a[1])[0];if(best)return {k:best[0],q:'aus Maßnahmen'};
+  if(ej===ejVon(TODAY,'')&&s.kultur)return {k:s.kultur,q:'aktuell'};
+  return null}
+function ffWarn(s,ziel,zj){const out=[];if(!ziel)return out;zj=+zj;
+  /* GLÖZ 7: auf jedem Ackerschlag spätestens im 3. Jahr eine andere Hauptkultur */
+  if(!ffFrei(ziel)&&s.nutz!=='gruen'){const v1=ffJahr(s,zj-1),v2=ffJahr(s,zj-2);
+    if(v1&&v2&&hauptK(v1.k)===hauptK(ziel)&&hauptK(v2.k)===hauptK(ziel))out.push({hart:1,t:`GLÖZ 7: ${ziel} wäre das 3. Jahr in Folge (${zj-2}, ${zj-1}, ${zj}). Spätestens im 3. Jahr muss die Hauptkultur wechseln.`})}
+  const p=pauseOf(ziel);if(p){for(let j=1;j<=p.p[0];j++){const v=ffJahr(s,zj-j);if(v&&p.re.test(v.k)){out.push({t:`Anbaupause ${p.g}: zuletzt ${zj-j} (${v.k}). Empfohlen sind ${p.p[0]===p.p[1]?p.p[0]:p.p[0]+'–'+p.p[1]} Jahre Pause – frühestens wieder ${zj-j+p.p[0]+1}.`});break}}}
+  return out}
+function ffNaechst(s){const zj=+ejVon(TODAY,'')+1,gesperrt=[];
+  PAUSEN.forEach(p=>{for(let j=1;j<=p.p[0];j++){const v=ffJahr(s,zj-j);if(v&&p.re.test(v.k)){gesperrt.push(`${p.g} (ab ${zj-j+p.p[0]+1})`);break}}});
+  const v1=ffJahr(s,zj-1),v2=ffJahr(s,zj-2);if(v1&&v2&&hauptK(v1.k)===hauptK(v2.k)&&!ffFrei(v1.k))gesperrt.unshift(`${v1.k} (GLÖZ 7)`);
+  return gesperrt}
+function ffZeile(s,n=5){const ej=+ejVon(TODAY,'');const L=[];for(let y=ej-n+1;y<=ej;y++){const v=ffJahr(s,y);L.push(`<span class="ffj${y===ej?' jetzt':''}" title="${v?esc(v.q):'keine Angabe'}"><small>${y}</small>${v?esc(v.k):'–'}</span>`)}return `<div class="ffz">${L.join('')}</div>`}
 function fieldInfo(){
   const s=schlag(SEL);
   if(!s)return '<h3>Tippe auf einen Schlag</h3><p class="note">Auf der Karte siehst du alle Schläge in der Farbe ihrer Kultur. Rot umrandet: Wartezeit läuft noch.</p><div class="legend">'+[['Getreide','#e3b457'],['Raps','#f0d23a'],['Grünland','#a6cf8e'],['Stilllegung','#ddd5c3'],['Weihnachtsbäume','#5f9a6e'],['Kultur fehlt','#ebe6dc']].map(([t,c])=>`<span><i style="background:${c}"></i>${t}</span>`).join('')+'</div>';
@@ -161,6 +202,9 @@ function fieldInfo(){
 <p style="margin:0 0 4px">${l?'Letzte Maßnahme: '+esc(ARTEN[l.art]||l.art)+' am '+fmt(l.datum):'Noch keine Maßnahmen'}</p>
 ${lp?`<p style="margin:0 0 4px">Letzte PSM: ${fmt(lp.datum)}${lp.bbch!==''&&lp.bbch!=null?' · BBCH '+esc(lp.bbch):''}</p>`:''}
 ${w&&w.d>=TODAY?`<p style="margin:0 0 4px;color:var(--red);font-weight:600">Wartezeit bis ${fmt(w.d)} (${esc(w.name)})</p>`:''}
+<p class="note" style="margin:8px 0 2px">Fruchtfolge (Erntejahre)</p>${ffZeile(s)}
+${ffWarn(s,s.kultur,ejVon(TODAY,'')).map(x=>`<p class="ffw${x.hart?' hart':''}">${esc(x.t)}</p>`).join('')}
+${(()=>{const g=ffNaechst(s);return g.length?`<p class="note" style="margin:4px 0">Für ${+ejVon(TODAY,'')+1} nicht empfohlen: ${esc(g.join(', '))}</p>`:''})()}
 <div class="acts"><button data-act="newHere" data-id="${esc(s.id)}">Maßnahme erfassen</button><button class="ghost" data-act="showSchlag" data-id="${esc(s.id)}">Journal</button><button class="ghost" data-act="seGo" data-id="${esc(s.id)}">Bearbeiten</button></div>`;
 }
 
@@ -355,6 +399,7 @@ function vJournal(){
   const sel=(k,arr,ph)=>`<select data-jf="${k}">${`<option value="">${ph}</option>`+arr.map(([v,t])=>`<option value="${esc(v)}"${JF[k]===v?' selected':''}>${esc(t)}</option>`).join('')}</select>`;
   return `<h1>Journal</h1><p class="lead">Alle Maßnahmen, neueste zuerst.</p>
 <div class="filters"><label>Schlag${sel('schlag',sorted().map(s=>[s.id,snm(s)]),'Alle Schläge')}</label><label>Art${sel('art',Object.entries(ARTEN),'Alle Arten')}</label><label>Erntejahr${sel('jahr',years.map(y=>[y,y]),'Alle Erntejahre')}</label><label>Suche<input type="search" data-jf="q" value="${esc(JF.q)}" placeholder="Mittel, Anwender …"></label></div>
+${(()=>{const sx=JF.schlag&&schlag(JF.schlag);if(!sx)return '';const g=ffNaechst(sx);return `<div class="card ffcard"><b>Fruchtfolge ${esc(sx.name)}</b>${ffZeile(sx,6)}${ffWarn(sx,sx.kultur,ejVon(TODAY,'')).map(x=>`<p class="ffw${x.hart?' hart':''}">${esc(x.t)}</p>`).join('')}${g.length?`<p class="note" style="margin:4px 0">Für ${+ejVon(TODAY,'')+1} nicht empfohlen: ${esc(g.join(', '))}</p>`:`<p class="note" style="margin:4px 0">Für ${+ejVon(TODAY,'')+1} keine Einschränkung aus der Fruchtfolge.</p>`}<p class="note" style="margin:2px 0 0">Vorjahre fehlen? Unter Schläge › Bearbeiten nachtragen. Anbaupausen sind Faustzahlen (LWK NRW/DLG), GLÖZ 7 ist Pflicht.</p></div>`})()}
 ${list.length?list.map(m=>{const s=schlag(m.schlagId),g=gaps(m),late=m.erfasst&&diff(m.datum,m.erfasst)>30;return `<div class="entry"><div class="d">${fmtS(m.datum)}<small>${m.datum.slice(0,4)} · EJ ${esc(ejOf(m))}${m.uhrzeit?' · '+esc(m.uhrzeit):''}</small></div>
 <div><span class="chip ${m.art==='PSM'?'psm':''}">${ARTEN[m.art]||esc(m.art)}</span> <b>${esc(s?s.name:'unbekannter Schlag')}</b> · ${num(m.flaeche)} ha
 <p>${esc(detail(m))}</p><p>${esc([m.anwender,m.maschine].filter(Boolean).join(' · '))}${m.notiz?' — '+esc(m.notiz):''}</p>
@@ -374,6 +419,9 @@ ${f?`<div class="card"><h3 style="margin-bottom:12px">${f.id?'Schlag bearbeiten'
 <p class="note" style="margin-top:0">${esc(f.name)} · ${num(f.ha)} ha – ${f.own?'Schlag aus MyFarm24'+(f.nr?' (Nr. '+esc(f.nr)+')':'')+(f.geo?', Lage aus der Schlaggrenze.':', ohne Schlaggrenze – bitte FLIK eintragen.'):'Name, Größe und Grenze pflegst du in der Karte. Die Lage für die Dokumentation kommt aus der Feldgrenze.'}</p>
 <div class="row"><label>FLIK (optional)<input data-se="flik" value="${esc(f.flik)}"></label></div>
 <div class="row"><label>Kultur<input list="dl-kult" data-se="kultur" value="${esc(f.kultur)}"></label><label>EPPO-Code<input list="dl-eppo" data-se="eppo" value="${esc(f.eppo)}"></label><label>Sorte<input data-se="sorte" value="${esc(f.sorte)}"></label></div>
+<div class="ffedit"><b>Fruchtfolge – was stand in den Vorjahren hier?</b><p class="note" style="margin:2px 0 6px">Leer lassen, wenn es aus den Maßnahmen kommen soll (grau vorgeschlagen).</p>
+<div class="row">${(()=>{const ej=+ejVon(TODAY,'');let h='';for(let y=ej-5;y<ej;y++){const v=f.id?ffJahr({...f,ff:{}},y):null;h+=`<label>Ernte ${y}<input list="dl-kult" data-ff="${y}" value="${esc((f.ff||{})[y]||'')}" placeholder="${esc(v?v.k:'')}"></label>`}return h})()}</div>
+${ffWarn({...f,ff:f.ff||{}},f.kultur,ejVon(TODAY,'')).map(x=>`<p class="ffw${x.hart?' hart':''}">${esc(x.t)}</p>`).join('')}</div>
 <label><input type="checkbox" data-se="rot" ${f.rot?'checked':''}>Liegt im nitratbelasteten (roten) Gebiet</label><label><input type="checkbox" data-se="gelb" ${f.gelb?'checked':''}>Liegt im phosphatbelasteten (gelben) Gebiet</label>
 <p class="note">EPPO-Codes vor der ersten Kontrolle mit der offiziellen Liste der Behörde abgleichen.</p>
 <div class="acts"><button data-act="seSave">Speichern</button><button class="ghost" data-act="seCancel">Abbrechen</button></div></div>`:`<p class="note">${S.schlaege.length?'Neue Schläge legst du in der Karte an oder importierst sie dort.':KAPP.felderOk()?'Noch keine Felder in der Karte – dort zuerst die Feldgrenzen importieren.':'Du brauchst zusätzlich das Recht „Felder: alle ansehen“, damit die Schläge hier erscheinen.'}</p>`}
@@ -627,6 +675,7 @@ ROOT_ON('input',e=>{
   if(d.f){F[d.f]=t.value;if(d.f==='datum'&&!F.ejHand){F.ej='';const e=$('[data-f="ej"]');if(e)e.value=ejVon(t.value,F.art)}if(d.f==='ej')F.ejHand=true;if(d.f==='duengerId'){render();return}if(d.f==='schlagId'){const s=schlag(t.value);if(s&&!F.flaeche){F.flaeche=String(s.ha);const fi=$('[data-f="flaeche"]');if(fi)fi.value=F.flaeche}}upCheck()}
   else if(d.mr!=null){F.mittel[+d.mr][d.mk]=t.value;if(d.mk==='mittelId'){render();return}upCheck()}
   else if(d.se){SE[d.se]=t.type==='checkbox'?t.checked:t.value}
+  else if(d.ff){SE.ff={...(SE.ff||{})};const v=t.value.trim();if(v)SE.ff[d.ff]=v;else delete SE.ff[d.ff]}
   else if(d.he){S.he[d.he]=t.checked;save(t.checked?'Zusatzauflagen werden geprüft':'Zusatzauflagen werden nicht geprüft')}
   else if(d.de){DE[d.de]=t.type==='checkbox'?t.checked:t.value;if(d.de==='schlagId'){const s=schlag(t.value);if(s){DE.kultur=DE.kultur||kdFor(s);const o=orgVorjahr(s.id,DE.jahr);if(o&&!DE.orgVj)DE.orgVj=String(o)}render();return}if(d.de==='kultur'){render();return}const c=$('#decalc');if(c)c.innerHTML=calcPanel(dbeCalc(DE))}
   else if(d.dg){DG[d.dg]=t.value;if(d.dg==='typ'||d.dg==='einheit'){render();return}}
