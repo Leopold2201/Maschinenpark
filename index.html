@@ -759,7 +759,11 @@ async function kartenFoto(m,file){
   await S.db.doc("maschinen/"+m.id).update({kartenBild:c.toDataURL("image/jpeg",.75),kartenFrei:false})}
 /* Kartenfilter: welche Gruppen angezeigt werden (pro Gerät gemerkt) */
 const KGRP=[{id:"traktoren",name:"Traktoren"},{id:"autos",name:"Autos"},{id:"selbstfahrer",name:"Lader & Drescher"},{id:"geraete",name:"Geräte & Anhänger"}];
-const kAus=()=>{try{return JSON.parse(lsGet("mp_kaus")||"[]")}catch(_){return []}};
+const kAusRoh=()=>{try{return JSON.parse(lsGet("mp_kaus")||"[]")}catch(_){return []}};
+/* „Auf Karte zeigen“ einer Maschine: ihre Gruppe wird immer angezeigt, Bodenzahl/Bodenart/Historisch bleiben aus –
+   ohne die gemerkten Einstellungen zu ändern */
+let KFOKUS=null;
+const kAus=()=>{const a=kAusRoh();return KFOKUS?a.filter(g=>!KFOKUS.includes(g)):a};
 /* Google Maps (Luftbild) – Schlüssel ist auf leopold2201.github.io beschränkt */
 const GKEY="AIzaSyBjECvyM62O8G9p5h0bTBUTltI1oTzykus";let GP=null,GBAD=false;
 function googleLib(){if(GBAD)return Promise.reject();if(window.google&&google.maps&&google.maps.Map)return Promise.resolve();if(GP)return GP;googleLib.log=[];
@@ -937,10 +941,11 @@ async function karte(mid,setzen){
   const m=mid?S.m.find(x=>x.id===mid):null;if(mid&&!m)return;
   const tab=!mid&&!setzen;
   if(tab){if(S.open)closeSheet(true);if(VIEW!=="karte"){VIEW="karte";merkeView();render()}}else{S.open={type:"karte",id:mid||null};const vk=$("#vKarte");if(vk)vk.innerHTML=""}
+  KFOKUS=m&&!setzen?[gruppeOf(m),...(istOldtimer(m)?["oldtimer"]:[])]:null;const kUeber=k=>!KFOKUS&&lsGet(k)==="1";
   const st=m&&m.standort&&m.standort.lat?m.standort:null;
   const kh=`<div class="sheet-head"><div><span class="label">${m?esc(m.name):"Hof"}</span><h2>${setzen?"Standort setzen":"Karte"}</h2></div><button class="ghost" data-act="${m?"back":"close"}">${m?"Zurück":"Schließen"}</button></div>`;
   const kb=`  ${setzen?`<p class="note" style="margin:0">Tippe auf die Karte, wo <b>${esc(m.name)}</b> steht – oder stell dich daneben und nimm <b>📍 Mein Standort</b>.</p>`:""}
-  ${setzen?"":`<div class="kfilter zu" id="kfilter"><button type="button" class="kfbtn" id="kfbtn"><i>👁</i>Anzeige</button>${[...(darf("maschinen")?[...KGRP,{id:"oldtimer",name:"Oldtimer"}]:[]),...(darfFelder()?[{id:"felder",name:"Felder"}]:[]),{id:"orte",name:"Orte"},{id:"hindernisse",name:"Hindernisse"}].map(g=>`<button type="button" class="chip${kAus().includes(g.id)?"":" on"}" data-kg="${g.id}">${g.name}</button>`).join("")}${darfBoden()?`<button type="button" class="chip${lsGet("mp_boden")==="1"?" on":""}" id="k_boden">Bodenzahl</button><button type="button" class="chip${lsGet("mp_bodenart")==="1"&&lsGet("mp_boden")!=="1"?" on":""}" id="k_bart">Bodenart</button>`:""}<button type="button" class="chip${lsGet("mp_alt")==="1"?" on":""}" id="k_alt">Historisch</button></div>`}
+  ${setzen?"":`<div class="kfilter zu" id="kfilter"><button type="button" class="kfbtn" id="kfbtn"><i>👁</i>Anzeige</button>${[...(darf("maschinen")?[...KGRP,{id:"oldtimer",name:"Oldtimer"}]:[]),...(darfFelder()?[{id:"felder",name:"Felder"}]:[]),{id:"orte",name:"Orte"},{id:"hindernisse",name:"Hindernisse"}].map(g=>`<button type="button" class="chip${kAus().includes(g.id)?"":" on"}" data-kg="${g.id}">${g.name}</button>`).join("")}${darfBoden()?`<button type="button" class="chip${kUeber("mp_boden")?" on":""}" id="k_boden">Bodenzahl</button><button type="button" class="chip${kUeber("mp_bodenart")&&!kUeber("mp_boden")?" on":""}" id="k_bart">Bodenart</button>`:""}<button type="button" class="chip${kUeber("mp_alt")?" on":""}" id="k_alt">Historisch</button></div>`}
   <div class="kwrap${tab&&KVOLL?" voll":""}" id="kwrap"><div id="map" class="map"><div class="empty">Karte wird geladen…</div></div>${setzen?"":`<div class="kaltr" id="k_altr" hidden><span>heute</span><input type="range" id="k_altv" min="0" max="100" value="${esc(lsGet("mp_altv")||"100")}" aria-label="Überblenden zwischen heute und früher"><span>1952/53</span></div>`}<div class="kctl">${setzen?"":`<button type="button" id="k_mess"><i>📏</i>Messen</button>`}${setzen||!darfFelder(true)?"":`<button type="button" id="k_ausw"><i>☑</i>Auswählen</button><button type="button" id="k_feldneu"><i>✏️</i>Einzeichnen</button>`}${setzen||!S.canWrite?"":`<button type="button" id="k_ortneu"><i>📍</i>Ort</button>`}${setzen||!darfFelder(true)?"":`<label id="k_imp"><i>📥</i>Import<input type="file" id="k_impf" accept=".zip,.geojson,.json" hidden></label>`}<button type="button" id="kvoll" aria-label="Vollbild">${tab&&KVOLL?"<i>✕</i><span>Schließen</span>":"<i>⛶</i><span>Vollbild</span>"}</button></div>${setzen?"":`<div id="kfeldv"></div>`}</div>
   ${setzen?`<div class="fields"><label class="f full"><span class="label">Wo genau (optional)</span><input id="k_ort" maxlength="80" value="${esc(st?st.ort||"":"")}" placeholder="z. B. Maschinenhalle hinten links"></label></div>
   <p class="err" id="kerr" hidden></p><div class="row"><button type="button" id="k_gps">📍 Mein Standort</button>${st?`<button type="button" class="danger" id="k_del">Entfernen</button>`:""}<button type="button" class="primary" id="k_save" ${st?"":"disabled"}>Speichern</button></div>`
@@ -973,7 +978,7 @@ async function karte(mid,setzen){
     const mk=K.marker(ll,{html:`<div class="kmk${x.id===mid?" kakt":""}"><span class="ktip">${esc(x.name)}</span>${sy.html}</div>`,w:sy.w,h:sy.h,click:setzen?null:()=>oeffne(x)});
     const g=gruppeOf(x),ot=istOldtimer(x);mk.g=g;mk.ot=ot;(grp[g]=grp[g]||[]).push(mk);if(!setzen&&(kAus().includes(g)||(ot&&kAus().includes("oldtimer"))))mk.remove();}
   if(!setzen)$("#kfbtn").addEventListener("click",()=>$("#kfilter").classList.toggle("zu"));
-  if(!setzen)$("#kfilter").addEventListener("click",e=>{const b=e.target.closest("[data-kg]");if(!b)return;const g=b.dataset.kg;let aus=kAus();
+  if(!setzen)$("#kfilter").addEventListener("click",e=>{const b=e.target.closest("[data-kg]");if(!b)return;const g=b.dataset.kg;if(KFOKUS)KFOKUS=KFOKUS.filter(x=>x!==g);let aus=kAus();
     aus=aus.includes(g)?aus.filter(x=>x!==g):[...aus,g];lsSet("mp_kaus",JSON.stringify(aus));b.classList.toggle("on",!aus.includes(g));
     if(g==="orte"||g==="hindernisse")ORTE.filter(mk=>mk.hz===(g==="hindernisse")).forEach(mk=>aus.includes(g)?mk.remove():mk.add());
     if(g==="felder")felder.forEach(([p,lb])=>aus.includes(g)?(p.remove(),lb.remove()):(p.add(),lb.add()));
@@ -1148,9 +1153,9 @@ async function karte(mid,setzen){
     baLegende().then(L=>{const el=$("#k_balist");if(el&&artAn)el.innerHTML=L.map(x=>`<span>${x.img?`<img src="${x.img}" alt="">`:""}<b>${x.k}</b> ${BA_NAME[x.k]}</span>`).join("")})};
   const bodenSetzen=an=>{bodenAn=an;lsSet("mp_boden",an?"1":"0");const b=$("#k_boden");if(b)b.classList.toggle("on",an);if(BE)an?BE.an():BE.aus();if(an&&artAn)artSetzen(false);
     const lg=$("#k_bleg");if(lg)lg.innerHTML=an?`<div class="bleg"><span>Acker-/Grünlandzahl</span><i></i><small><span>0</span><span>50</span><span>105</span></small><small class="note">Erst ab näherem Zoom sichtbar · Punkt antippen zeigt den Wert · Quelle: HLNUG</small></div>`:""};
-  if(!setzen&&$("#k_boden")){$("#k_boden").addEventListener("click",()=>bodenSetzen(!bodenAn));if(lsGet("mp_boden")==="1")bodenSetzen(true)}
-  if(!setzen&&$("#k_alt")){$("#k_alt").addEventListener("click",()=>altSetzen(!altAn));$("#k_altv").addEventListener("input",e=>{if(HD&&HD.op)HD.op(+e.target.value/100);lsSet("mp_altv",e.target.value)});if(lsGet("mp_alt")==="1")altSetzen(true)}
-  if(!setzen&&$("#k_bart")){$("#k_bart").addEventListener("click",()=>artSetzen(!artAn));if(lsGet("mp_bodenart")==="1"&&!bodenAn)artSetzen(true)}
+  if(!setzen&&$("#k_boden")){$("#k_boden").addEventListener("click",()=>bodenSetzen(!bodenAn));if(kUeber("mp_boden"))bodenSetzen(true)}
+  if(!setzen&&$("#k_alt")){$("#k_alt").addEventListener("click",()=>altSetzen(!altAn));$("#k_altv").addEventListener("input",e=>{if(HD&&HD.op)HD.op(+e.target.value/100);lsSet("mp_altv",e.target.value)});if(kUeber("mp_alt"))altSetzen(true)}
+  if(!setzen&&$("#k_bart")){$("#k_bart").addEventListener("click",()=>artSetzen(!artAn));if(kUeber("mp_bodenart")&&!bodenAn)artSetzen(true)}
   const bodenZeigen=async ll=>{const el=kPanel();if(!el)return;el.innerHTML=`<div class="kfinfo"><div><b>Bodenzahl</b><small id="kb_w">wird abgefragt…</small></div><button type="button" class="ghost" id="kb_x">✕</button></div>`;
     $("#kb_x").addEventListener("click",()=>{el.innerHTML=""});const w=await bsWert(ll);const z=$("#kb_w");if(!z)return;
     z.textContent=w===undefined?"Konnte nicht abgefragt werden (Netz oder Dienst nicht erreichbar).":w?`Acker-/Grünlandzahl ${bsText(w)}`:"An dieser Stelle keine Angabe (z. B. Wald, Hof, Weg)."};
@@ -2312,6 +2317,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.4.1",d:"17.12.2026",n:[["„Auf Karte zeigen“ bei einer Maschine: Maschine ist immer sichtbar, Bodenzahl, Bodenart und Historisch bleiben dabei aus"]]},
  {v:"5.4.0",d:"16.12.2026",n:[["Kartei: Fruchtfolge je Schlag (letzte Erntejahre), Warnung bei Anbaupausen und GLÖZ 7, Vorjahre nachtragen","kartei"],["Kalender-Abo: Sperrzeiten nur noch als Beginn und Ende"]]},
  {v:"5.3.1",d:"16.12.2026",n:[["Wetter-Messwerte werden im Gerät zwischengespeichert – spart Datenbank-Lesezugriffe","wetter"],["Erinnerungen und Kohl-Liste kommen zuverlässig zur richtigen Uhrzeit, auch wenn GitHub spät startet"]]},
  {v:"5.3.0",d:"16.12.2026",n:[["Kalender-Abo: Hof-Termine automatisch im Handy-Kalender (Google, Samsung, iPhone)"]]},
