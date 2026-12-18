@@ -89,6 +89,7 @@ service cloud.firestore {
     // Einstellungen
     match /meta/zugang      { allow read: if angemeldet(); allow write: if admin(); }
     match /meta/hof         { allow read: if voll() || aktiv(); allow write: if schreibt('karte'); }
+    match /meta/fristen     { allow read: if voll() || aktiv(); allow write: if schreibt('kalender'); }
     match /meta/{id}        { allow read: if voll() || aktiv(); allow write: if voll(); }
 
     // Wetterstation: Station schreibt Messwerte, alle aktiven Nutzer lesen

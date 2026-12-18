@@ -22,7 +22,7 @@ export function start() {
 export const ARTEN = {
   tuev:    { recht: "maschinen", standard: true },
   wartung: { recht: "maschinen", standard: false },
-  fristen: { recht: "voll",      standard: true },
+  fristen: { recht: "kalender",  standard: true },
   hof:     { recht: "hof",       standard: true },   // eigene Aufträge kommen auch ohne Hof-Recht
   kohl:    { recht: "kohl",      standard: true },
   wetter:  { recht: "wetter",    standard: false },  // nur auf ausdrücklichen Wunsch
