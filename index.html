@@ -1787,6 +1787,8 @@ document.addEventListener("click",async e=>{
   const o=e.target.closest("[data-open]");
   if(o&&!S.open){S.open={type:"detail",id:o.dataset.open};drawDetail();return}
   const a=e.target.closest("[data-act]");
+  /* Kartei und Wetter haben eigene Knöpfe mit data-act (z. B. „edit“) – die gehören nicht zu den Maschinen */
+  if(a&&e.composedPath().some(n=>n&&(n.id==="vKartei"||n.id==="vWetter")))return;
   if(a){const act=a.dataset.act,id=S.open&&S.open.id;
     if(act==="close")closeSheet();
     if(act==="ksetzen"&&id){karte(id,true);return}
@@ -2317,6 +2319,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.4.2",d:"18.12.2026",n:[["Kartei: „Ergänzen“ öffnete zusätzlich das Fenster „Neue Maschine“ – behoben","kartei"]]},
  {v:"5.4.1",d:"17.12.2026",n:[["„Auf Karte zeigen“ bei einer Maschine: Maschine ist immer sichtbar, Bodenzahl, Bodenart und Historisch bleiben dabei aus"]]},
  {v:"5.4.0",d:"16.12.2026",n:[["Kartei: Fruchtfolge je Schlag (letzte Erntejahre), Warnung bei Anbaupausen und GLÖZ 7, Vorjahre nachtragen","kartei"],["Kalender-Abo: Sperrzeiten nur noch als Beginn und Ende"]]},
  {v:"5.3.1",d:"16.12.2026",n:[["Wetter-Messwerte werden im Gerät zwischengespeichert – spart Datenbank-Lesezugriffe","wetter"],["Erinnerungen und Kohl-Liste kommen zuverlässig zur richtigen Uhrzeit, auch wenn GitHub spät startet"]]},
