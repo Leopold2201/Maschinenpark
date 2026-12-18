@@ -246,7 +246,7 @@ function waitUntil(sid){
 const lastOf=(sid,art)=>S.massnahmen.filter(m=>m.schlagId===sid&&(!art||m.art===art)).sort((a,b)=>b.datum.localeCompare(a.datum))[0];
 
 /* Ansicht */
-const VIEWS={start:'Übersicht',erfassen:'Erfassen',journal:'Journal',schlaege:'Schläge',mittel:'Mittel & Lager',duengung:'Düngung',export:'Export'};
+const VIEWS={bbch:'BBCH nachtragen',start:'Übersicht',erfassen:'Erfassen',journal:'Journal',schlaege:'Schläge',mittel:'Mittel & Lager',duengung:'Düngung',export:'Export'};
 let view='start';
 const blankF=()=>({id:null,art:'PSM',datum:TODAY,uhrzeit:'',schlagId:'',flaeche:'',anwender:S.anwender[0]||'',maschine:'',mittel:[{mittelId:'',menge:''}],bbch:'',wasser:'',beschreibung:'',notiz:'',duengerId:'',dmenge:''});
 let F=blankF(),QT='',aiNote='',aiBusy=false;
@@ -257,9 +257,9 @@ let SE=null,ME=null,pendingDel=null,EX={jahr:EJ0,schlag:''},exOut='';
 function render(){
   if(KAPP.view()!=='kartei')return;
   if(!darfKartei()){R0.innerHTML='<p class="note">Kein Zugriff auf die Schlagkartei.</p>';return}
-  const body=READY?({start:vStart,erfassen:vErfassen,journal:vJournal,schlaege:vSchlaege,mittel:vMittel,duengung:vDuengung,export:vExport})[view]():'<p class="note">Kartei wird geladen …</p>';
+  const body=READY?({bbch:vBbch,start:vStart,erfassen:vErfassen,journal:vJournal,schlaege:vSchlaege,mittel:vMittel,duengung:vDuengung,export:vExport})[view]():'<p class="note">Kartei wird geladen …</p>';
   if(KM){try{KMV={c:KM.center(),z:KM.zoom()}}catch(e){}KM=null;KPOLY={}}
-  R0.innerHTML=`<div class="khead"><h2>Schlagkartei</h2><span class="ksync">${esc(statusTxt())}</span></div><nav class="kvnav" aria-label="Schlagkartei">${Object.entries(VIEWS).map(([k,v])=>`<button type="button" data-kv="${k}" class="${k===view?'on':''}">${v}</button>`).join('')}</nav><div class="kmain">${body}</div>`;
+  R0.innerHTML=`<div class="khead"><h2>Schlagkartei</h2><span class="ksync">${esc(statusTxt())}</span></div><nav class="kvnav" aria-label="Schlagkartei">${Object.entries(VIEWS).filter(([k])=>k!=='bbch').map(([k,v])=>`<button type="button" data-kv="${k}" class="${k===view?'on':''}">${v}</button>`).join('')}</nav><div class="kmain">${body}</div>`;
   if(view==='start'&&READY)initMap();
   if(typeof VIEW!=='undefined'&&VIEW==='kartei')KarteiTally();
 }
@@ -336,6 +336,73 @@ function baueM(grp){
     return gaps(m).length}
 function maschChips(F){const M=KAPP.masch();if(!M.length)return '';const sel=mListe(F.maschine),G={};M.forEach(m=>(G[m.kat]=G[m.kat]||[]).push(m));
   return `<div class="mchips" role="group" aria-label="Maschinen aus dem Maschinenpark">${Object.entries(G).map(([k,L])=>`<div class="mgrp"><span class="note">${esc(k)}</span><div>${L.map(m=>`<button type="button" class="mchip${sel.includes(m.name)?' on':''}" aria-pressed="${sel.includes(m.name)}" data-act="mtog" data-v="${esc(m.name)}">${esc(m.name)}</button>`).join('')}</div></div>`).join('')}</div>`}
+/* ── BBCH-Leitfaden je Kultur (nach BBCH-Monografie, JKI 2018, CC BY 4.0) ──
+   Bilder: bbch/<kultur>-<code>.png, falls vorhanden (BBCH_BILD) – sonst nur Text. */
+const BBCH_G={
+ getreide:{n:'Getreide',l:'Weizen, Gerste, Roggen, Triticale, Hafer',re:/weizen|gerste|roggen|triticale|hafer|dinkel|getreide/i,s:[
+  ['00','Trockener Samen','Saatgut vor der Aussaat'],['09','Auflaufen','Keimscheide (Koleoptile) durchbricht die Bodenoberfläche'],['10','Erstes Blatt','erstes Laubblatt tritt aus der Keimscheide'],
+  ['11','1-Blatt-Stadium','erstes Laubblatt entfaltet'],['12','2-Blatt-Stadium','2 Laubblätter entfaltet'],['13','3-Blatt-Stadium','3 Laubblätter entfaltet'],
+  ['21','Beginn Bestockung','erster Bestockungstrieb sichtbar'],['25','Mitte Bestockung','5 Bestockungstriebe sichtbar'],['29','Ende Bestockung','maximale Zahl an Bestockungstrieben'],
+  ['30','Beginn Schossen','Triebe richten sich auf, Ähre mind. 1 cm über dem Bestockungsknoten'],['31','1-Knoten-Stadium','1. Knoten mind. 1 cm über dem Bestockungsknoten'],['32','2-Knoten-Stadium','2. Knoten mind. 2 cm über dem 1. Knoten'],
+  ['37','Fahnenblatt erscheint','letztes Blatt (Fahnenblatt) gerade sichtbar, noch eingerollt'],['39','Fahnenblatt entfaltet','Blatthäutchen des Fahnenblatts sichtbar'],
+  ['43','Ähre im Halm','Blattscheide des Fahnenblatts schwillt an'],['47','Blattscheide öffnet sich','Blattscheide des Fahnenblatts öffnet sich'],['49','Grannenspitzen','erste Grannen sichtbar (Grannensorten)'],
+  ['51','Beginn Ährenschieben','Ährenspitze tritt aus der Blattscheide'],['55','Mitte Ährenschieben','halbe Ähre ausgetreten'],['59','Ende Ährenschieben','Ähre vollständig sichtbar'],
+  ['61','Beginn Blüte','erste Staubbeutel sichtbar'],['65','Vollblüte','die Hälfte der Staubbeutel reif'],['69','Ende Blüte','alle Ährchen haben geblüht'],
+  ['71','Kornbildung','Korninhalt wässrig'],['75','Milchreife','Korninhalt milchig'],['85','Teigreife','Korninhalt weich, aber trocken'],['87','Gelbreife','Fingernagel-Eindruck bleibt'],
+  ['89','Vollreife','Korn hart, kaum mit dem Daumennagel zu brechen'],['92','Totreife','Korn hart, nicht mehr einzudrücken'],['99','Erntegut','']]},
+ raps:{n:'Raps',l:'Winterraps, Sommerraps, Rübsen',re:/raps|rübsen/i,s:[
+  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet',''],
+  ['12','2-Blatt-Stadium','2 Laubblätter entfaltet'],['14','4-Blatt-Stadium','4 Laubblätter entfaltet'],['16','6-Blatt-Stadium','6 Laubblätter entfaltet'],['18','8-Blatt-Stadium','8 Laubblätter entfaltet'],['19','9 und mehr Blätter',''],
+  ['30','Beginn Längenwachstum','Pflanze beginnt sich zu strecken'],['31','1 Internodium gestreckt',''],['33','3 Internodien gestreckt',''],['39','9 und mehr Internodien',''],
+  ['50','Knospen umschlossen','Blütenanlagen noch von Blättern umschlossen'],['51','Grüne Knospe','Blütenknospen von oben sichtbar'],['53','Knospen über den Blättern','Blütenknospen überragen die obersten Blätter'],
+  ['55','Einzelknospen Haupttrieb','Einzelknospen am Haupttrieb sichtbar, noch geschlossen'],['57','Einzelknospen Seitentriebe','Einzelknospen an Seitentrieben sichtbar, noch geschlossen'],['59','Gelbe Knospe','erste Blütenblätter sichtbar, Knospen noch geschlossen'],
+  ['60','Erste Blüten offen',''],['61','Beginn Blüte','10 % der Blüten am Haupttrieb offen'],['65','Vollblüte','50 % der Blüten am Haupttrieb offen, ältere Blütenblätter fallen ab'],
+  ['67','Abgehende Blüte','Mehrzahl der Blütenblätter abgefallen'],['69','Ende Blüte',''],
+  ['71','Schotenbildung','10 % der Schoten haben ihre Endgröße'],['75','Halbe Schotengröße','50 % der Schoten haben ihre Endgröße'],['79','Schoten ausgebildet','fast alle Schoten haben ihre Endgröße'],
+  ['80','Beginn Reife','Samen grün, füllen die Schote aus'],['81','10 % Schoten reif','Samen schwarz und hart'],['85','50 % Schoten reif','Samen schwarz und hart'],['89','Vollreife','fast alle Schoten reif, Samen schwarz und hart'],
+  ['97','Pflanze abgestorben',''],['99','Erntegut','']]},
+ kohl:{n:'Kohl',l:'Weißkohl, Rotkohl, Wirsing, Rosenkohl',re:/kohl|wirsing/i,s:[
+  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet',''],
+  ['11','1-Blatt-Stadium','erstes Laubblatt entfaltet'],['12','2-Blatt-Stadium',''],['13','3-Blatt-Stadium',''],['15','5-Blatt-Stadium',''],['19','9 und mehr Blätter',''],
+  ['41','Beginn Kopfbildung','Kopfkohl: die jüngsten Blätter entfalten sich nicht mehr. Rosenkohl: erste Röschen in den Blattachseln'],
+  ['43','Kopf/Röschen 30 %','30 % der typischen Größe erreicht'],['45','Kopf/Röschen 50 %','50 % der typischen Größe erreicht'],['47','Kopf/Röschen 70 %','70 % der typischen Größe erreicht'],
+  ['49','Erntereif','typische Größe, Form und Festigkeit erreicht']]},
+ ackerbohne:{n:'Ackerbohne',l:'Ackerbohne, Erbse (ähnlich)',re:/ackerbohne|bohne|erbse/i,s:[
+  ['00','Trockener Samen',''],['09','Auflaufen','Spross durchbricht die Bodenoberfläche'],['10','Schuppenblätter','Paar Schuppenblätter sichtbar'],
+  ['11','1-Blatt-Stadium','erstes Laubblatt entfaltet'],['13','3-Blatt-Stadium','3 Laubblätter entfaltet'],['15','5-Blatt-Stadium',''],['19','9 und mehr Blätter',''],
+  ['30','Beginn Längenwachstum',''],['31','1 Internodium gestreckt',''],['35','5 Internodien gestreckt',''],['39','9 und mehr Internodien',''],
+  ['51','Erste Blütenknospen','erste Blütenknospen außerhalb der Blätter sichtbar'],['59','Blütenblätter sichtbar','Blüten noch geschlossen'],
+  ['60','Erste Blüten offen',''],['61','Beginn Blüte',''],['65','Vollblüte',''],['69','Ende Blüte',''],
+  ['71','Hülsenbildung','10 % der Hülsen haben ihre typische Länge'],['79','Hülsen ausgebildet','fast alle Hülsen haben ihre typische Länge'],
+  ['81','Beginn Reife','10 % der Hülsen reif, Samen hart'],['85','50 % Hülsen reif',''],['89','Vollreife','fast alle Hülsen reif und schwarz'],['97','Pflanze abgestorben',''],['99','Erntegut','']]}};
+let BBCH_BILD={};fetch('bbch/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{BBCH_BILD=j||{}}).catch(()=>{});
+const bbchKult=k=>Object.keys(BBCH_G).find(c=>BBCH_G[c].re.test(k||''))||'';
+const bbchText=(k,v,cc)=>{if(v===''||v==null)return '';const c=cc||bbchKult(k),n=String(v).padStart(2,'0');if(!c)return '';const st=BBCH_G[c].s.find(x=>x[0]===n);return st?`${st[1]}${st[2]?' – '+st[2]:''}`:''};
+let BG=null;   // offener Leitfaden: {c, ziel(v)}
+function bbchGuide(kultur,ziel,aktuell){BG={c:bbchKult(kultur)||'getreide',ziel,akt:aktuell==null||aktuell===''?'':String(aktuell).padStart(2,'0'),kultur};zeichneGuide()}
+function zeichneGuide(){let el=document.getElementById('bbchG');if(!BG){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='bbchG';el.className='bbchg';document.body.append(el)}
+  const g=BBCH_G[BG.c],bild=BBCH_BILD[BG.c]||{};
+  el.innerHTML=`<div class="bbchg-in" role="dialog" aria-label="BBCH-Leitfaden"><div class="bbchg-h"><b>BBCH-Stadien</b><button type="button" class="ghost" data-bg="zu">Schließen</button></div>
+  <div class="bbchg-tabs">${Object.entries(BBCH_G).map(([k,v])=>`<button type="button" class="${k===BG.c?'on':''}" data-bg="c" data-c="${k}">${esc(v.n)}</button>`).join('')}</div>
+  <p class="note" style="margin:4px 0 8px">${esc(g.l)}${BG.kultur&&!g.re.test(BG.kultur)?` · Kultur des Schlags: ${esc(BG.kultur)}`:''}. Stadium antippen, um es zu übernehmen.</p>
+  <div class="bbchg-l">${g.s.map(([c,t,d])=>`<button type="button" class="bbchg-s${c===BG.akt?' on':''}" data-bg="w" data-v="${c}">${bild[c]?`<img src="bbch/${esc(bild[c])}" alt="" loading="lazy">`:''}<b>${c}</b><span><strong>${esc(t)}</strong>${d?`<small>${esc(d)}</small>`:''}</span></button>`).join('')}</div>
+  <p class="note" style="margin:8px 0 0">Nach der BBCH-Monografie des Julius Kühn-Instituts (2018, CC BY 4.0). Maßgeblich bleibt die Zulassung des Mittels.</p></div>`;
+  const on=el.querySelector('.bbchg-s.on');if(on)on.scrollIntoView({block:'center'})}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-bg]');if(!b){if(BG&&e.target.id==='bbchG'){BG=null;zeichneGuide()}return}
+  const a=b.dataset.bg;if(a==='zu'){BG=null}else if(a==='c'){BG.c=b.dataset.c}else if(a==='w'){const z=BG.ziel,c=BG.c;BG=null;zeichneGuide();z(b.dataset.v,c);return}zeichneGuide()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&BG){BG=null;zeichneGuide();e.stopPropagation()}},true);
+/* ── BBCH sammeln nachtragen: PSM-Einträge ohne BBCH, gruppiert nach Tag und Kultur ── */
+let BBN={};   // eingetippte Werte je Gruppe
+function bbchGruppen(){const g={};psmAll().filter(m=>m.bbch===''||m.bbch==null).forEach(m=>{const s=schlag(m.schlagId),k=m.kultur||(s&&s.kultur)||'ohne Kultur',key=m.datum+'|'+k;(g[key]=g[key]||{key,datum:m.datum,kultur:k,ms:[]}).ms.push(m)});
+  return Object.values(g).sort((a,b)=>b.datum.localeCompare(a.datum))}
+function vBbch(){const G=bbchGruppen();
+  return `<h1>BBCH nachtragen</h1><p class="lead">${G.length?`${G.reduce((t,x)=>t+x.ms.length,0)} Pflanzenschutz-Einträge ohne BBCH, zusammengefasst nach Tag und Kultur. Ein Wert gilt für alle Schläge der Zeile.`:'Bei allen Pflanzenschutz-Einträgen ist ein BBCH-Stadium eingetragen.'}</p>
+  ${G.length?`<div class="card list">${G.map(x=>{const ep=eppoOf(x.kultur),mis=[...new Set(x.ms.flatMap(m=>(m.mittel||[]).map(y=>y.mittelId)))].map(mittel).filter(Boolean),rg=mis.map(mi=>bbchOf(mi,ep)).filter(Boolean);
+    const v=BBN[x.key]??'',tx=bbchText(x.kultur,v);
+    return `<div class="it bbn"><div><b>${fmt(x.datum)} · ${esc(x.kultur)}</b><br><span class="note">${x.ms.map(m=>{const s=schlag(m.schlagId);return esc(s?s.name:'?')}).join(', ')}${mis.length?' · '+esc(mis.map(m=>m.name).join(' + ')):''}${rg.length?` · Zulassung BBCH ${Math.max(...rg.map(r=>r[0]))}–${Math.min(...rg.map(r=>r[1]))}`:''}</span>${tx?`<br><span class="note">→ ${esc(tx)}</span>`:''}</div>
+    <div class="bbn-e"><input inputmode="numeric" maxlength="2" data-bbn="${esc(x.key)}" value="${esc(v)}" placeholder="BBCH" aria-label="BBCH für ${esc(x.kultur)} am ${fmt(x.datum)}"><button type="button" class="ghost small" data-act="bbnG" data-id="${esc(x.key)}" title="Stadien ansehen">📖</button><button type="button" class="small" data-act="bbnOk" data-id="${esc(x.key)}">Übernehmen</button></div></div>`}).join('')}</div>`:''}
+  <p><button type="button" class="ghost" data-kv="start">Zurück zur Übersicht</button></p>`}
 function vStart(){
   const yr=EJ0;
   const psm=psmAll().filter(m=>ejOf(m)===yr);
@@ -356,6 +423,7 @@ ${mp?`<div class="grid2 mapwrap${KVOLL?' kvoll':''}"><div class="kmw"><div id="k
 <div class="kpi ${low.length?'warn':''}"><strong>${low.length}</strong><small>Mittel mit negativem Lagerbestand</small></div></div>
 ${anbau()}
 ${left>0?`<div class="count"><strong>${left} Tage</strong><span>bis zum 1.1.2027 – ab dann muss die Dokumentation elektronisch und maschinenlesbar sein. Diese Kartei exportiert schon jetzt im passenden Format.</span></div>`:''}
+${(()=>{const n=psmAll().filter(m=>m.bbch===''||m.bbch==null).length;return n?`<div class="banner">Bei ${n} Pflanzenschutz-Einträgen fehlt das BBCH-Stadium. <button type="button" class="small" data-kv="bbch">Gesammelt nachtragen</button></div>`:''})()}
 <h2>Offene Pflichtangaben</h2>
 ${bad.length?`<div class="card">${bad.map(m=>{const s=schlag(m.schlagId);return `<div class="list"><div class="it"><div><b>${fmt(m.datum)} · ${esc(s?s.name:'?')}</b><br><span class="note">Fehlt: ${gaps(m).map(g=>esc(g.label)).join(', ')}</span></div><button class="small" data-act="edit" data-id="${esc(m.id)}">Ergänzen</button></div></div>`}).join('')}</div>`:'<div class="empty">Alles vollständig. So soll es bei einer Kontrolle aussehen.</div>'}`;
 }
@@ -373,7 +441,7 @@ ${F.multi?multiPanel(F):`<div class="row"><label>Schlag<select data-f="schlagId"
 <datalist id="dl-anw">${S.anwender.map(a=>`<option value="${esc(a)}">`).join('')}</datalist><datalist id="dl-ma">${maschVorschlag().map(a=>`<option value="${esc(a)}">`).join('')}</datalist>
 ${isP?`<h3 style="margin:8px 0 10px">Mittel und Aufwand je ha</h3>${S.mittel.length?'':'<p class="banner">Noch keine Mittel angelegt – zuerst unter <a href="#" data-kv="mittel">Mittel & Lager</a> eintragen.</p>'}${F.mittel.map((x,i)=>{const mi=mittel(x.mittelId);return `<div class="mrow"><label style="margin:0">Mittel<select data-mr="${i}" data-mk="mittelId">${opt(S.mittel.map(m=>[m.id,m.name]),x.mittelId,'Mittel wählen')}</select></label><label style="margin:0">${mi?esc(mi.einheit):'Menge'}/ha<input inputmode="decimal" data-mr="${i}" data-mk="menge" value="${esc(x.menge)}"></label><button class="ghost small" data-act="mdel" data-i="${i}" aria-label="Mittel entfernen" ${F.mittel.length<2?'disabled':''}>✕</button></div>`}).join('')}
 <button class="ghost small" data-act="madd">+ weiteres Mittel (Tankmischung)</button>
-<div class="row" style="margin-top:14px"><label>BBCH-Stadium<input inputmode="numeric" data-f="bbch" value="${esc(F.bbch)}"></label><label>Wasser (l/ha)<input inputmode="decimal" data-f="wasser" value="${esc(F.wasser)}"></label></div>`
+<div class="row" style="margin-top:14px"><label>BBCH-Stadium<span class="bbch-in"><input inputmode="numeric" data-f="bbch" value="${esc(F.bbch)}"><button type="button" class="ghost small" data-act="bbchG" title="Stadien mit Beschreibung ansehen">📖 Stadien</button></span><small class="note" id="bbchTx">${esc(bbchText(F.kultur||(schlag(F.schlagId)||{}).kultur,F.bbch))}</small></label><label>Wasser (l/ha)<input inputmode="decimal" data-f="wasser" value="${esc(F.wasser)}"></label></div>`
 :F.art==='Duengung'?`<div class="row"><label>Düngemittel<select data-f="duengerId">${opt(S.duenger.map(d=>[d.id,d.name]),F.duengerId,'Dünger wählen')}</select></label><label>Menge je ha${duenger(F.duengerId)?' ('+esc(duenger(F.duengerId).einheit)+')':''}<input inputmode="decimal" data-f="dmenge" value="${esc(F.dmenge)}"></label></div><label>Bemerkung<input data-f="beschreibung" value="${esc(F.beschreibung)}" placeholder="z. B. Schleppschlauch, sofort eingearbeitet"></label>`:`<label>Was wurde gemacht?<input data-f="beschreibung" value="${esc(F.beschreibung)}" placeholder="${F.art==='Duengung'?'z. B. Schweinegülle 20 m³/ha':F.art==='Aussaat'?'z. B. Winterweizen 180 kg/ha':F.art==='Ernte'?'z. B. 8,4 t/ha, 14 % Feuchte':'Beschreibung'}"></label>`}
 <label>Notiz<textarea data-f="notiz" style="min-height:60px">${esc(F.notiz)}</textarea></label>
 <div class="acts"><button data-act="saveM">${F.id?'Änderungen speichern':'Eintrag speichern'}</button><button class="ghost" data-act="resetF">${F.id?'Abbrechen':'Leeren'}</button></div></div>
@@ -672,7 +740,8 @@ const normDate=v=>{v=String(v||'').trim();let m=v.match(/^(\d{4})-(\d{2})-(\d{2}
 ROOT_ON('input',e=>{
   const t=e.target,d=t.dataset;
   if(t.id==='qtext'){QT=t.value;return}
-  if(d.f){F[d.f]=t.value;if(d.f==='datum'&&!F.ejHand){F.ej='';const e=$('[data-f="ej"]');if(e)e.value=ejVon(t.value,F.art)}if(d.f==='ej')F.ejHand=true;if(d.f==='duengerId'){render();return}if(d.f==='schlagId'){const s=schlag(t.value);if(s&&!F.flaeche){F.flaeche=String(s.ha);const fi=$('[data-f="flaeche"]');if(fi)fi.value=F.flaeche}}upCheck()}
+  if(d.bbn!=null){BBN[d.bbn]=t.value;return}
+  if(d.f){F[d.f]=t.value;if(d.f==='bbch'){const tx=$('#bbchTx');if(tx)tx.textContent=bbchText(F.kultur||(schlag(F.schlagId)||{}).kultur,t.value)}if(d.f==='datum'&&!F.ejHand){F.ej='';const e=$('[data-f="ej"]');if(e)e.value=ejVon(t.value,F.art)}if(d.f==='ej')F.ejHand=true;if(d.f==='duengerId'){render();return}if(d.f==='schlagId'){const s=schlag(t.value);if(s&&!F.flaeche){F.flaeche=String(s.ha);const fi=$('[data-f="flaeche"]');if(fi)fi.value=F.flaeche}}upCheck()}
   else if(d.mr!=null){F.mittel[+d.mr][d.mk]=t.value;if(d.mk==='mittelId'){render();return}upCheck()}
   else if(d.se){SE[d.se]=t.type==='checkbox'?t.checked:t.value}
   else if(d.ff){SE.ff={...(SE.ff||{})};const v=t.value.trim();if(v)SE.ff[d.ff]=v;else delete SE.ff[d.ff]}
@@ -739,6 +808,10 @@ ROOT_ON('click',e=>{
   if(a==='del'){if(pendingDel!==id){pendingDel=id;render();return}const i=S.massnahmen.findIndex(x=>x.id===id);if(i<0)return;const [rm]=S.massnahmen.splice(i,1);pendingDel=null;save('Eintrag gelöscht',()=>{S.massnahmen.splice(i,0,rm);save('Eintrag wiederhergestellt')});return}
   if(a==='pick'){pick(id);return}
   if(a==='kvoll'){kVoll(!KVOLL);return}
+  if(a==='bbchG'){bbchGuide(F.kultur||(schlag(F.schlagId)||{}).kultur,(v,c)=>{F.bbch=String(+v);const i=$('[data-f="bbch"]');if(i)i.value=F.bbch;const tx=$('#bbchTx');if(tx)tx.textContent=bbchText(F.kultur||(schlag(F.schlagId)||{}).kultur,F.bbch,c)},F.bbch);return}
+  if(a==='bbnG'){const x=bbchGruppen().find(g=>g.key===id);if(x)bbchGuide(x.kultur,v=>{BBN[id]=String(+v);render()},BBN[id]);return}
+  if(a==='bbnOk'){const x=bbchGruppen().find(g=>g.key===id),v=pn(BBN[id]);if(!x)return;if(v==null||v<0||v>99){toast('Bitte ein BBCH-Stadium zwischen 0 und 99 eingeben.');return}
+    x.ms.forEach(m=>{m.bbch=v});delete BBN[id];save(`BBCH ${v} bei ${x.ms.length} Eintr${x.ms.length>1?'ägen':'ag'} nachgetragen`);render();return}
   if(a==='newHere'){const s=schlag(id);F=blankF();F.schlagId=id;F.flaeche=s?String(s.ha):'';go('erfassen');return}
   if(a==='seGo'){NEXT_SE={...schlag(id)};go('schlaege');return}
   if(a==='bulkClear'){BULK.clear();render();return}
