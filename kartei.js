@@ -340,41 +340,62 @@ function maschChips(F){const M=KAPP.masch();if(!M.length)return '';const sel=mLi
    Bilder: bbch/<kultur>-<code>.png, falls vorhanden (BBCH_BILD) – sonst nur Text. */
 const BBCH_G={
  getreide:{n:'Getreide',l:'Weizen, Gerste, Roggen, Triticale, Hafer',re:/weizen|gerste|roggen|triticale|hafer|dinkel|getreide/i,s:[
-  ['00','Trockener Samen','Saatgut vor der Aussaat'],['09','Auflaufen','Keimscheide (Koleoptile) durchbricht die Bodenoberfläche'],['10','Erstes Blatt','erstes Laubblatt tritt aus der Keimscheide'],
-  ['11','1-Blatt-Stadium','erstes Laubblatt entfaltet'],['12','2-Blatt-Stadium','2 Laubblätter entfaltet'],['13','3-Blatt-Stadium','3 Laubblätter entfaltet'],
-  ['21','Beginn Bestockung','erster Bestockungstrieb sichtbar'],['25','Mitte Bestockung','5 Bestockungstriebe sichtbar'],['29','Ende Bestockung','maximale Zahl an Bestockungstrieben'],
-  ['30','Beginn Schossen','Triebe richten sich auf, Ähre mind. 1 cm über dem Bestockungsknoten'],['31','1-Knoten-Stadium','1. Knoten mind. 1 cm über dem Bestockungsknoten'],['32','2-Knoten-Stadium','2. Knoten mind. 2 cm über dem 1. Knoten'],
-  ['37','Fahnenblatt erscheint','letztes Blatt (Fahnenblatt) gerade sichtbar, noch eingerollt'],['39','Fahnenblatt entfaltet','Blatthäutchen des Fahnenblatts sichtbar'],
-  ['43','Ähre im Halm','Blattscheide des Fahnenblatts schwillt an'],['47','Blattscheide öffnet sich','Blattscheide des Fahnenblatts öffnet sich'],['49','Grannenspitzen','erste Grannen sichtbar (Grannensorten)'],
-  ['51','Beginn Ährenschieben','Ährenspitze tritt aus der Blattscheide'],['55','Mitte Ährenschieben','halbe Ähre ausgetreten'],['59','Ende Ährenschieben','Ähre vollständig sichtbar'],
-  ['61','Beginn Blüte','erste Staubbeutel sichtbar'],['65','Vollblüte','die Hälfte der Staubbeutel reif'],['69','Ende Blüte','alle Ährchen haben geblüht'],
-  ['71','Kornbildung','Korninhalt wässrig'],['75','Milchreife','Korninhalt milchig'],['85','Teigreife','Korninhalt weich, aber trocken'],['87','Gelbreife','Fingernagel-Eindruck bleibt'],
-  ['89','Vollreife','Korn hart, kaum mit dem Daumennagel zu brechen'],['92','Totreife','Korn hart, nicht mehr einzudrücken'],['99','Erntegut','']]},
+  ['00','Trockener Samen',''],['05','Keimwurzel ausgetreten','Keimwurzel aus dem Samen ausgetreten'],['07','Keimscheide ausgetreten','Keimscheide (Koleoptile) aus dem Samen ausgetreten'],
+  ['09','Auflaufen','Keimscheide durchbricht die Bodenoberfläche; Blatt an der Spitze der Koleoptile gerade sichtbar'],
+  ['10','Erstes Blatt','erstes Blatt aus der Koleoptile ausgetreten'],['11','1-Blatt-Stadium','1. Laubblatt entfaltet, Spitze des 2. Blattes sichtbar'],['12','2-Blatt-Stadium','2. Laubblatt entfaltet, Spitze des 3. Blattes sichtbar'],
+  ['13','3-Blatt-Stadium','3. Laubblatt entfaltet, Spitze des 4. Blattes sichtbar'],['19','9 und mehr Blätter','9 und mehr Laubblätter entfaltet'],
+  ['21','Beginn Bestockung','erster Bestockungstrieb sichtbar'],['22','2 Bestockungstriebe',''],['23','3 Bestockungstriebe',''],['29','Ende Bestockung','maximale Anzahl der Bestockungstriebe erreicht'],
+  ['30','Beginn Schossen','Haupttrieb und Bestockungstriebe stark aufgerichtet, beginnen sich zu strecken. Ährenspitzen mind. 1 cm vom Bestockungsknoten entfernt'],
+  ['31','1-Knoten-Stadium','1. Knoten dicht über der Bodenoberfläche wahrnehmbar, mind. 1 cm vom Bestockungsknoten entfernt'],
+  ['32','2-Knoten-Stadium','2. Knoten wahrnehmbar, mind. 2 cm vom 1. Knoten entfernt'],['33','3-Knoten-Stadium','3. Knoten mind. 2 cm vom 2. Knoten entfernt'],
+  ['37','Fahnenblatt erscheint','Erscheinen des letzten Blattes (Fahnenblatt); letztes Blatt noch eingerollt'],['39','Ligula-Stadium','Blatthäutchen des Fahnenblattes gerade sichtbar, Fahnenblatt voll entwickelt'],
+  ['41','Fahnenblattscheide verlängert sich','Blattscheide des Fahnenblattes verlängert sich'],['43','Ähre im Halm','Ähre/Rispe im Halm aufwärts geschoben, Blattscheide des Fahnenblattes beginnt anzuschwellen'],
+  ['45','Blattscheide geschwollen','Blattscheide des Fahnenblattes geschwollen'],['47','Blattscheide öffnet sich','Blattscheide des Fahnenblattes öffnet sich'],['49','Grannenspitzen','Grannen werden über der Ligula des Fahnenblattes sichtbar'],
+  ['51','Beginn Ährenschieben','Spitze der Ähre/Rispe tritt heraus oder drängt seitlich aus der Blattscheide'],['55','Mitte Ährenschieben','Basis noch in der Blattscheide'],['59','Ende Ährenschieben','Ähre/Rispe vollständig sichtbar'],
+  ['61','Beginn Blüte','erste Staubgefäße werden sichtbar'],['65','Mitte Blüte','50 % reife Staubgefäße'],['69','Ende Blüte',''],
+  ['71','Kornbildung','erste Körner haben die Hälfte ihrer endgültigen Größe, Korninhalt wässrig'],['73','Frühe Milchreife',''],['75','Mitte Milchreife','alle Körner haben ihre endgültige Größe, Korninhalt milchig, Körner noch grün'],['77','Späte Milchreife',''],
+  ['83','Frühe Teigreife',''],['85','Teigreife','Korninhalt noch weich, aber trocken; Fingernageleindruck reversibel'],['87','Gelbreife','Fingernageleindruck irreversibel'],
+  ['89','Vollreife','Korn hart, kann nur schwer mit dem Daumennagel gebrochen werden'],['92','Totreife','Korn kann nicht mehr mit dem Daumennagel eingedrückt bzw. gebrochen werden'],
+  ['93','Körner lockern sich','Körner lockern sich tagsüber'],['97','Pflanze abgestorben','Halme brechen zusammen'],['99','Erntegut','']]},
  raps:{n:'Raps',l:'Winterraps, Sommerraps, Rübsen',re:/raps|rübsen/i,s:[
-  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet',''],
-  ['12','2-Blatt-Stadium','2 Laubblätter entfaltet'],['14','4-Blatt-Stadium','4 Laubblätter entfaltet'],['16','6-Blatt-Stadium','6 Laubblätter entfaltet'],['18','8-Blatt-Stadium','8 Laubblätter entfaltet'],['19','9 und mehr Blätter',''],
-  ['30','Beginn Längenwachstum','Pflanze beginnt sich zu strecken'],['31','1 Internodium gestreckt',''],['33','3 Internodien gestreckt',''],['39','9 und mehr Internodien',''],
-  ['50','Knospen umschlossen','Blütenanlagen noch von Blättern umschlossen'],['51','Grüne Knospe','Blütenknospen von oben sichtbar'],['53','Knospen über den Blättern','Blütenknospen überragen die obersten Blätter'],
-  ['55','Einzelknospen Haupttrieb','Einzelknospen am Haupttrieb sichtbar, noch geschlossen'],['57','Einzelknospen Seitentriebe','Einzelknospen an Seitentrieben sichtbar, noch geschlossen'],['59','Gelbe Knospe','erste Blütenblätter sichtbar, Knospen noch geschlossen'],
-  ['60','Erste Blüten offen',''],['61','Beginn Blüte','10 % der Blüten am Haupttrieb offen'],['65','Vollblüte','50 % der Blüten am Haupttrieb offen, ältere Blütenblätter fallen ab'],
-  ['67','Abgehende Blüte','Mehrzahl der Blütenblätter abgefallen'],['69','Ende Blüte',''],
-  ['71','Schotenbildung','10 % der Schoten haben ihre Endgröße'],['75','Halbe Schotengröße','50 % der Schoten haben ihre Endgröße'],['79','Schoten ausgebildet','fast alle Schoten haben ihre Endgröße'],
-  ['80','Beginn Reife','Samen grün, füllen die Schote aus'],['81','10 % Schoten reif','Samen schwarz und hart'],['85','50 % Schoten reif','Samen schwarz und hart'],['89','Vollreife','fast alle Schoten reif, Samen schwarz und hart'],
-  ['97','Pflanze abgestorben',''],['99','Erntegut','']]},
- kohl:{n:'Kohl',l:'Weißkohl, Rotkohl, Wirsing, Rosenkohl',re:/kohl|wirsing/i,s:[
-  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet',''],
-  ['11','1-Blatt-Stadium','erstes Laubblatt entfaltet'],['12','2-Blatt-Stadium',''],['13','3-Blatt-Stadium',''],['15','5-Blatt-Stadium',''],['19','9 und mehr Blätter',''],
-  ['41','Beginn Kopfbildung','Kopfkohl: die jüngsten Blätter entfalten sich nicht mehr. Rosenkohl: erste Röschen in den Blattachseln'],
-  ['43','Kopf/Röschen 30 %','30 % der typischen Größe erreicht'],['45','Kopf/Röschen 50 %','50 % der typischen Größe erreicht'],['47','Kopf/Röschen 70 %','70 % der typischen Größe erreicht'],
-  ['49','Erntereif','typische Größe, Form und Festigkeit erreicht']]},
- ackerbohne:{n:'Ackerbohne',l:'Ackerbohne, Erbse (ähnlich)',re:/ackerbohne|bohne|erbse/i,s:[
-  ['00','Trockener Samen',''],['09','Auflaufen','Spross durchbricht die Bodenoberfläche'],['10','Schuppenblätter','Paar Schuppenblätter sichtbar'],
-  ['11','1-Blatt-Stadium','erstes Laubblatt entfaltet'],['13','3-Blatt-Stadium','3 Laubblätter entfaltet'],['15','5-Blatt-Stadium',''],['19','9 und mehr Blätter',''],
-  ['30','Beginn Längenwachstum',''],['31','1 Internodium gestreckt',''],['35','5 Internodien gestreckt',''],['39','9 und mehr Internodien',''],
-  ['51','Erste Blütenknospen','erste Blütenknospen außerhalb der Blätter sichtbar'],['59','Blütenblätter sichtbar','Blüten noch geschlossen'],
-  ['60','Erste Blüten offen',''],['61','Beginn Blüte',''],['65','Vollblüte',''],['69','Ende Blüte',''],
-  ['71','Hülsenbildung','10 % der Hülsen haben ihre typische Länge'],['79','Hülsen ausgebildet','fast alle Hülsen haben ihre typische Länge'],
-  ['81','Beginn Reife','10 % der Hülsen reif, Samen hart'],['85','50 % Hülsen reif',''],['89','Vollreife','fast alle Hülsen reif und schwarz'],['97','Pflanze abgestorben',''],['99','Erntegut','']]}};
+  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet','Keimblätter voll entfaltet'],
+  ['11','1. Laubblatt entfaltet',''],['12','2. Laubblatt entfaltet',''],['13','3. Laubblatt entfaltet',''],['14','4. Laubblatt entfaltet',''],['16','6. Laubblatt entfaltet',''],['18','8. Laubblatt entfaltet',''],
+  ['19','9 und mehr Blätter','9 und mehr Laubblätter entfaltet, Internodien noch nicht gestreckt'],
+  ['21','Beginn Seitensprossbildung','erster Seitenspross sichtbar'],['29','9 und mehr Seitensprosse',''],
+  ['30','Beginn Längenwachstum',''],['31','1. Internodium gestreckt','1. sichtbar gestrecktes Internodium'],['32','2. Internodium gestreckt',''],['33','3. Internodium gestreckt',''],['39','9 und mehr Internodien','9 und mehr sichtbar gestreckte Internodien'],
+  ['50','Knospen umschlossen','Hauptinfloreszenz vorhanden, von den obersten Blättern noch dicht umschlossen'],['51','Grüne Knospe','Hauptinfloreszenz inmitten der obersten Blätter von oben sichtbar'],
+  ['52','Knospe auf Blatthöhe','Hauptinfloreszenz frei, auf gleicher Höhe wie die obersten Blätter'],['53','Knospe überragt Blätter','Hauptinfloreszenz überragt die obersten Blätter'],
+  ['55','Einzelblüten Haupttrieb','Einzelblüten der Hauptinfloreszenz sichtbar (geschlossen)'],['57','Einzelblüten Seitentriebe','Einzelblüten der sekundären Infloreszenzen sichtbar (geschlossen)'],
+  ['59','Gelbe Knospe','erste Blütenblätter sichtbar, Blüten noch geschlossen'],
+  ['60','Erste offene Blüten',''],['61','Beginn Blüte','ca. 10 % der Blüten am Haupttrieb offen, Infloreszenzachse verlängert'],['63','30 % Blüte','ca. 30 % der Blüten am Haupttrieb offen'],
+  ['65','Vollblüte','ca. 50 % der Blüten am Haupttrieb offen, erste Blütenblätter fallen bereits ab'],['67','Abgehende Blüte','Mehrzahl der Blütenblätter abgefallen'],['69','Ende Blüte',''],
+  ['71','Schotenbildung','ca. 10 % der Schoten haben art- bzw. sortenspezifische Größe erreicht'],['75','50 % Schotengröße','ca. 50 % der Schoten haben ihre Größe erreicht'],['79','Schoten ausgebildet','fast alle Schoten haben ihre Größe erreicht'],
+  ['80','Beginn Reife','Samen grün'],['81','10 % Schoten ausgereift','Samen schwarz und hart'],['85','50 % Schoten ausgereift','Samen schwarz und hart'],
+  ['89','Vollreife','fast alle Samen an der gesamten Pflanze schwarz und hart'],['97','Pflanze abgestorben',''],['99','Erntegut','']]},
+ rosenkohl:{n:'Rosenkohl',l:'Rosenkohl',re:/rosenkohl/i,s:[
+  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet','Vegetationspunkt oder Laubblattansatz sichtbar'],
+  ['11','1. Laubblatt entfaltet',''],['12','2. Laubblatt entfaltet',''],['13','3. Laubblatt entfaltet',''],['15','5. Laubblatt entfaltet',''],['19','9 oder mehr Blätter','9 oder mehr Laubblätter entfaltet'],
+  ['31','10 % Länge','10 % der zu erwartenden sortentypischen Länge des Hauptsprosses erreicht'],['33','30 % Länge',''],['35','50 % Länge',''],['37','70 % Länge',''],['39','Endlänge','sortentypische Länge des Hauptsprosses erreicht'],
+  ['41','Beginn Seitenknospenbildung',''],['43','Erste Röschen geschlossen','erste Röschen dicht geschlossen'],['45','50 % Röschen geschlossen','50 % der Röschen dicht geschlossen'],
+  ['47','70 % Röschen geschlossen',''],['48','80 % Röschen geschlossen',''],['49','Erntereif','Röschen unterhalb der Terminalknospe dicht geschlossen']]},
+ kopfkohl:{n:'Kopfkohl',l:'Weißkohl, Rotkohl, Wirsing, Spitzkohl',re:/kohl|wirsing/i,s:[
+  ['00','Trockener Samen',''],['09','Auflaufen','Keimblätter durchbrechen die Bodenoberfläche'],['10','Keimblätter entfaltet','Vegetationspunkt oder Laubblattansatz sichtbar'],
+  ['11','1. Laubblatt entfaltet',''],['12','2. Laubblatt entfaltet',''],['13','3. Laubblatt entfaltet',''],['15','5. Laubblatt entfaltet',''],['19','9 oder mehr Blätter','9 oder mehr Laubblätter entfaltet'],
+  ['41','Beginn Kopfbildung','die zwei jüngsten Blätter entfalten sich nicht mehr'],['42','20 % Kopfdurchmesser','20 % des zu erwartenden Kopfdurchmessers erreicht'],['43','30 % Kopfdurchmesser',''],
+  ['44','40 % Kopfdurchmesser',''],['45','50 % Kopfdurchmesser',''],['46','60 % Kopfdurchmesser',''],['47','70 % Kopfdurchmesser',''],['48','80 % Kopfdurchmesser',''],
+  ['49','Erntereif','art-/sortentypische Größe, Form und Festigkeit erreicht']]},
+ ackerbohne:{n:'Ackerbohne',l:'Ackerbohne (Faba-Bohne)',re:/ackerbohne|faba|puffbohne/i,s:[
+  ['00','Trockener Samen',''],['09','Auflaufen','Spross durchbricht die Bodenoberfläche'],['10','Niederblätter','2 schuppenförmige Niederblätter sichtbar'],
+  ['11','1. Laubblatt entfaltet',''],['12','2. Laubblatt entfaltet',''],['13','3. Laubblatt entfaltet',''],['15','5. Laubblatt entfaltet',''],['19','9 und mehr Blätter','9 und mehr Laubblätter entfaltet'],
+  ['21','Beginn Seitensprossbildung','erster Seitenspross sichtbar'],['29','9 oder mehr Seitensprosse',''],
+  ['30','Beginn Längenwachstum',''],['31','1. Internodium gestreckt','1. sichtbar gestrecktes Internodium'],['33','3. Internodium gestreckt',''],['39','9 und mehr Internodien',''],
+  ['50','Knospen umhüllt','Blütenknospen vorhanden, jedoch von Blättern umhüllt'],['51','Erste Blütenknospen','erste Blütenknospen sichtbar'],['55','Erste Einzelblüten','erste Einzelblüten sichtbar (geschlossen)'],
+  ['59','Blütenblätter sichtbar','erste Blütenblätter sichtbar, Blüten noch geschlossen'],['60','Erste Blüten offen',''],
+  ['61','Beginn Blüte','eine Blütentraube pro Pflanze in Blüte'],['63','3 Blütentrauben','etwa 3 Blütentrauben pro Pflanze in Blüte'],['65','Vollblüte','etwa 5 Blütentrauben pro Pflanze in Blüte'],
+  ['67','Abgehende Blüte',''],['69','Ende Blüte',''],
+  ['70','Erste Hülsen','erste Hülsen haben art- bzw. sortenspezifische Größe'],['71','10 % Hülsen','ca. 10 % der Hülsen haben ihre Größe erreicht'],['75','50 % Hülsen',''],['79','Grünreife','fast alle Hülsen haben ihre Größe erreicht'],
+  ['80','Beginn Reife','Samen grün'],['81','10 % Hülsen reif','reif und dunkel, Samen trocken und hart'],['85','50 % Hülsen reif','Fortschreiten der Fruchtausfärbung'],
+  ['89','Vollreife','alle Hülsen dunkel gefärbt, Samen trocken und hart'],['93','Stängel werden dunkel',''],['95','50 % Stängel dunkel','50 % der Stängel dunkel oder schwarz verfärbt'],['97','Pflanze abgestorben',''],['99','Erntegut','']]}};
 let BBCH_BILD={};fetch('bbch/index.json',{cache:'no-cache'}).then(r=>r.ok?r.json():{}).then(j=>{BBCH_BILD=j||{}}).catch(()=>{});
 const bbchKult=k=>Object.keys(BBCH_G).find(c=>BBCH_G[c].re.test(k||''))||'';
 const bbchText=(k,v,cc)=>{if(v===''||v==null)return '';const c=cc||bbchKult(k),n=String(v).padStart(2,'0');if(!c)return '';const st=BBCH_G[c].s.find(x=>x[0]===n);return st?`${st[1]}${st[2]?' – '+st[2]:''}`:''};
@@ -387,7 +408,7 @@ function zeichneGuide(){let el=document.getElementById('bbchG');if(!BG){if(el)el
   <div class="bbchg-tabs">${Object.entries(BBCH_G).map(([k,v])=>`<button type="button" class="${k===BG.c?'on':''}" data-bg="c" data-c="${k}">${esc(v.n)}</button>`).join('')}</div>
   <p class="note" style="margin:4px 0 8px">${esc(g.l)}${BG.kultur&&!g.re.test(BG.kultur)?` · Kultur des Schlags: ${esc(BG.kultur)}`:''}. Stadium antippen, um es zu übernehmen.</p>
   <div class="bbchg-l">${g.s.map(([c,t,d])=>`<button type="button" class="bbchg-s${c===BG.akt?' on':''}" data-bg="w" data-v="${c}">${bild[c]?`<img src="bbch/${esc(bild[c])}" alt="" loading="lazy">`:''}<b>${c}</b><span><strong>${esc(t)}</strong>${d?`<small>${esc(d)}</small>`:''}</span></button>`).join('')}</div>
-  <p class="note" style="margin:8px 0 0">Nach der BBCH-Monografie des Julius Kühn-Instituts (2018, CC BY 4.0). Maßgeblich bleibt die Zulassung des Mittels.</p></div>`;
+  <p class="note" style="margin:8px 0 0">Texte nach der BBCH-Monografie des Julius Kühn-Instituts (Meier 2018, CC BY 4.0), teils gekürzt. Maßgeblich bleibt die Zulassung des Mittels.</p></div>`;
   const on=el.querySelector('.bbchg-s.on');if(on)on.scrollIntoView({block:'center'})}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-bg]');if(!b){if(BG&&e.target.id==='bbchG'){BG=null;zeichneGuide()}return}
   const a=b.dataset.bg;if(a==='zu'){BG=null}else if(a==='c'){BG.c=b.dataset.c}else if(a==='w'){const z=BG.ziel,c=BG.c;BG=null;zeichneGuide();z(b.dataset.v,c);return}zeichneGuide()});
