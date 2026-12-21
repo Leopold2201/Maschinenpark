@@ -3,7 +3,7 @@ importScripts("firebase-config.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE = "maschinenpark-v199";
+const CACHE = "maschinenpark-v200";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "icon-v2-192.png", "icon-v2-512.png", "icon-v2-maskable-192.png", "icon-v2-maskable-512.png", "apple-touch-icon.png", "logo.png", "kartei.js", "kartei.css", "wetter.js", "wetter.css", "fristen.json"];
 
@@ -35,13 +35,18 @@ self.addEventListener("fetch", e => {
   // Eigene Dateien: erst Netz (damit Updates sofort ankommen), ohne Netz aus dem Cache.
   if (url.origin !== location.origin) return;
   // no-cache: am Server nachfragen statt bis zu 10 Min. alte Kopie aus dem Browser-Cache zu nehmen
-  e.respondWith(
-    fetch(e.request, { cache: "no-cache" }).then(res => {
-      const copy = res.clone();
-      caches.open(CACHE).then(c => c.put(e.request, copy));
-      return res;
-    }).catch(() => caches.match(e.request).then(r => r || caches.match("index.html")))
-  );
+  // Funkloch mit „einem Balken“: nach 3,5 s die gespeicherte Version nehmen, das Netz lädt im Hintergrund weiter.
+  const netz = fetch(e.request, { cache: "no-cache" }).then(res => {
+    if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
+    return res;
+  });
+  const ausCache = () => caches.match(e.request, { ignoreSearch: e.request.mode === "navigate" }).then(r => r || (e.request.mode === "navigate" ? caches.match("index.html") : undefined));
+  e.respondWith(new Promise(resolve => {
+    let fertig = false;
+    const t = setTimeout(() => ausCache().then(r => { if (r && !fertig) { fertig = true; resolve(r); } }), 3500);
+    netz.then(res => { if (!fertig) { fertig = true; clearTimeout(t); resolve(res); } })
+      .catch(() => ausCache().then(r => { if (!fertig) { fertig = true; clearTimeout(t); resolve(r || Response.error()); } }));
+  }));
 });
 
 // Push: Firebase zeigt Nachrichten mit Titel/Text im Hintergrund selbst an.

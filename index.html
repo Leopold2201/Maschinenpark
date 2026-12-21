@@ -314,6 +314,7 @@ body.kvoll-an{overflow:hidden}
 .gmk .kecke.messp{background:#ffeb3b;border-color:#222}
 .kaltr{position:absolute;left:118px;right:52px;max-width:340px;margin:0 auto;bottom:14px;z-index:6;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);color:#fff;border-radius:20px;padding:5px 12px;font:700 11px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}.kaltr select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:10px;padding:2px 4px;font:700 11px system-ui,sans-serif}.kaltr select option{color:#222}.kaltr small{position:absolute;left:0;right:0;bottom:100%;text-align:center;margin-bottom:3px;font-weight:700;font-size:11px;text-shadow:0 0 3px #000}.kaltr input{flex:1;min-width:0;accent-color:#f6c400}.kwrap.voll .kaltr{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
+.netz{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));z-index:60;max-width:min(92vw,520px);padding:8px 14px;border-radius:12px;background:#3d5a2a;color:#fff;font-size:13px;line-height:1.35;box-shadow:0 4px 14px #0003;text-align:center}.netz.off{background:#6b5a1e}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -425,6 +426,7 @@ body.kvoll-an{overflow:hidden}
   <p class="note wer" id="wer"></p>
   <p class="verzeile"><button class="linkbtn" id="verBtn">Version <span id="verNr"></span> · Was ist neu</button></p>
 </div></main>
+<div id="netz" class="netz" hidden></div>
 <div id="toast" class="toast" hidden></div>
 
 <div id="layer"></div>
@@ -1879,6 +1881,24 @@ if(!configured){
   /* Lange-Abfrage statt Dauerverbindung: kommt auch durch strenge Firewalls (z. B. eduroam an der Uni) */
   try{S.db.settings({experimentalForceLongPolling:true,merge:true})}catch(_){}
   S.db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  /* Offline/Funkloch: Firestore speichert jede Änderung sofort im Gerät und überträgt sie später.
+     Das Speichern-Versprechen wartet aber auf den Server – ohne Netz also ewig. Darum nach kurzer
+     Zeit weitermachen; die Änderung bleibt in der Warteschlange und geht raus, sobald wieder Netz da ist. */
+  try{(function(){const F=firebase.firestore,D=F.DocumentReference.prototype,C=F.CollectionReference.prototype,B=F.WriteBatch.prototype;
+    let offen=0;
+    const W=p=>new Promise((res,rej)=>{let t=setTimeout(()=>{t=0;offen++;netzAnzeige();res()},navigator.onLine?4000:250);
+      p.then(v=>{if(t){clearTimeout(t);res(v)}else{offen=Math.max(0,offen-1);netzAnzeige()}},
+             e=>{if(t){clearTimeout(t);rej(e)}else{offen=Math.max(0,offen-1);netzAnzeige();toast("Eine offline gespeicherte Änderung wurde vom Server abgelehnt"+(e&&e.code==="permission-denied"?" (keine Berechtigung).":"."))}})});
+    ["set","update","delete"].forEach(n=>{const o=D[n];D[n]=function(...a){return W(o.apply(this,a))}});
+    C.add=function(d){const r=this.doc();return W(r.set(d)).then(()=>r)};
+    const bc=B.commit;B.commit=function(){return W(bc.apply(this))};
+    function netzAnzeige(){const el=$("#netz");if(!el)return;const off=!navigator.onLine;
+      el.hidden=!off&&!offen;el.className="netz"+(off?" off":"");
+      el.textContent=off?("Offline – Einträge werden im Handy gespeichert"+(offen?` (${offen} warten)`:"")+" und übertragen, sobald wieder Netz da ist."):`${offen} Änderung${offen===1?"":"en"} warte${offen===1?"t":"n"} auf Übertragung …`}
+    window.addEventListener("offline",netzAnzeige);
+    window.addEventListener("online",()=>{netzAnzeige();if(offen)S.db.waitForPendingWrites().then(()=>{offen=0;netzAnzeige();toast("Wieder Netz – alle Offline-Einträge übertragen.")}).catch(()=>{})});
+    netzAnzeige();
+  })()}catch(_){}
 
   try{$("#login_name").value=meinName()}catch(_){}
   $("#lf").addEventListener("submit",async ev=>{
@@ -2320,6 +2340,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.8.0",d:"21.12.2026",n:[["Offline-Modus: Einträge im Funkloch speichern – die App wartet nicht mehr auf Netz, zeigt „Offline“ an und überträgt alles automatisch, sobald wieder Empfang da ist"],["Bei schwachem Netz startet die App schneller aus dem Speicher"]]},
  {v:"5.7.1",d:"19.12.2026",n:[["BBCH-Leitfaden: Rüben (Zucker-/Futterrübe) mit Stadien und Zeichnungen ergänzt","kartei"]]},
  {v:"5.7.0",d:"19.12.2026",n:[["BBCH-Leitfaden mit Zeichnungen der Stadien für Getreide, Raps, Ackerbohne und Kohl","kartei"]]},
  {v:"5.6.2",d:"19.12.2026",n:[["BBCH-Leitfaden: Texte wörtlich nach der offiziellen BBCH-Monografie geprüft, Kohl getrennt in Kopfkohl und Rosenkohl","kartei"]]},
