@@ -314,7 +314,7 @@ body.kvoll-an{overflow:hidden}
 .gmk .kecke.messp{background:#ffeb3b;border-color:#222}
 .kaltr{position:absolute;left:118px;right:52px;max-width:340px;margin:0 auto;bottom:14px;z-index:6;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);color:#fff;border-radius:20px;padding:5px 12px;font:700 11px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}.kaltr select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:10px;padding:2px 4px;font:700 11px system-ui,sans-serif}.kaltr select option{color:#222}.kaltr small{position:absolute;left:0;right:0;bottom:100%;text-align:center;margin-bottom:3px;font-weight:700;font-size:11px;text-shadow:0 0 3px #000}.kaltr input{flex:1;min-width:0;accent-color:#f6c400}.kwrap.voll .kaltr{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
-.netz{position:fixed;left:50%;transform:translateX(-50%);top:calc(6px + env(safe-area-inset-top,0px));z-index:60;max-width:min(92vw,520px);padding:8px 14px;border-radius:12px;background:#3d5a2a;color:#fff;font-size:13px;line-height:1.35;box-shadow:0 4px 14px #0003;text-align:center}.netz.off{background:#6b5a1e}
+.netz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:39;white-space:nowrap;padding:4px 12px;border-radius:999px;background:#3d5a2a;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 2px 8px #0003;pointer-events:none}.netz.off{background:#6b5a1e}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -1881,6 +1881,10 @@ if(!configured){
   /* Lange-Abfrage statt Dauerverbindung: kommt auch durch strenge Firewalls (z. B. eduroam an der Uni) */
   try{S.db.settings({experimentalForceLongPolling:true,merge:true})}catch(_){}
   S.db.enablePersistence({synchronizeTabs:true}).catch(()=>{});
+  /* Ohne Netz gar nicht erst versuchen: dann liefert Firestore sofort den gespeicherten Stand statt erst nach ~10 s */
+  if(navigator.onLine===false)S.db.disableNetwork().catch(()=>{});
+  window.addEventListener("offline",()=>S.db.disableNetwork().catch(()=>{}));
+  window.addEventListener("online",()=>S.db.enableNetwork().catch(()=>{}));
   /* Offline/Funkloch: Firestore speichert jede Änderung sofort im Gerät und überträgt sie später.
      Das Speichern-Versprechen wartet aber auf den Server – ohne Netz also ewig. Darum nach kurzer
      Zeit weitermachen; die Änderung bleibt in der Warteschlange und geht raus, sobald wieder Netz da ist. */
@@ -1894,7 +1898,7 @@ if(!configured){
     const bc=B.commit;B.commit=function(){return W(bc.apply(this))};
     function netzAnzeige(){const el=$("#netz");if(!el)return;const off=!navigator.onLine;
       el.hidden=!off&&!offen;el.className="netz"+(off?" off":"");
-      el.textContent=off?("Offline – Einträge werden im Handy gespeichert"+(offen?` (${offen} warten)`:"")+" und übertragen, sobald wieder Netz da ist."):`${offen} Änderung${offen===1?"":"en"} warte${offen===1?"t":"n"} auf Übertragung …`}
+      el.textContent=off?("Offline"+(offen?` · ${offen} Eintr${offen===1?"ag wartet":"äge warten"}`:" · wird später übertragen")):`${offen} Eintr${offen===1?"ag wird":"äge werden"} übertragen …`;el.title="Ohne Netz werden Einträge im Handy gespeichert und automatisch übertragen, sobald wieder Empfang da ist."}
     window.addEventListener("offline",netzAnzeige);
     window.addEventListener("online",()=>{netzAnzeige();if(offen)S.db.waitForPendingWrites().then(()=>{offen=0;netzAnzeige();toast("Wieder Netz – alle Offline-Einträge übertragen.")}).catch(()=>{})});
     netzAnzeige();
@@ -1972,13 +1976,19 @@ if(!configured){
     const google=user.providerData.some(p=>p.providerId==="google.com");
     if(!google){ICH={hof:true,admin:false,status:"aktiv",rechte:{},uid:user.uid,name:meinName()};start();return}
     const ref=S.db.doc("nutzer/"+user.uid);let neu=true,stand="";
+    /* Offline/Funkloch: mit den zuletzt bekannten Rechten starten, falls der Server nicht schnell antwortet */
+    let alt=null;try{alt=JSON.parse(lsGet("mp_ich_"+user.uid)||"null")}catch(_){}
+    if(alt&&alt.status==="aktiv")setTimeout(()=>{if(stand||auth.currentUser?.uid!==user.uid)return;
+      ICH={hof:false,admin:!!alt.admin,status:"aktiv",rechte:alt.rechte||{},uid:user.uid,name:alt.name||""};
+      stand=JSON.stringify([ICH.admin,ICH.rechte]);start()},navigator.onLine===false?0:2500);
     unsubN.push(ref.onSnapshot(async snap=>{
       if(!snap.exists){if(neu){neu=false;nameSchirm(user.displayName,nm=>ref.set({name:nm,email:user.email||"",status:"wartet",angelegt:new Date().toISOString()}),"Willkommen!",`Du meldest dich zum ersten Mal mit ${user.email||"deinem Google-Konto"} an. Wie heißt du? Der Name erscheint in der App, z. B. bei Aufträgen.`)}return}
       const d=snap.data();
       ICH={hof:false,admin:!!d.admin,status:d.status||"",rechte:d.rechte||{},uid:user.uid,name:d.name||""};
       if(istMail(d.name)&&d.status!=="gesperrt"){stand="";nameSchirm(d.name,nm=>ref.update({name:nm}),"Wie heißt du?","Bitte trag einmal deinen Namen ein – bisher steht bei dir nur die E-Mail-Adresse.");return}
-      if(d.status!=="aktiv"){stand="";warte(d.status==="gesperrt"?"Zugang gesperrt":"Warte auf Freigabe",d.status==="gesperrt"?"Dein Zugang zur App ist gesperrt.":`Hallo ${d.name||""}! Du bist mit ${d.email||"deinem Google-Konto"} angemeldet. Ein Admin muss dich noch freigeben – danach geht die App hier von selbst auf.`);return}
+      if(d.status!=="aktiv"){stand="";lsSet("mp_ich_"+user.uid,"");warte(d.status==="gesperrt"?"Zugang gesperrt":"Warte auf Freigabe",d.status==="gesperrt"?"Dein Zugang zur App ist gesperrt.":`Hallo ${d.name||""}! Du bist mit ${d.email||"deinem Google-Konto"} angemeldet. Ein Admin muss dich noch freigeben – danach geht die App hier von selbst auf.`);return}
       if(d.name&&meinName()!==d.name)lsSet("mp_name",d.name);
+      lsSet("mp_ich_"+user.uid,JSON.stringify({admin:!!d.admin,rechte:d.rechte||{},name:d.name||"",status:"aktiv"}));
       const neuStand=JSON.stringify([ICH.admin,ICH.rechte]);if(neuStand!==stand){stand=neuStand;start()}else{navRechte();render()}
     },e=>warte("Kein Zugriff","Die App konnte deine Rechte nicht laden ("+(e.code||"Fehler")+"). Sind die neuen Firestore-Regeln eingetragen?")));
   });
@@ -2340,6 +2350,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.8.1",d:"21.12.2026",n:[["Offline: App startet ohne Netz sofort mit dem gespeicherten Stand; Offline-Hinweis als kleine Plakette unten"]]},
  {v:"5.8.0",d:"21.12.2026",n:[["Offline-Modus: Einträge im Funkloch speichern – die App wartet nicht mehr auf Netz, zeigt „Offline“ an und überträgt alles automatisch, sobald wieder Empfang da ist"],["Bei schwachem Netz startet die App schneller aus dem Speicher"]]},
  {v:"5.7.1",d:"19.12.2026",n:[["BBCH-Leitfaden: Rüben (Zucker-/Futterrübe) mit Stadien und Zeichnungen ergänzt","kartei"]]},
  {v:"5.7.0",d:"19.12.2026",n:[["BBCH-Leitfaden mit Zeichnungen der Stadien für Getreide, Raps, Ackerbohne und Kohl","kartei"]]},
