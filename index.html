@@ -316,6 +316,23 @@ body.kvoll-an{overflow:hidden}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
 .netz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:39;white-space:nowrap;padding:4px 12px;border-radius:999px;background:#3d5a2a;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 2px 8px #0003;pointer-events:none}.netz.off{background:#6b5a1e}
 .startinfo{max-width:520px;margin:40px auto;padding:0 20px;text-align:center;color:var(--muted,#667);font-size:14px;line-height:1.5}.startinfo button{margin-top:12px}
+.mbar,.mdrawer{display:none}
+@media (max-width:760px){
+  body.appan .viewnav{display:none}
+  body.appan .mbar{display:flex;position:sticky;top:0;z-index:45;align-items:center;gap:12px;background:var(--band);color:var(--band-ink);padding:8px 14px calc(8px) max(14px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top,0px));box-shadow:0 1px 0 color-mix(in srgb,var(--band-ink) 15%,transparent)}
+  body.kvoll-an .mbar{display:none}
+  .mbar b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.01em}
+  #menuBtn{width:42px;height:38px;border:0;border-radius:10px;background:color-mix(in srgb,var(--band-ink) 12%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;cursor:pointer}
+  #menuBtn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--band-ink)}
+  .mdrawer:not([hidden]){display:block;position:fixed;inset:0;z-index:80}
+  .mdback{position:absolute;inset:0;background:#0007;animation:mdf .18s}
+  .mdpanel{position:absolute;top:0;left:0;bottom:0;width:min(80vw,300px);background:var(--surface);color:var(--ink);padding:calc(12px + env(safe-area-inset-top,0px)) 10px 16px;overflow:auto;box-shadow:4px 0 24px #0004;animation:mds .2s ease-out}
+  .mdkopf{display:flex;justify-content:space-between;align-items:center;padding:4px 8px 10px}
+  .mdkopf b{font-family:var(--f-display);font-size:1.3rem}.mdkopf button{border:0;background:none;color:var(--ink);font-size:20px;padding:6px 10px;cursor:pointer}
+  #mdlist button{display:block;width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-weight:700;font-size:1.05rem;padding:13px 14px;border-radius:10px;cursor:pointer}
+  #mdlist button.on{background:var(--accent);color:var(--accent-ink)}
+}
+@keyframes mds{from{transform:translateX(-100%)}to{transform:none}}@keyframes mdf{from{opacity:0}to{opacity:1}}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -323,6 +340,8 @@ body.kvoll-an{overflow:hidden}
 </head>
 <body>
 
+<div class="mbar" id="mbar"><button id="menuBtn" type="button" aria-label="Bereiche öffnen" aria-expanded="false"><span></span><span></span><span></span></button><b id="mbarT"></b></div>
+<div class="mdrawer" id="mdrawer" hidden><div class="mdback" data-mzu></div><nav class="mdpanel" aria-label="Bereiche"><div class="mdkopf"><b>Bereiche</b><button type="button" data-mzu aria-label="Schließen">✕</button></div><div id="mdlist"></div></nav></div>
 <header class="band"><div class="wrap">
   <div class="brand">
     <h1>Maschinenpark</h1>
@@ -669,7 +688,7 @@ document.getElementById("logo").addEventListener("load",fitTitle);
 document.fonts&&document.fonts.ready.then(fitTitle);
 setTimeout(fitTitle,0);
 function renderLager(){
-  document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});{const nv=$(".viewnav"),ab=nv&&nv.querySelector(".on");if(ab&&nv.scrollWidth>nv.clientWidth){const l=ab.offsetLeft,r=l+ab.offsetWidth;if(l<nv.scrollLeft)nv.scrollLeft=l-8;else if(r>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=r-nv.clientWidth+8}}
+  document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});if(typeof mbarSync==="function")mbarSync();{const nv=$(".viewnav"),ab=nv&&nv.querySelector(".on");if(ab&&nv.scrollWidth>nv.clientWidth){const l=ab.offsetLeft,r=l+ab.offsetWidth;if(l<nv.scrollLeft)nv.scrollLeft=l-8;else if(r>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=r-nv.clientWidth+8}}
   $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";$("#vWetter").hidden=VIEW!=="wetter";$("#vKalender").hidden=VIEW!=="kalender";{const hb=$("#vHofbuch");if(hb)hb.hidden=VIEW!=="hofbuch"}
   if(VIEW!=="lager")return;
   const nach=S.l.filter(knapp);
@@ -1514,7 +1533,7 @@ function hPush(k){if(!hState()[k])history.pushState({...hState(),[k]:1},"")}
 function hBack(k){if(!HPOP&&hState()[k]){HSKIP++;history.back()}}
 addEventListener("popstate",()=>{
   if(HSKIP>0){HSKIP--;if($("#layer").innerHTML)hPush("sh");return}
-  HPOP=true;try{if($("#layer").innerHTML)closeSheet();else if(window.__kvollAus&&document.querySelector("#kwrap.voll"))window.__kvollAus()}finally{HPOP=false}});
+  HPOP=true;try{if(!$("#mdrawer").hidden)menuZu();else if($("#layer").innerHTML)closeSheet();else if(window.__kvollAus&&document.querySelector("#kwrap.voll"))window.__kvollAus()}finally{HPOP=false}});
 function openSheet(html){if(!$("#layer").innerHTML)hPush("sh");
   $("#layer").innerHTML=`<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">${html}</div></div>`;
   /* Speichern-Knopf zusätzlich oben, damit man bei langen Formularen nicht runterscrollen muss */
@@ -1839,6 +1858,17 @@ document.addEventListener("click",async e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("li[data-open]")&&!S.open){S.open={type:"detail",id:e.target.dataset.open};drawDetail()}});
 $("#addM").addEventListener("click",()=>machineForm());
 document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-due]");if(!b||b.dataset.due===DUE)return;DUE=b.dataset.due;render()});
+/* Handy: Bereiche über das Menü (☰) links oben */
+function mbarSync(){const app=$("#app");document.body.classList.toggle("appan",!!app&&!app.hidden);
+  const bs=[...document.querySelectorAll(".viewnav [data-view]")].filter(b=>!b.hidden);
+  const akt=bs.find(b=>b.dataset.view===VIEW);$("#mbarT").textContent=akt?akt.textContent:"Maschinenpark";
+  $("#mdlist").innerHTML=bs.map(b=>`<button type="button" data-mview="${b.dataset.view}" class="${b.dataset.view===VIEW?"on":""}">${esc(b.textContent)}</button>`).join("")}
+const menuZu=()=>{if($("#mdrawer").hidden)return;hBack("menu");$("#mdrawer").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false")};
+$("#menuBtn").addEventListener("click",()=>{mbarSync();hPush("menu");$("#mdrawer").hidden=false;$("#menuBtn").setAttribute("aria-expanded","true")});
+$("#mdrawer").addEventListener("click",e=>{if(e.target.closest("[data-mzu]")){menuZu();return}const b=e.target.closest("[data-mview]");if(!b)return;menuZu();
+  const nb=document.querySelector(`.viewnav [data-view="${b.dataset.mview}"]`);if(nb)nb.click()});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mdrawer").hidden){menuZu();e.stopImmediatePropagation()}},true);
+new MutationObserver(()=>mbarSync()).observe($("#app"),{attributes:true,attributeFilter:["hidden"]});
 document.querySelector(".viewnav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b||b.dataset.view===VIEW)return;document.body.classList.remove("kvoll-an");KVOLL=false;VIEW=b.dataset.view;merkeView();scrollTo(0,0);render();if(VIEW==="karte")karte(null,false)});
 $("#kAlle").addEventListener("change",e=>{KALLE=e.target.checked;render()});
 $("#berseg").addEventListener("click",e=>{const b=e.target.closest("[data-ber]");if(!b)return;BER=b.dataset.ber;try{localStorage.setItem("mp_ber",BER)}catch(_){}render()});
@@ -2367,6 +2397,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.10.0",d:"21.12.2026",n:[["Handy: Bereiche wechseln jetzt über das Menü (☰) oben links – die Leiste bleibt beim Scrollen oben; am Laptop bleiben die Reiter"]]},
  {v:"5.9.0",d:"21.12.2026",n:[["Neuer Bereich „Hofbuch“: Auflagen, Erklärungen und Ansprechpartner für Hessen und den Schwalm-Eder-Kreis – mit Suche, Quellen und Verweis auf den Kalender"],["Vorlagen zum Ausdrucken: Desinfektionskontrollbuch Viehanhänger, Bestandsregister, Begleitpapier, Arzneimittel-Anwendung, Reinigung & Desinfektion, Besucherliste, Wirtschaftsdünger-Abgabe, Unterweisungsnachweis"]]},
  {v:"5.8.2",d:"21.12.2026",n:[["Start zeigt an, woran er gerade arbeitet (statt leerer Seite)"]]},
  {v:"5.8.1",d:"21.12.2026",n:[["Offline: App startet ohne Netz sofort mit dem gespeicherten Stand; Offline-Hinweis als kleine Plakette unten"]]},
