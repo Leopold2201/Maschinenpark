@@ -322,8 +322,10 @@ body.kvoll-an{overflow:hidden}
   body.appan .mbar{display:flex;position:fixed;left:0;right:0;top:0;transform:translateY(-110%);transition:transform .2s,box-shadow .2s;z-index:45;align-items:center;gap:12px;background:var(--band);color:var(--band-ink);padding:8px 14px calc(8px) max(14px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top,0px));}
   body.appan.mbar-fest .mbar{transform:none;box-shadow:0 2px 10px #0003}
   body.appan .hmenu{display:flex}
-  body.appan .brand{gap:12px}
-  body.appan .brand img{height:100px}
+  body.appan .brand{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto 1fr;column-gap:14px;row-gap:0}
+  body.appan .brand .hmenu{grid-column:1;grid-row:1;justify-self:start}
+  body.appan .brand h1{grid-column:1;grid-row:2;align-self:center;margin-top:0!important}
+  body.appan .brand img{grid-column:2;grid-row:1/3}
   body:not(.appan) .hmenu{display:none}
   body.kvoll-an .mbar{display:none}
   .mbar b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.01em}
@@ -684,12 +686,12 @@ function gruppiert(list,keyFn,order,card){
 function fitTitle(){
   const b=document.querySelector(".brand");if(!b)return;const h=b.querySelector("h1"),img=document.getElementById("logo");
   const lw=img&&!img.hidden?img.getBoundingClientRect().width:0,lh=img&&!img.hidden?img.getBoundingClientRect().height:0;
-  const mb=b.querySelector(".hmenu"),mw=mb&&getComputedStyle(mb).display!=="none"?mb.offsetWidth+12:0;
+  const mb=b.querySelector(".hmenu"),mw=0,unter=mb&&getComputedStyle(mb).display!=="none";
   const avail=b.clientWidth-lw-(lw?14:0)-mw;if(avail<=0)return;
   h.style.fontSize="100px";const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width||1;
   const f=Math.max(22,Math.min(96,Math.floor(100*avail/w*0.98)));
   h.style.fontSize=f+"px";const mt=lh?Math.max(0,Math.round(0.222*lh-0.56*f)):0;h.style.marginTop=mt+"px";
-  if(mw)mb.style.marginTop=Math.max(0,Math.round(mt+f*0.62-19))+"px";
+  if(unter)h.style.marginTop="0px";
 }
 addEventListener("resize",fitTitle);
 document.getElementById("logo").addEventListener("load",fitTitle);
@@ -2406,7 +2408,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
- {v:"5.10.2",d:"21.12.2026",n:[["Handy: Menü-Knopf in einer Zeile mit „Maschinenpark“"]]},
+ {v:"5.10.2",d:"21.12.2026",n:[["Handy: Menü-Knopf oben links, „Maschinenpark“ darunter neben dem Logo"]]},
  {v:"5.10.1",d:"21.12.2026",n:[["Handy: Menü-Knopf sitzt jetzt links neben „Maschinenpark“ im grünen Kopf; beim Scrollen erscheint oben eine schmale Leiste mit Menü und Bereichsname"]]},
  {v:"5.10.0",d:"21.12.2026",n:[["Handy: Bereiche wechseln jetzt über das Menü (☰) oben links – die Leiste bleibt beim Scrollen oben; am Laptop bleiben die Reiter"]]},
  {v:"5.9.0",d:"21.12.2026",n:[["Neuer Bereich „Hofbuch“: Auflagen, Erklärungen und Ansprechpartner für Hessen und den Schwalm-Eder-Kreis – mit Suche, Quellen und Verweis auf den Kalender"],["Vorlagen zum Ausdrucken: Desinfektionskontrollbuch Viehanhänger, Bestandsregister, Begleitpapier, Arzneimittel-Anwendung, Reinigung & Desinfektion, Besucherliste, Wirtschaftsdünger-Abgabe, Unterweisungsnachweis"]]},
