@@ -319,6 +319,7 @@ body.kvoll-an{overflow:hidden}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
+<link rel="stylesheet" href="hofbuch.css">
 </head>
 <body>
 
@@ -356,7 +357,7 @@ body.kvoll-an{overflow:hidden}
 </section>
 <div id="startinfo" class="startinfo" hidden></div>
 <main id="app" hidden><div class="wrap">
-  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kalender" aria-selected="false" hidden>Kalender</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
+  <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kalender" aria-selected="false" hidden>Kalender</button><button role="tab" data-view="hofbuch" aria-selected="false" hidden>Hofbuch</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
   <div id="vMasch" class="vgrid">
   <section>
@@ -402,6 +403,7 @@ body.kvoll-an{overflow:hidden}
   <section id="vKarte" hidden></section>
   <section id="vKartei" hidden></section>
   <section id="vWetter" hidden></section>
+  <section id="vHofbuch" hidden></section>
   <section id="vKalender" hidden>
     <div class="sechead"><h2>Hof-Kalender</h2><div class="toolbar"><button id="aboBtn" title="Mit dem Handy-Kalender verbinden">📲</button><button class="primary" id="addT" data-fr="neutag">+ Termin</button></div></div>
     <div id="kfil" class="kfil"></div>
@@ -469,14 +471,14 @@ const EINHEITEN=["Stk","l","kg","Kanister","Eimer","Packung"];
 (()=>{const aus=r=>r.querySelectorAll&&r.querySelectorAll("input:not([autocomplete]):not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=file]),textarea:not([autocomplete])").forEach(i=>i.setAttribute("autocomplete","off"));
   aus(document);new MutationObserver(ms=>ms.forEach(m=>m.addedNodes.forEach(n=>{if(n.nodeType===1){if(n.matches&&n.matches("input,textarea")&&!n.hasAttribute("autocomplete"))n.setAttribute("autocomplete","off");aus(n)}}))).observe(document.documentElement,{childList:true,subtree:true})})();
 /* Zuletzt geöffneter Bereich – beim nächsten Öffnen der App wieder dort starten */
-const VIEW_KEY="mp_view",VIEWS=["maschinen","karte","lager","hof","kohl","wetter","kartei","kalender"];
+const VIEW_KEY="mp_view",VIEWS=["maschinen","karte","lager","hof","kohl","wetter","kartei","kalender","hofbuch"];
 let VIEW_WUNSCH=(()=>{try{const v=localStorage.getItem(VIEW_KEY)||"";return VIEWS.includes(v)?v:""}catch(_){return ""}})();
 const merkeView=()=>{VIEW_WUNSCH="";try{localStorage.setItem(VIEW_KEY,VIEW)}catch(_){}};
 let VIEW=VIEW_WUNSCH||"maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
 const BEREICHE=[["wetter","Wetter"],["kartei","Schlagkartei"],["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kalender","Kalender"]];
 /* Schlagkartei: eigenes Recht, der gemeinsame Hof-Login sieht sie nie (siehe kartei.js) */
-const sieht=v=>v==="kalender"?darf("kalender"):v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
+const sieht=v=>v==="hofbuch"?!!(ICH.hof||ICH.status==="aktiv"):v==="kalender"?darf("kalender"):v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
 let ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""},HOFAUS=false;
 const feldRecht=()=>ICH.hof||ICH.admin?"schreiben":((ICH.rechte||{}).felder||"auftrag");
 const darfFelder=w=>w?feldRecht()==="schreiben":feldRecht()!=="aus";
@@ -485,7 +487,7 @@ const darf=(b,w)=>{if(ICH.hof||ICH.admin)return true;const r=(ICH.rechte||{})[b]
 delete S.canWrite;
 Object.defineProperty(S,"canWrite",{get(){const t=S.open&&S.open.type;const b=["detail","eform","mform","reps"].includes(t)?"maschinen":t==="lform"?"lager":t==="hform"?"hof":VIEW;return darf(b,true)}});
 const meineAuf=()=>(S.h||[]).some(h=>h.uid&&h.uid===ICH.uid);
-function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",wetter:"Wetter",kartei:"Kartei",kalender:"Kalender"})[v]});
+function navRechte(){document.querySelectorAll(".viewnav [data-view]").forEach(b=>{const v=b.dataset.view;b.hidden=!sieht(v)&&!(v==="hof"&&meineAuf());b.textContent=v==="hof"&&!darf("hof")?"Aufträge":({maschinen:"Maschinen",karte:"Karte",lager:"Lager",hof:"Hof",kohl:"Kohl",wetter:"Wetter",kartei:"Kartei",kalender:"Kalender",hofbuch:"Hofbuch"})[v]});
   /* gemerkten Bereich nehmen, sobald die Rechte (und ggf. eigene Aufträge) geladen sind */
   if(VIEW_WUNSCH&&(sieht(VIEW_WUNSCH)||(VIEW_WUNSCH==="hof"&&meineAuf()))){if(VIEW!==VIEW_WUNSCH){VIEW=VIEW_WUNSCH;if(VIEW==="karte")setTimeout(()=>{if(VIEW==="karte"&&!S.open)karte(null,false)},0)}VIEW_WUNSCH=""}
   if(!sieht(VIEW)&&!(VIEW==="hof"&&meineAuf())){const f=BEREICHE.find(([b])=>sieht(b));VIEW=f?f[0]:"maschinen";if(S.hReady)VIEW_WUNSCH=""}
@@ -668,7 +670,7 @@ document.fonts&&document.fonts.ready.then(fitTitle);
 setTimeout(fitTitle,0);
 function renderLager(){
   document.querySelectorAll("[data-view]").forEach(b=>{const on=b.dataset.view===VIEW;b.classList.toggle("on",on);b.setAttribute("aria-selected",on)});{const nv=$(".viewnav"),ab=nv&&nv.querySelector(".on");if(ab&&nv.scrollWidth>nv.clientWidth){const l=ab.offsetLeft,r=l+ab.offsetWidth;if(l<nv.scrollLeft)nv.scrollLeft=l-8;else if(r>nv.scrollLeft+nv.clientWidth)nv.scrollLeft=r-nv.clientWidth+8}}
-  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";$("#vWetter").hidden=VIEW!=="wetter";$("#vKalender").hidden=VIEW!=="kalender";
+  $("#vMasch").hidden=VIEW!=="maschinen";$("#berseg").hidden=VIEW!=="maschinen";$("#vLager").hidden=VIEW!=="lager";$("#vKohl").hidden=VIEW!=="kohl";$("#vHof").hidden=VIEW!=="hof";$("#vKarte").hidden=VIEW!=="karte";$("#vKartei").hidden=VIEW!=="kartei";$("#vWetter").hidden=VIEW!=="wetter";$("#vKalender").hidden=VIEW!=="kalender";{const hb=$("#vHofbuch");if(hb)hb.hidden=VIEW!=="hofbuch"}
   if(VIEW!=="lager")return;
   const nach=S.l.filter(knapp);
   const liter=S.l.filter(a=>a.einheit==="l").reduce((x,a)=>x+(+a.menge||0),0);
@@ -1192,7 +1194,7 @@ async function karte(mid,setzen){
     const del=$("#k_del");if(del)del.addEventListener("click",()=>arm(del,"Wirklich entfernen?",async()=>{try{await S.db.doc("maschinen/"+mid).update({standort:null});S.open={type:"detail",id:mid};drawDetail()}catch(e){showErr("#kerr",e)}}));
   }else{const hb=$("#k_hof");if(hb)hb.addEventListener("click",async()=>{const c=map.center();try{await S.db.doc("meta/hof").set({lat:+c.lat.toFixed(6),lng:+c.lng.toFixed(6),zoom:map.zoom()});toast("Hof-Ansicht gemerkt.")}catch(_){toast("Konnte nicht gespeichert werden.")}})}
 }
-function render(){if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(VIEW==="kartei"&&typeof KarteiTally==="function")KarteiTally();if(typeof WetterRender==="function")WetterRender();if(VIEW==="wetter"&&typeof WetterTally==="function")WetterTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}renderKalender();}
+function render(){if(VIEW==="hofbuch"&&typeof HofbuchRender==="function")setTimeout(HofbuchRender,0);if(typeof KarteiRender==="function")KarteiRender();renderMasch();renderLager();renderKohl();renderHof();renderWer();kTally();if(VIEW==="kartei"&&typeof KarteiTally==="function")KarteiTally();if(typeof WetterRender==="function")WetterRender();if(VIEW==="wetter"&&typeof WetterTally==="function")WetterTally();if(window.__orteNeu&&document.querySelector("#map .kpin"))try{window.__orteNeu()}catch(_){}renderKalender();}
 /* ── Wer ist angemeldet: Name pro Gerät (gemeinsamer Hof-Login) ── */
 const lsGet=k=>{try{return localStorage.getItem(k)||""}catch(_){return ""}};
 const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(_){}};
@@ -2365,6 +2367,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.9.0",d:"21.12.2026",n:[["Neuer Bereich „Hofbuch“: Auflagen, Erklärungen und Ansprechpartner für Hessen und den Schwalm-Eder-Kreis – mit Suche, Quellen und Verweis auf den Kalender"],["Vorlagen zum Ausdrucken: Desinfektionskontrollbuch Viehanhänger, Bestandsregister, Begleitpapier, Arzneimittel-Anwendung, Reinigung & Desinfektion, Besucherliste, Wirtschaftsdünger-Abgabe, Unterweisungsnachweis"]]},
  {v:"5.8.2",d:"21.12.2026",n:[["Start zeigt an, woran er gerade arbeitet (statt leerer Seite)"]]},
  {v:"5.8.1",d:"21.12.2026",n:[["Offline: App startet ohne Netz sofort mit dem gespeicherten Stand; Offline-Hinweis als kleine Plakette unten"]]},
  {v:"5.8.0",d:"21.12.2026",n:[["Offline-Modus: Einträge im Funkloch speichern – die App wartet nicht mehr auf Netz, zeigt „Offline“ an und überträgt alles automatisch, sobald wieder Empfang da ist"],["Bei schwachem Netz startet die App schneller aus dem Speicher"]]},
@@ -2479,5 +2482,6 @@ if(configured)render();
 </script>
 <script src="kartei.js"></script>
 <script src="wetter.js"></script>
+<script src="hofbuch.js"></script>
 </body>
 </html>
