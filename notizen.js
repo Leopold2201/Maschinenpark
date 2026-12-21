@@ -41,6 +41,9 @@
     if(q)L=L.filter(n=>[n.titel,n.text,n.thema,n.von,...(n.antworten||[]).map(a=>a.text)].join(" ").toLowerCase().includes(q));
     L.sort((a,b)=>(b.wichtig&&!b.erledigt)-(a.wichtig&&!a.erledigt)||String(b.geaendert||b.erstellt).localeCompare(String(a.geaendert||a.erstellt)));
     const offen=liste().filter(n=>!n.erledigt),filt=[["offen",`Offen (${offen.length})`],["wichtig","★ Wichtig"],...THEMEN.filter(t=>offen.some(n=>n.thema===t)).map(t=>[t,t]),["archiv","Erledigt"]];
+    const t=document.getElementById("tally"),tl=document.getElementById("tallyLbl");
+    if(t){if(tl)tl.hidden=true;const w=offen.filter(n=>n.wichtig).length,woche=new Date(Date.now()-7*864e5).toISOString(),nw=liste().filter(n=>(n.erstellt||"")>=woche).length;
+      t.innerHTML=`<div><b>${offen.length}</b><span>offen</span></div><div><b style="color:${w?"#f6c46d":"inherit"}">${w}</b><span>wichtig</span></div><div><b>${nw}</b><span>neu diese Woche</span></div>`}
     const fokus=document.activeElement&&document.activeElement.id==="nzq";
     v.innerHTML=`<div class="sechead"><h2>Notizen</h2>${schreiben()?'<button class="primary" data-nz="neu">+ Neue Notiz</button>':""}</div>
       <div class="nzfilter">${filt.map(([k,t])=>`<button class="chip${NF.f===k?" on":""}" data-nzf="${e(k)}">${e(t)}</button>`).join("")}</div>

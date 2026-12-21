@@ -54,6 +54,8 @@
         <button class="hbkap" data-hbk="vorlagen"><span class="hbi">🖨️</span><b>Vorlagen</b><small>Kontrollbücher, Register und Nachweise zum Ausdrucken.</small><em>${HB.vorlagen.length} Vorlagen</em></button>
         <button class="hbkap" data-hb="kal"><span class="hbi">📅</span><b>Fristen</b><small>Alle Termine und Sperrzeiten stehen im Hof-Kalender.</small><em>zum Kalender</em></button></div>`;
     }
+    const t=document.getElementById("tally"),tl=document.getElementById("tallyLbl");
+    if(t){if(tl)tl.hidden=true;t.innerHTML=`<div><b>${alleArtikel().length}</b><span>Themen</span></div><div><b>${HB.vorlagen.length}</b><span>Vorlagen</span></div><div><b>${e(datum(HB.stand).replace(/\.\d{4}$/,"."))}</b><span>Stand</span></div>`}
     const fokus=document.activeElement&&document.activeElement.id==="hbq",pos=fokus?document.activeElement.selectionStart:0;
     v.innerHTML=`<div class="sechead"><h2>Hofbuch</h2></div>
       <input id="hbq" class="hbsuche" type="search" placeholder="Suchen, z. B. Gülle, Anhänger, Mindestlohn …" value="${e(ST.q)}" autocomplete="off">
