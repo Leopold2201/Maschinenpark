@@ -342,6 +342,12 @@ body.kvoll-an{overflow:hidden}
 }
 @keyframes mds{from{transform:translateX(-100%)}to{transform:none}}@keyframes mdf{from{opacity:0}to{opacity:1}}
 .kfilter .kgl{flex-basis:100%;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:4px 0 -2px}.kfilter .kgl:first-of-type{margin-top:0}.kwrap.voll .kfilter .kgl{flex-basis:auto;color:#fff;text-shadow:0 0 3px #000;margin:6px 2px 0}.kwrap.voll .kfilter.zu .kgl{display:none}
+.kwrap.voll .kfilter:not(.zu){flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-start;width:min(calc(100vw - 16px),380px);max-height:calc(100% - 150px - env(safe-area-inset-top,0px));overflow:auto;padding:8px 10px 12px;border-radius:16px;background:rgba(18,28,18,.82);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 6px 24px rgba(0,0,0,.45);gap:6px}
+.kwrap.voll .kfilter:not(.zu) .kfbtn{flex-basis:100%;justify-content:flex-end;text-shadow:none}
+.kwrap.voll .kfilter:not(.zu) .kfbtn::after{content:"✕";margin-left:8px;font-size:15px;opacity:.8}
+.kwrap.voll .kfilter:not(.zu) .kgl{flex-basis:100%;text-align:left;text-shadow:none;color:#cfe3c6;margin:8px 2px 0}
+.kwrap.voll .kfilter:not(.zu) .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);box-shadow:none}
+.kwrap.voll .kfilter:not(.zu) .chip.on{background:var(--accent,#2f6b2a);border-color:#cfe3c6}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -1030,6 +1036,9 @@ async function karte(mid,setzen){
     const mk=K.marker(ll,{html:`<div class="kmk${x.id===mid?" kakt":""}"><span class="ktip">${esc(x.name)}</span>${sy.html}</div>`,w:sy.w,h:sy.h,click:setzen?null:()=>oeffne(x)});
     const g=gruppeOf(x),ot=istOldtimer(x);mk.g=g;mk.ot=ot;(grp[g]=grp[g]||[]).push(mk);if(!setzen&&(kAus().includes(g)||(ot&&kAus().includes("oldtimer"))))mk.remove();}
   if(!setzen)$("#kfbtn").addEventListener("click",()=>$("#kfilter").classList.toggle("zu"));
+  /* Vollbild: Anzeige-Fenster schließt beim Tippen auf die Karte */
+  if(!setzen){const kfZu=e=>{const kf=$("#kfilter");if(!kf){document.removeEventListener("pointerdown",kfZu,true);return}
+    if(!kf.classList.contains("zu")&&kf.closest(".kwrap.voll")&&!kf.contains(e.target))kf.classList.add("zu")};document.addEventListener("pointerdown",kfZu,true)}
   if(!setzen)$("#kfilter").addEventListener("click",e=>{const b=e.target.closest("[data-kg]");if(!b)return;const g=b.dataset.kg;if(KFOKUS)KFOKUS=KFOKUS.filter(x=>x!==g);let aus=kAus();
     aus=aus.includes(g)?aus.filter(x=>x!==g):[...aus,g];lsSet("mp_kaus",JSON.stringify(aus));b.classList.toggle("on",!aus.includes(g));
     if(g==="orte"||g==="hindernisse")ORTE.filter(mk=>mk.hz===(g==="hindernisse")).forEach(mk=>aus.includes(g)?mk.remove():mk.add());
@@ -2443,6 +2452,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.13.2",d:"21.12.2026",n:[["Karte im Vollbild: „Anzeige“ öffnet ein kompaktes Fenster mit den Knöpfen in Reihen statt einer langen Spalte; Tippen auf die Karte schließt es"]]},
  {v:"5.13.1",d:"21.12.2026",n:[["Karte: „Anzeige“ übersichtlich in Zeigen, Ebenen und Hintergrund (Luftbild, Topo-Karte oder Historisch) aufgeteilt"]]},
  {v:"5.13.0",d:"21.12.2026",n:[["Karte: „Topo-Karte“ – topographische Karte Hessen statt Luftbild"],["Karte: „Rote Gebiete“ – mit Nitrat belastete und eutrophierte Gebiete nach Düngeverordnung (HLNUG)"]]},
  {v:"5.12.0",d:"21.12.2026",n:[["Karte: neue Ebene „Überschwemmung“ – gesetzliche Überschwemmungsgebiete (HQ100) des HLNUG; im Hofbuch erklärt, was dort verboten ist"]]},
