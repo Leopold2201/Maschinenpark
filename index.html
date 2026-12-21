@@ -315,6 +315,7 @@ body.kvoll-an{overflow:hidden}
 .kaltr{position:absolute;left:118px;right:52px;max-width:340px;margin:0 auto;bottom:14px;z-index:6;display:flex;align-items:center;gap:6px;background:rgba(0,0,0,.5);color:#fff;border-radius:20px;padding:5px 12px;font:700 11px/1 system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,.4)}.kaltr select{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6);border-radius:10px;padding:2px 4px;font:700 11px system-ui,sans-serif}.kaltr select option{color:#222}.kaltr small{position:absolute;left:0;right:0;bottom:100%;text-align:center;margin-bottom:3px;font-weight:700;font-size:11px;text-shadow:0 0 3px #000}.kaltr input{flex:1;min-width:0;accent-color:#f6c400}.kwrap.voll .kaltr{bottom:calc(16px + env(safe-area-inset-bottom,0px))}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
 .netz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:39;white-space:nowrap;padding:4px 12px;border-radius:999px;background:#3d5a2a;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 2px 8px #0003;pointer-events:none}.netz.off{background:#6b5a1e}
+.startinfo{max-width:520px;margin:40px auto;padding:0 20px;text-align:center;color:var(--muted,#667);font-size:14px;line-height:1.5}.startinfo button{margin-top:12px}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -353,6 +354,7 @@ body.kvoll-an{overflow:hidden}
   <p class="err" id="w_err" hidden></p><button class="primary" type="submit" id="w_ok">Weiter</button></form>
   <button type="button" class="ghost" id="warteAus">Abmelden</button></div>
 </section>
+<div id="startinfo" class="startinfo" hidden></div>
 <main id="app" hidden><div class="wrap">
   <nav class="viewnav" role="tablist" aria-label="Bereich"><button role="tab" data-view="wetter" aria-selected="false" hidden>Wetter</button><button role="tab" data-view="kartei" aria-selected="false" hidden>Kartei</button><button role="tab" data-view="maschinen" class="on" aria-selected="true">Maschinen</button><button role="tab" data-view="karte" aria-selected="false">Karte</button><button role="tab" data-view="lager" aria-selected="false">Lager</button><button role="tab" data-view="hof" aria-selected="false">Hof</button><button role="tab" data-view="kalender" aria-selected="false" hidden>Kalender</button><button role="tab" data-view="kohl" aria-selected="false">Kohl</button></nav>
   <div class="seg berseg" role="radiogroup" aria-label="Bereich" id="berseg"><button role="radio" data-ber="betrieb">Betrieb</button><button role="radio" data-ber="oldtimer">Oldtimer</button><button role="radio" data-ber="alle">Alle</button></div>
@@ -1875,6 +1877,16 @@ function toast(msg){const t=$("#toast");t.textContent=msg;t.hidden=false;clearTi
 if(!configured){
   document.body.innerHTML='<div class="wrap" style="padding-block:40px"><h2>Fast fertig</h2><p>Trag in <b>firebase-config.js</b> noch die Daten aus deinem Firebase-Projekt ein (siehe Anleitung, Schritt 5).</p></div>';
 }else{
+  /* Startanzeige: zeigt, woran es beim Start hängt (statt leerer Seite) */
+  const START={t:Date.now(),schritt:"App wird gestartet",fehler:""};
+  window.__startSchritt=t=>{START.schritt=t;startInfo()};
+  window.addEventListener("error",e=>{START.fehler=String(e.message||e).slice(0,160);startInfo()});
+  window.addEventListener("unhandledrejection",e=>{const r=e.reason;if(r&&/offline|unavailable|network/i.test(r.code||r.message||""))return;START.fehler=String(r&&(r.code||r.message)||r).slice(0,160);startInfo()});
+  function startInfo(){const el=$("#startinfo");if(!el)return;
+    const sicht=["#app","#login","#warte"].some(q=>!$(q).hidden);el.hidden=sicht;if(sicht)return;
+    const sek=Math.round((Date.now()-START.t)/1000);
+    el.innerHTML=`<b>${esc(START.schritt)} …</b><br><small>${sek} s${navigator.onLine===false?" · offline":""}</small>`+(START.fehler?`<br><small style="color:#a33">Fehler: ${esc(START.fehler)}</small>`:"")+(sek>=8?`<br><button class="btn" onclick="location.reload()">Neu laden</button>`:"")}
+  const startIv=setInterval(()=>{startInfo();if(["#app","#login"].some(q=>!$(q).hidden))clearInterval(startIv)},1000);
   firebase.initializeApp(CFG);
   const auth=firebase.auth();
   S.db=firebase.firestore();
@@ -1966,7 +1978,9 @@ if(!configured){
     render();if(VIEW==="karte")karte(null,false);
     initPush(false);
   }
+  __startSchritt("Anmeldung wird geprüft");
   auth.onAuthStateChanged(user=>{
+    __startSchritt(user?"Deine Rechte werden geladen":"Anmeldung");
     datenStop();unsubN.forEach(f=>f());unsubN=[];$("#warte").hidden=true;
     if(!user){ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""};$("#login").hidden=false;$("#app").hidden=true;
       S.m=[];S.e=[];S.l=[];S.ready=false;closeSheet("erzwingen");try{$("#login_name").value=meinName()}catch(_){};return}
@@ -1982,6 +1996,7 @@ if(!configured){
       ICH={hof:false,admin:!!alt.admin,status:"aktiv",rechte:alt.rechte||{},uid:user.uid,name:alt.name||""};
       stand=JSON.stringify([ICH.admin,ICH.rechte]);start()},navigator.onLine===false?0:2500);
     unsubN.push(ref.onSnapshot(async snap=>{
+      if(!snap.exists&&snap.metadata.fromCache)return;
       if(!snap.exists){if(neu){neu=false;nameSchirm(user.displayName,nm=>ref.set({name:nm,email:user.email||"",status:"wartet",angelegt:new Date().toISOString()}),"Willkommen!",`Du meldest dich zum ersten Mal mit ${user.email||"deinem Google-Konto"} an. Wie heißt du? Der Name erscheint in der App, z. B. bei Aufträgen.`)}return}
       const d=snap.data();
       ICH={hof:false,admin:!!d.admin,status:d.status||"",rechte:d.rechte||{},uid:user.uid,name:d.name||""};
@@ -2350,6 +2365,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.8.2",d:"21.12.2026",n:[["Start zeigt an, woran er gerade arbeitet (statt leerer Seite)"]]},
  {v:"5.8.1",d:"21.12.2026",n:[["Offline: App startet ohne Netz sofort mit dem gespeicherten Stand; Offline-Hinweis als kleine Plakette unten"]]},
  {v:"5.8.0",d:"21.12.2026",n:[["Offline-Modus: Einträge im Funkloch speichern – die App wartet nicht mehr auf Netz, zeigt „Offline“ an und überträgt alles automatisch, sobald wieder Empfang da ist"],["Bei schwachem Netz startet die App schneller aus dem Speicher"]]},
  {v:"5.7.1",d:"19.12.2026",n:[["BBCH-Leitfaden: Rüben (Zucker-/Futterrübe) mit Stadien und Zeichnungen ergänzt","kartei"]]},
