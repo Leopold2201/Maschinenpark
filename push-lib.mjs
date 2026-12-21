@@ -80,7 +80,7 @@ export async function senden(db, tokens, title, body, tag, link) {
   const APP_URL = process.env.APP_URL || "/";
   const res = await getMessaging().sendEachForMulticast({
     tokens, notification: { title, body },
-    webpush: { fcmOptions: { link: link || APP_URL }, notification: { icon: APP_URL + "icon-v5-192.png", badge: APP_URL + "icon-v5-192.png", tag } },
+    webpush: { fcmOptions: { link: link || APP_URL }, notification: { icon: APP_URL + "icon-v6-192.png", badge: APP_URL + "icon-v6-192.png", tag } },
   });
   console.log(`[${tag}] ${res.successCount} ok, ${res.failureCount} fehlgeschlagen.\n${title}\n${body}`);
   const tot = ["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"];
