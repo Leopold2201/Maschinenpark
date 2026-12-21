@@ -319,7 +319,11 @@ body.kvoll-an{overflow:hidden}
 .mbar,.mdrawer{display:none}
 @media (max-width:760px){
   body.appan .viewnav{display:none}
-  body.appan .mbar{display:flex;position:sticky;top:0;z-index:45;align-items:center;gap:12px;background:var(--band);color:var(--band-ink);padding:8px 14px calc(8px) max(14px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top,0px));box-shadow:0 1px 0 color-mix(in srgb,var(--band-ink) 15%,transparent)}
+  body.appan .mbar{display:flex;position:sticky;top:0;z-index:45;align-items:center;gap:12px;background:var(--band);color:var(--band-ink);padding:8px 14px calc(8px) max(14px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top,0px));transition:box-shadow .2s}
+  body.appan.mbar-fest .mbar{box-shadow:0 2px 10px #0003}
+  .mbar b{opacity:0;transition:opacity .2s}body.mbar-fest .mbar b{opacity:1}
+  body.appan header.band .wrap{padding-top:4px}
+  body.appan h1{font-size:clamp(2.1rem,10.5vw,3rem)}
   body.kvoll-an .mbar{display:none}
   .mbar b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.01em}
   #menuBtn{width:42px;height:38px;border:0;border-radius:10px;background:color-mix(in srgb,var(--band-ink) 12%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;cursor:pointer}
@@ -1868,6 +1872,7 @@ $("#menuBtn").addEventListener("click",()=>{mbarSync();hPush("menu");$("#mdrawer
 $("#mdrawer").addEventListener("click",e=>{if(e.target.closest("[data-mzu]")){menuZu();return}const b=e.target.closest("[data-mview]");if(!b)return;menuZu();
   const nb=document.querySelector(`.viewnav [data-view="${b.dataset.mview}"]`);if(nb)nb.click()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mdrawer").hidden){menuZu();e.stopImmediatePropagation()}},true);
+try{new IntersectionObserver(es=>document.body.classList.toggle("mbar-fest",!es[0].isIntersecting),{rootMargin:"-60px 0px 0px 0px"}).observe(document.querySelector("header.band h1"))}catch(_){}
 new MutationObserver(()=>mbarSync()).observe($("#app"),{attributes:true,attributeFilter:["hidden"]});
 document.querySelector(".viewnav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b||b.dataset.view===VIEW)return;document.body.classList.remove("kvoll-an");KVOLL=false;VIEW=b.dataset.view;merkeView();scrollTo(0,0);render();if(VIEW==="karte")karte(null,false)});
 $("#kAlle").addEventListener("change",e=>{KALLE=e.target.checked;render()});
@@ -2397,6 +2402,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.10.1",d:"21.12.2026",n:[["Handy: Menü-Knopf sitzt jetzt direkt im grünen Kopf, „Maschinenpark“ etwas kleiner darunter; der Bereichsname erscheint erst beim Scrollen"]]},
  {v:"5.10.0",d:"21.12.2026",n:[["Handy: Bereiche wechseln jetzt über das Menü (☰) oben links – die Leiste bleibt beim Scrollen oben; am Laptop bleiben die Reiter"]]},
  {v:"5.9.0",d:"21.12.2026",n:[["Neuer Bereich „Hofbuch“: Auflagen, Erklärungen und Ansprechpartner für Hessen und den Schwalm-Eder-Kreis – mit Suche, Quellen und Verweis auf den Kalender"],["Vorlagen zum Ausdrucken: Desinfektionskontrollbuch Viehanhänger, Bestandsregister, Begleitpapier, Arzneimittel-Anwendung, Reinigung & Desinfektion, Besucherliste, Wirtschaftsdünger-Abgabe, Unterweisungsnachweis"]]},
  {v:"5.8.2",d:"21.12.2026",n:[["Start zeigt an, woran er gerade arbeitet (statt leerer Seite)"]]},
