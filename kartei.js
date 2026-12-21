@@ -258,9 +258,12 @@ function render(){
   if(KAPP.view()!=='kartei')return;
   if(!darfKartei()){R0.innerHTML='<p class="note">Kein Zugriff auf die Schlagkartei.</p>';return}
   const body=READY?({bbch:vBbch,start:vStart,erfassen:vErfassen,journal:vJournal,schlaege:vSchlaege,mittel:vMittel,duengung:vDuengung,export:vExport})[view]():'<p class="note">Kartei wird geladen …</p>';
-  if(KM){try{KMV={c:KM.center(),z:KM.zoom()}}catch(e){}KM=null;KPOLY={}}
+  /* Karte nicht bei jedem Neuzeichnen neu bauen (sonst flackert sie beim Start): vorhandene Karte aufheben und wieder einsetzen */
+  let altKarte=null;const sig=kSig();
+  if(KM||KPEND){if(KM)try{KMV={c:KM.center(),z:KM.zoom()}}catch(e){}const el=$('#kmap');if(el&&view==='start'&&READY&&KSIG===sig){altKarte=el;el.remove()}else{KM=null;KPOLY={};KPEND=null}}
   R0.innerHTML=`<div class="khead"><h2>Schlagkartei</h2><span class="ksync">${esc(statusTxt())}</span></div><nav class="kvnav" aria-label="Schlagkartei">${Object.entries(VIEWS).filter(([k])=>k!=='bbch').map(([k,v])=>`<button type="button" data-kv="${k}" class="${k===view?'on':''}">${v}</button>`).join('')}</nav><div class="kmain">${body}</div>`;
-  if(view==='start'&&READY)initMap();
+  if(view==='start'&&READY){const ph=$('#kmap');if(altKarte&&ph){ph.replaceWith(altKarte);Object.keys(KPOLY).forEach(k=>{const sc=schlag(k);if(sc)try{KPOLY[k].stil(stilOf(sc))}catch(e){}});setTimeout(()=>{try{KM&&KM.resize&&KM.resize()}catch(e){}},0)}else{KM=null;KPOLY={};KPEND=null;initMap()}}
+  else if(altKarte){KM=null;KPOLY={};KPEND=null}
   if(typeof VIEW!=='undefined'&&VIEW==='kartei')KarteiTally();
 }
 function go(v){view=VIEWS[v]?v:'start';SE=NEXT_SE;NEXT_SE=null;DE=null;DG=null;BVLP=null;ME=null;pendingDel=null;exOut='';render();R0.scrollIntoView({block:'start'})}
@@ -271,7 +274,8 @@ KarteiTally=function(){const t=document.getElementById('tally');if(!t||!READY)re
   const y=+TODAY.slice(0,4),dl=TODAY<=`${y}-03-31`?`${y}-03-31`:`${y+1}-03-31`,left=diff(TODAY,dl);
   t.innerHTML=`<div><b>${M.length}</b><span>Maßnahmen EJ ${ej}</span></div><div><b style="color:${offen?'#f6c46d':'inherit'}">${offen}</b><span>Angaben fehlen</span></div><div><b style="color:${left<=30?'#f6c46d':'inherit'}">${left}</b><span>Tage bis Düngedoku ${fmt(dl).slice(0,6)}</span></div>`};
 /* Luftbild-Karte (Google, sonst Esri/OSM) – nutzt die Kartenbausteine der App */
-let KM=null,KMV=null,KPOLY={},KVOLL=false;
+let KM=null,KMV=null,KPOLY={},KVOLL=false,KSIG='',KPEND=null;
+const kSig=()=>S.schlaege.map(s=>s.id+':'+(s.geo&&s.geo[0]?s.geo[0].length+','+s.geo[0][0]:'')).join('|');
 /* Vollbild der Übersichtskarte: Karte füllt den Bildschirm, Schlag-Infos unten drüber */
 function kVoll(an){KVOLL=an;const w=document.querySelector('#vKartei .mapwrap'),b=document.querySelector('#vKartei .kvbtn');if(!w)return;
   w.classList.toggle('kvoll',an);document.body.classList.toggle('kvoll-an',an);if(b){b.textContent=an?'✕':'⛶';b.setAttribute('aria-label',an?'Vollbild schließen':'Karte im Vollbild')}
@@ -285,8 +289,10 @@ function pick(id){const old=SEL;SEL=id;const f=$('#finfo');if(f)f.innerHTML=fiel
 function initMap(){
   const el=$('#kmap');if(!el)return;
   const gs=S.schlaege.filter(s=>ptsOf(s).length>=3);if(!gs.length)return;
+  KPEND=el;KSIG=kSig();
   Promise.resolve(KAPP.gmap(el)).then(m=>{
-    if(!el.isConnected||!m)return;KM=m;KPOLY={};
+    if(KPEND===el)KPEND=null;
+    if(!el.isConnected||!m)return;KM=m;KPOLY={};KSIG=kSig();
     gs.forEach(s=>{KPOLY[s.id]=m.poly(ptsOf(s),stilOf(s))});
     if(KMV)m.view(KMV.c,KMV.z);
     else{const med=a=>{a=[...a].sort((x,y)=>x-y);return a[a.length>>1]},la=med(gs.map(s=>s.lat)),ln=med(gs.map(s=>s.lng));

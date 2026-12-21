@@ -3,7 +3,7 @@ importScripts("firebase-config.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE = "maschinenpark-v208";
+const CACHE = "maschinenpark-v209";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
   "icon-192.png", "icon-512.png", "icon-v2-192.png", "icon-v2-512.png", "icon-v2-maskable-192.png", "icon-v2-maskable-512.png", "apple-touch-icon.png", "logo.png", "kartei.js", "kartei.css", "wetter.js", "wetter.css", "fristen.json", "hofbuch.js", "hofbuch.css", "hofbuch.json"];
 
