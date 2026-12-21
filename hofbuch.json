@@ -21,10 +21,22 @@
       "**Führerscheinstelle / Zulassungsstellen:** Fritzlar, Homberg (Efze), Melsungen und Schwalmstadt-Ziegenhain."
      ],
      "q": [
-      ["Kreisverwaltung – Kontakt", "https://www.schwalm-eder-kreis.de/Home/Barrierefreiheit.htm/Aemter/Passamt-und-Meldeamt.html"],
-      ["Liste der hessischen Veterinärbehörden (Stand 01/2026)", "https://tierschutz.hessen.de/sites/tierschutz.hessen.de/files/2026-03/liste-der-veterinaer-und-lebensmittelueberwachungsbehoerden.pdf"],
-      ["Veterinäramt: Hinweise zur ASP", "https://schwalm-eder-kreis.de/Buergerservice/Ansprechpartner-A-bis-Z.htm/Pressemitteilungen/Nach-Ausbruch-der-Afrikanischen-Schweinepest-in-Suedhessen-Das-gilt-es-zu-beachten.html"],
-      ["WIBank: HALM-Bewilligungsstellen", "https://wibank.de/resource/blob/wibank/306096/869c75f8c665e5cbe28f56c56117c50a/halm-bewilligungsstellen-data.pdf"]
+      [
+       "Kreisverwaltung – Kontakt",
+       "https://www.schwalm-eder-kreis.de/Home/Barrierefreiheit.htm/Aemter/Passamt-und-Meldeamt.html"
+      ],
+      [
+       "Liste der hessischen Veterinärbehörden (Stand 01/2026)",
+       "https://tierschutz.hessen.de/sites/tierschutz.hessen.de/files/2026-03/liste-der-veterinaer-und-lebensmittelueberwachungsbehoerden.pdf"
+      ],
+      [
+       "Veterinäramt: Hinweise zur ASP",
+       "https://schwalm-eder-kreis.de/Buergerservice/Ansprechpartner-A-bis-Z.htm/Pressemitteilungen/Nach-Ausbruch-der-Afrikanischen-Schweinepest-in-Suedhessen-Das-gilt-es-zu-beachten.html"
+      ],
+      [
+       "WIBank: HALM-Bewilligungsstellen",
+       "https://wibank.de/resource/blob/wibank/306096/869c75f8c665e5cbe28f56c56117c50a/halm-bewilligungsstellen-data.pdf"
+      ]
      ]
     },
     {
@@ -42,8 +54,14 @@
       "**SVLFG:** Berufsgenossenschaft, Alterskasse, Kranken- und Pflegekasse; Beratung Arbeitsschutz."
      ],
      "q": [
-      ["Kreis: Tierkörperbeseitigung", "https://schwalm-eder-kreis.de/Dienstleistungen/Tierische-Nebenprodukte-beseitigen-Tierkoerperbeseitigung.html"],
-      ["LLH: Termine Pflanzenbau 2026", "https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf"]
+      [
+       "Kreis: Tierkörperbeseitigung",
+       "https://schwalm-eder-kreis.de/Dienstleistungen/Tierische-Nebenprodukte-beseitigen-Tierkoerperbeseitigung.html"
+      ],
+      [
+       "LLH: Termine Pflanzenbau 2026",
+       "https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf"
+      ]
      ]
     }
    ]
@@ -52,7 +70,7 @@
    "id": "acker",
    "t": "Acker, Düngung & Pflanzenschutz",
    "i": "🌾",
-   "kurz": "DüV, Gewässerabstände, Pflanzenschutz-Doku, Spritzen-TÜV.",
+   "kurz": "DüV, Gewässer, Überschwemmungsgebiete, Pflanzenschutz-Doku, Spritzen-TÜV.",
    "artikel": [
     {
      "id": "gewaesser",
@@ -65,8 +83,39 @@
       "An Hängen gibt die Düngeverordnung (§ 5) zusätzliche Abstände und Auflagen vor."
      ],
      "q": [
-      ["RP Gießen: Abstände nach Hessischem Wassergesetz", "https://pflanzenschutzdienst.rp-giessen.de/fileadmin/dokumente/warndienst/saison_2022/hessisches_wassergesetz_abstaende.ppt__Kompatibilitaetsmodus_.pdf"],
-      ["§ 23 HWG Gewässerrandstreifen", "https://www.anwalt24.de/gesetze/hwg-3/23"]
+      [
+       "RP Gießen: Abstände nach Hessischem Wassergesetz",
+       "https://pflanzenschutzdienst.rp-giessen.de/fileadmin/dokumente/warndienst/saison_2022/hessisches_wassergesetz_abstaende.ppt__Kompatibilitaetsmodus_.pdf"
+      ],
+      [
+       "§ 23 HWG Gewässerrandstreifen",
+       "https://www.anwalt24.de/gesetze/hwg-3/23"
+      ]
+     ]
+    },
+    {
+     "id": "uesg",
+     "t": "Überschwemmungsgebiete",
+     "uns": "Flächen an der Schwalm und anderen Gewässern können im Überschwemmungsgebiet liegen. In der App-Karte über „Anzeige → Überschwemmung“ einblenden.",
+     "p": [
+      "In festgesetzten Überschwemmungsgebieten ist u. a. **die Umwandlung von Grünland in Ackerland** verboten.",
+      "Ebenfalls verboten: **wassergefährdende Stoffe außerhalb von Anlagen lagern** und Gegenstände nicht nur kurzfristig ablagern, die den Abfluss behindern oder weggeschwemmt werden können (z. B. Siloballen, Mietenlager).",
+      "Dünger und Pflanzenschutzmittel dürfen im Rahmen der ordnungsgemäßen Landwirtschaft weiter ausgebracht werden; andere wassergefährdende Stoffe dürfen nicht auf den Boden aufgebracht oder abgelagert werden.",
+      "Die Karte in der App ist nur zur Info. Rechtsverbindlich ist die Darstellung im Geoportal Hessen. Ausnahmen genehmigt die Untere Wasserbehörde."
+     ],
+     "q": [
+      [
+       "§ 78a WHG",
+       "https://www.gesetze-im-internet.de/whg_2009/__78a.html"
+      ],
+      [
+       "HLNUG-Dienst Überschwemmungsgebiete",
+       "https://geodienste-umwelt.hessen.de/arcgis/rest/services/wrrl/wrrl_grundlagen/MapServer/layers"
+      ],
+      [
+       "Geoportal Hessen",
+       "https://www.geoportal.hessen.de/"
+      ]
      ]
     },
     {
@@ -82,10 +131,21 @@
       "**Sperrzeiten:** N-Dünger auf Acker ab Ernte der Hauptfrucht bis 31. Januar (Ausnahmen im Herbst für Zwischenfrucht, Winterraps, Wintergerste). Phosphat-Dünger, Festmist und Kompost 1. Dezember bis 15. Januar.",
       "**Güllelager:** mindestens 6 Monate Anfall müssen hineinpassen."
      ],
-     "frist": ["nacker", "pdez", "duengsum", "nherbst"],
+     "frist": [
+      "nacker",
+      "pdez",
+      "duengsum",
+      "nherbst"
+     ],
      "q": [
-      ["HMLU: Zusatzauflagen Rote Gebiete ausgesetzt", "https://landwirtschaft.hessen.de/presse/hessen-setzt-zusatzauflagen-in-roten-gebieten-aus"],
-      ["LLH: Termine Pflanzenbau 2026", "https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf"]
+      [
+       "HMLU: Zusatzauflagen Rote Gebiete ausgesetzt",
+       "https://landwirtschaft.hessen.de/presse/hessen-setzt-zusatzauflagen-in-roten-gebieten-aus"
+      ],
+      [
+       "LLH: Termine Pflanzenbau 2026",
+       "https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf"
+      ]
      ]
     },
     {
@@ -98,10 +158,18 @@
       "Aufbewahrung: mindestens 3 Jahre.",
       "Wer Wirtschaftsdünger aus anderen Bundesländern aufnimmt, muss das zusätzlich bis 31. März melden."
      ],
-     "vorlage": ["wdueng"],
+     "vorlage": [
+      "wdueng"
+     ],
      "q": [
-      ["RP Kassel: WDüngV in Hessen", "https://rp-kassel.hessen.de/sites/rp-kassel.hessen.de/files/2022-05/flyer_0.pdf"],
-      ["§ 3 WDüngV", "https://www.gesetze-im-internet.de/wd_ngv/__3.html"]
+      [
+       "RP Kassel: WDüngV in Hessen",
+       "https://rp-kassel.hessen.de/sites/rp-kassel.hessen.de/files/2022-05/flyer_0.pdf"
+      ],
+      [
+       "§ 3 WDüngV",
+       "https://www.gesetze-im-internet.de/wd_ngv/__3.html"
+      ]
      ]
     },
     {
@@ -116,8 +184,14 @@
       "**Spritzen-TÜV:** Pflanzenschutzgeräte alle sechs Kalenderhalbjahre prüfen lassen, auch Granulatstreuer (z. B. Schneckenkorn). Plakette als Wartungspunkt in der App führen."
      ],
      "q": [
-      ["LfULG: Elektronische Aufzeichnungspflicht ab 2027", "https://landwirtschaft.sachsen.de/download/20260319_Fachbeitrag_PSM_Aufzeichnungspflicht_elektronisch_2026.pdf"],
-      ["Pflanzenschutz-Geräteverordnung § 3", "https://www.gesetze-im-internet.de/pflschger_tv/__3.html"]
+      [
+       "LfULG: Elektronische Aufzeichnungspflicht ab 2027",
+       "https://landwirtschaft.sachsen.de/download/20260319_Fachbeitrag_PSM_Aufzeichnungspflicht_elektronisch_2026.pdf"
+      ],
+      [
+       "Pflanzenschutz-Geräteverordnung § 3",
+       "https://www.gesetze-im-internet.de/pflschger_tv/__3.html"
+      ]
      ]
     },
     {
@@ -131,10 +205,22 @@
       "**GLÖZ 5:** Pflugverbot in der Erosionskulisse Wasser vom 1. Dezember bis 15. Februar.",
       "**Hecken:** Schnittverbot für Hecken und Bäume vom 1. März bis 30. September."
      ],
-     "frist": ["gap", "gapaend", "haupt", "pflug", "hecke"],
+     "frist": [
+      "gap",
+      "gapaend",
+      "haupt",
+      "pflug",
+      "hecke"
+     ],
      "q": [
-      ["HMLU: Broschüre Konditionalität 2026", "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2026-04/hmlu_broschuere_konditionalitaet_2026_0.pdf"],
-      ["WIBank: Merkblatt Gemeinsamer Antrag 2026", "https://rp-darmstadt.hessen.de/sites/rp-darmstadt.hessen.de/files/2026-04/merkblatt_zum_ga_2026.pdf"]
+      [
+       "HMLU: Broschüre Konditionalität 2026",
+       "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2026-04/hmlu_broschuere_konditionalitaet_2026_0.pdf"
+      ],
+      [
+       "WIBank: Merkblatt Gemeinsamer Antrag 2026",
+       "https://rp-darmstadt.hessen.de/sites/rp-darmstadt.hessen.de/files/2026-04/merkblatt_zum_ga_2026.pdf"
+      ]
      ]
     }
    ]
@@ -154,10 +240,20 @@
       "**Antibiotika-Datenbank (TAM):** Meldung bis 14. Januar, auch als Nullmeldung. Ab Datenjahr 2027 nur noch einmal im Jahr.",
       "**Hessische Tierseuchenkasse:** Bestand zum Stichtag innerhalb von zwei Wochen melden. Ohne richtige Meldung gibt es im Seuchenfall Probleme bei der Entschädigung."
      ],
-     "frist": ["hit", "tam", "tsk"],
+     "frist": [
+      "hit",
+      "tam",
+      "tsk"
+     ],
      "q": [
-      ["Viehverkehrsverordnung § 26", "https://www.gesetze-im-internet.de/viehverkv_2007/__26.html"],
-      ["RP Gießen: Stand Antibiotikameldungen", "https://rp-giessen.hessen.de/sites/rp-giessen.hessen.de/files/2026-01/aktuelles_zum_stand_der_rechtlichen_umsetzung_der_antibiotikameldungen_23.12.2025_schrifteingebetet_bf.pdf"]
+      [
+       "Viehverkehrsverordnung § 26",
+       "https://www.gesetze-im-internet.de/viehverkv_2007/__26.html"
+      ],
+      [
+       "RP Gießen: Stand Antibiotikameldungen",
+       "https://rp-giessen.hessen.de/sites/rp-giessen.hessen.de/files/2026-01/aktuelles_zum_stand_der_rechtlichen_umsetzung_der_antibiotikameldungen_23.12.2025_schrifteingebetet_bf.pdf"
+      ]
      ]
     },
     {
@@ -170,11 +266,23 @@
       "**Begleitpapier** bei jeder Abgabe: Name und Anschrift oder Registriernummer des Abgebers, Anzahl der Schweine und ihre Kennzeichnung. Es wird dem Empfänger bei der Übergabe ausgehändigt.",
       "Der Tierarzt trägt seine Bestandsbesuche (Datum, Ergebnis, Maßnahmen) ins Bestandsregister ein."
      ],
-     "vorlage": ["register", "begleit"],
+     "vorlage": [
+      "register",
+      "begleit"
+     ],
      "q": [
-      ["§ 42 ViehVerkV Bestandsregister", "https://www.gesetze-im-internet.de/viehverkv_2007/__42.html"],
-      ["Anlage 12 ViehVerkV (amtliches Muster)", "https://www.gesetze-im-internet.de/viehverkv_2007/anlage_12.html"],
-      ["§ 41 ViehVerkV Begleitpapier", "https://www.gesetze-im-internet.de/viehverkv_2007/__41.html"]
+      [
+       "§ 42 ViehVerkV Bestandsregister",
+       "https://www.gesetze-im-internet.de/viehverkv_2007/__42.html"
+      ],
+      [
+       "Anlage 12 ViehVerkV (amtliches Muster)",
+       "https://www.gesetze-im-internet.de/viehverkv_2007/anlage_12.html"
+      ],
+      [
+       "§ 41 ViehVerkV Begleitpapier",
+       "https://www.gesetze-im-internet.de/viehverkv_2007/__41.html"
+      ]
      ]
     },
     {
@@ -186,10 +294,18 @@
       "**Jede eigene Anwendung aufschreiben:** Anzahl, Art und Identität der Tiere (bei Schweinen z. B. Stall, Abteil, Bucht), Standort, Arzneimittel, Nummer des tierärztlichen Belegs, Menge, Datum, Wartezeit in Tagen und Name der Person, die angewendet hat.",
       "Aufbewahrung zusammen mit den Belegen des Tierarztes: **5 Jahre**. Elektronisch geht, wenn es im Betrieb verfügbar und unveränderbar ist."
      ],
-     "vorlage": ["arznei"],
+     "vorlage": [
+      "arznei"
+     ],
      "q": [
-      ["§ 2 THAMNV", "https://www.gesetze-im-internet.de/thamnv/__2.html"],
-      ["RP Baden-Württemberg: Dokupflicht Tierhalter", "https://rp.baden-wuerttemberg.de/fileadmin/RP-Internet/Themenportal/Landwirtschaft_und_Fischerei/Tierarzneimittel/Dokumente/Dokumente_fuer_Tierhalter/Dokupflicht_Tierhalter.pdf"]
+      [
+       "§ 2 THAMNV",
+       "https://www.gesetze-im-internet.de/thamnv/__2.html"
+      ],
+      [
+       "RP Baden-Württemberg: Dokupflicht Tierhalter",
+       "https://rp.baden-wuerttemberg.de/fileadmin/RP-Internet/Themenportal/Landwirtschaft_und_Fischerei/Tierarzneimittel/Dokumente/Dokumente_fuer_Tierhalter/Dokupflicht_Tierhalter.pdf"
+      ]
      ]
     },
     {
@@ -204,11 +320,24 @@
       "**Viehanhänger:** Für Viehtransportfahrzeuge gilt die Reinigungs- und Desinfektionspflicht nach § 17 und das **Desinfektionskontrollbuch** nach § 22 der Viehverkehrsverordnung (Datum des Transports, Tierart, Ort und Tag der Reinigung und Desinfektion, Desinfektionsmittel). Laut niedersächsischem Merkblatt gilt das auch für Tierhalter mit eigenem Anhänger.",
       "Kontrollbücher 3 Jahre aufbewahren."
      ],
-     "vorlage": ["desinf", "rd", "besucher"],
+     "vorlage": [
+      "desinf",
+      "rd",
+      "besucher"
+     ],
      "q": [
-      ["SchHaltHygV Anlage 2", "https://www.gesetze-im-internet.de/schhalthygv/anlage_2.html"],
-      ["§ 22 ViehVerkV Desinfektionskontrollbuch", "https://www.gesetze-im-internet.de/viehverkv_2007/__22.html"],
-      ["Niedersachsen: Fahrzeug-R&D auf Betrieben", "https://tierseucheninfo.niedersachsen.de/download/150285"]
+      [
+       "SchHaltHygV Anlage 2",
+       "https://www.gesetze-im-internet.de/schhalthygv/anlage_2.html"
+      ],
+      [
+       "§ 22 ViehVerkV Desinfektionskontrollbuch",
+       "https://www.gesetze-im-internet.de/viehverkv_2007/__22.html"
+      ],
+      [
+       "Niedersachsen: Fahrzeug-R&D auf Betrieben",
+       "https://tierseucheninfo.niedersachsen.de/download/150285"
+      ]
      ]
     },
     {
@@ -221,8 +350,14 @@
       "Das Veterinäramt rät allen Schweinehaltungen im Kreis, die Biosicherheit zu prüfen: Zaun, Hygieneschleuse, Futter und Einstreu wildschweinsicher lagern."
      ],
      "q": [
-      ["Hessischer Bauernverband: ASP in Hessen", "https://www.hessischerbauernverband.de/unsere-themen/tierhaltung-tierwohl/afrikanische-schweinepest-hessen-aktuelle-infos-zu-sperrzonen"],
-      ["Wiesbaden: Sperrzone I (09.12.2026)", "https://www.wiesbaden.de/vv/medien/merk/39/_371048/20261209-Sperrzone-I-mit-Begruendung.pdf"]
+      [
+       "Hessischer Bauernverband: ASP in Hessen",
+       "https://www.hessischerbauernverband.de/unsere-themen/tierhaltung-tierwohl/afrikanische-schweinepest-hessen-aktuelle-infos-zu-sperrzonen"
+      ],
+      [
+       "Wiesbaden: Sperrzone I (09.12.2026)",
+       "https://www.wiesbaden.de/vv/medien/merk/39/_371048/20261209-Sperrzone-I-mit-Begruendung.pdf"
+      ]
      ]
     },
     {
@@ -235,9 +370,15 @@
       "Bauernverbände fordern mehr Zeit – beschlossen ist das nicht. Planen mit 2029 und 2036.",
       "**Tierhaltungskennzeichnung:** Start auf frühestens 1. Oktober 2027 verschoben."
      ],
-     "frist": ["deck", "abferkel"],
+     "frist": [
+      "deck",
+      "abferkel"
+     ],
      "q": [
-      ["top agrar: Neuregelungen Sauenhalter", "https://www.topagrar.com/schwein/news/das-muessen-sie-jetzt-wissen-wichtige-neuregelungen-fuer-sauenhalter-12582598.html"]
+      [
+       "top agrar: Neuregelungen Sauenhalter",
+       "https://www.topagrar.com/schwein/news/das-muessen-sie-jetzt-wissen-wichtige-neuregelungen-fuer-sauenhalter-12582598.html"
+      ]
      ]
     },
     {
@@ -250,7 +391,10 @@
       "Der Kadaverplatz muss nach jeder Abholung gereinigt und desinfiziert werden."
      ],
      "q": [
-      ["Kreis: Tierkörperbeseitigung", "https://schwalm-eder-kreis.de/Dienstleistungen/Tierische-Nebenprodukte-beseitigen-Tierkoerperbeseitigung.html"]
+      [
+       "Kreis: Tierkörperbeseitigung",
+       "https://schwalm-eder-kreis.de/Dienstleistungen/Tierische-Nebenprodukte-beseitigen-Tierkoerperbeseitigung.html"
+      ]
      ]
     }
    ]
@@ -271,8 +415,14 @@
       "Erdbecken müssen alle 5 Jahre wiederkehrend geprüft werden (im Wasserschutzgebiet alle 30 Monate)."
      ],
      "q": [
-      ["AwSV Anlage 7", "https://www.gesetze-im-internet.de/awsv/anlage_7.html"],
-      ["Hessen: Merkblatt JGS-Anlagen", "https://hmuelv.hessen.de/sites/umwelt.hessen.de/files/2021-07/merkblatt_jgs_anlagen.pdf"]
+      [
+       "AwSV Anlage 7",
+       "https://www.gesetze-im-internet.de/awsv/anlage_7.html"
+      ],
+      [
+       "Hessen: Merkblatt JGS-Anlagen",
+       "https://hmuelv.hessen.de/sites/umwelt.hessen.de/files/2021-07/merkblatt_jgs_anlagen.pdf"
+      ]
      ]
     }
    ]
@@ -294,8 +444,14 @@
       "Ob Lohndrusch noch als landwirtschaftlich gilt, mit dem Steuerberater klären – davon hängen Zulassung, Steuerbefreiung und Führerscheinklasse ab."
      ],
      "q": [
-      ["ADAC: Führerscheinklassen L und T", "https://www.adac.de/verkehr/rund-um-den-fuehrerschein/klassen/traktor/"],
-      ["top agrar: Wann reicht Klasse T?", "https://www.topagrar.com/betriebsleitung/news/traktor-fuhrerschein-wann-reicht-klasse-t-wann-ist-lkw-pflicht-e-20022740.html"]
+      [
+       "ADAC: Führerscheinklassen L und T",
+       "https://www.adac.de/verkehr/rund-um-den-fuehrerschein/klassen/traktor/"
+      ],
+      [
+       "top agrar: Wann reicht Klasse T?",
+       "https://www.topagrar.com/betriebsleitung/news/traktor-fuhrerschein-wann-reicht-klasse-t-wann-ist-lkw-pflicht-e-20022740.html"
+      ]
      ]
     },
     {
@@ -309,7 +465,10 @@
       "Wer gewerblich im Lohn fährt, muss Anhänger schon ab 6 km/h zulassen."
      ],
      "q": [
-      ["KTBL: Technische Überwachung Landmaschinen", "https://www.ktbl.de/fileadmin/user_upload/Artikel/Pflanzenbau/Landmaschinen/Landmaschinen_Technische_Ueberwachung_bf.pdf"]
+      [
+       "KTBL: Technische Überwachung Landmaschinen",
+       "https://www.ktbl.de/fileadmin/user_upload/Artikel/Pflanzenbau/Landmaschinen/Landmaschinen_Technische_Ueberwachung_bf.pdf"
+      ]
      ]
     },
     {
@@ -321,9 +480,14 @@
       "Antrag für 2025 bis **31.12.2026**, für 2026 bis **31.12.2027** – nur online mit Elster-Zertifikat und Registrierung im Zoll-Portal.",
       "Diesel für Lohndrusch auf fremden Flächen nicht ungeprüft in den eigenen Antrag aufnehmen – mit dem Steuerberater klären."
      ],
-     "frist": ["diesel"],
+     "frist": [
+      "diesel"
+     ],
      "q": [
-      ["top agrar: Agrardieselvergütung 2027", "https://www.topagrar.com/betriebsleitung/news/bleibt-es-2027-bei-der-agrardieselvergutung-trotz-tankrabatt-a-20031806.html"]
+      [
+       "top agrar: Agrardieselvergütung 2027",
+       "https://www.topagrar.com/betriebsleitung/news/bleibt-es-2027-bei-der-agrardieselvergutung-trotz-tankrabatt-a-20031806.html"
+      ]
      ]
     }
    ]
@@ -343,10 +507,18 @@
       "**Unterweisung:** vor Beginn der Tätigkeit und danach mindestens einmal jährlich. Jede Unterweisung dokumentieren, auch spontane nach einem Unfall.",
       "Die SVLFG bietet eine Handlungshilfe mit Modulen speziell für die Landwirtschaft."
      ],
-     "vorlage": ["unterweisung"],
+     "vorlage": [
+      "unterweisung"
+     ],
      "q": [
-      ["top agrar: Sicher im Stall arbeiten (SVLFG Kassel)", "https://www.topagrar.com/schwein/news/sicher-im-stall-arbeiten-20018486.html"],
-      ["SVLFG: Handlungshilfe Gefährdungsbeurteilung", "https://cdn.svlfg.de/fiona8-blobs/public/svlfgonpremiseproduction/3b891e16e0bffba2/f6d898df8491/gbu-gesamt-.pdf"]
+      [
+       "top agrar: Sicher im Stall arbeiten (SVLFG Kassel)",
+       "https://www.topagrar.com/schwein/news/sicher-im-stall-arbeiten-20018486.html"
+      ],
+      [
+       "SVLFG: Handlungshilfe Gefährdungsbeurteilung",
+       "https://cdn.svlfg.de/fiona8-blobs/public/svlfgonpremiseproduction/3b891e16e0bffba2/f6d898df8491/gbu-gesamt-.pdf"
+      ]
      ]
     },
     {
@@ -358,8 +530,14 @@
       "**Kurzfristige Beschäftigung** in der Landwirtschaft: bis 15 Wochen oder 90 Arbeitstage im Kalenderjahr sozialversicherungsfrei."
      ],
      "q": [
-      ["IHK Frankfurt: Mindestlohn", "https://www.frankfurt-main.ihk.de/recht/uebersicht-alle-rechtsthemen/arbeitsrecht/mindestlohn2-5337622"],
-      ["TK: Kurzfristige Beschäftigung Landwirtschaft", "https://www.tk.de/firmenkunden/service/fachthemen/versicherung-fachthema/saisonarbeit-landwirtschaftliche-betriebe-2026-2205128"]
+      [
+       "IHK Frankfurt: Mindestlohn",
+       "https://www.frankfurt-main.ihk.de/recht/uebersicht-alle-rechtsthemen/arbeitsrecht/mindestlohn2-5337622"
+      ],
+      [
+       "TK: Kurzfristige Beschäftigung Landwirtschaft",
+       "https://www.tk.de/firmenkunden/service/fachthemen/versicherung-fachthema/saisonarbeit-landwirtschaftliche-betriebe-2026-2205128"
+      ]
      ]
     }
    ]
@@ -380,7 +558,10 @@
       "Auf der Kohl-Seite und am Stand Endpreise inklusive Umsatzsteuer angeben."
      ],
      "q": [
-      ["HMLU: Meldepflicht für Primärerzeuger", "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2025-02/meldepflicht-fuer-lebensmittelunternehmer-gilt-auch-fuer-fuer-die-primaerproduktion-pflanzilicher-und-tierischer-lebensmittel.pdf"]
+      [
+       "HMLU: Meldepflicht für Primärerzeuger",
+       "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2025-02/meldepflicht-fuer-lebensmittelunternehmer-gilt-auch-fuer-fuer-die-primaerproduktion-pflanzilicher-und-tierischer-lebensmittel.pdf"
+      ]
      ]
     },
     {
@@ -394,7 +575,10 @@
       "Eine elektronische Kassenpflicht ist im Gespräch, aber noch nicht beschlossen."
      ],
      "q": [
-      ["DIHK: E-Rechnung 2027", "https://www.dihk.de/de/serviceportal/fuer-gewerbetreibende-unternehmer/recht-regeln-und-sicherheit/e-rechnung-2027-endet-fuer-groessere-betriebe-die-allgemeine-uebergangsfrist--194590"]
+      [
+       "DIHK: E-Rechnung 2027",
+       "https://www.dihk.de/de/serviceportal/fuer-gewerbetreibende-unternehmer/recht-regeln-und-sicherheit/e-rechnung-2027-endet-fuer-groessere-betriebe-die-allgemeine-uebergangsfrist--194590"
+      ]
      ]
     }
    ]
@@ -406,8 +590,17 @@
    "t": "Desinfektionskontrollbuch Viehanhänger",
    "k": "schwein",
    "g": "§ 22 ViehVerkV",
-   "kopf": ["Fahrzeug / Kennzeichen"],
-   "sp": ["Datum Transport", "Art der Tiere", "Datum R&D", "Ort R&D", "Desinfektionsmittel / Konzentration", "Unterschrift"],
+   "kopf": [
+    "Fahrzeug / Kennzeichen"
+   ],
+   "sp": [
+    "Datum Transport",
+    "Art der Tiere",
+    "Datum R&D",
+    "Ort R&D",
+    "Desinfektionsmittel / Konzentration",
+    "Unterschrift"
+   ],
    "z": 18,
    "h": "Nach jedem Transport reinigen und desinfizieren. Für jedes Fahrzeug ein eigenes Buch, 3 Jahre aufbewahren."
   },
@@ -416,8 +609,20 @@
    "t": "Bestandsregister Schweine",
    "k": "schwein",
    "g": "§ 42 ViehVerkV, angelehnt an Anlage 12",
-   "kopf": ["Registriernummer", "Gesamtzahl am Stichtag 1.1.", "davon Zuchtsauen"],
-   "sp": ["Datum", "Zugang Anzahl", "Herkunft (Name/Anschrift oder Reg.-Nr.)", "Abgang Anzahl", "Empfänger (Name/Anschrift oder Reg.-Nr.)", "Kennzeichnung / Ohrmarken", "Verweis auf Belege"],
+   "kopf": [
+    "Registriernummer",
+    "Gesamtzahl am Stichtag 1.1.",
+    "davon Zuchtsauen"
+   ],
+   "sp": [
+    "Datum",
+    "Zugang Anzahl",
+    "Herkunft (Name/Anschrift oder Reg.-Nr.)",
+    "Abgang Anzahl",
+    "Empfänger (Name/Anschrift oder Reg.-Nr.)",
+    "Kennzeichnung / Ohrmarken",
+    "Verweis auf Belege"
+   ],
    "z": 18,
    "quer": true,
    "h": "Maßgeblich ist das amtliche Muster (Anlage 12). Seiten fortlaufend nummerieren, 3 Jahre aufbewahren."
@@ -427,7 +632,13 @@
    "t": "Begleitpapier Schweine",
    "k": "schwein",
    "g": "§ 41 ViehVerkV",
-   "kopf": ["Registriernummer Abgeber", "Datum der Abgabe", "Empfänger (Name, Anschrift)", "Anzahl Schweine", "Kennzeichnung (Ohrmarken-Nr.)"],
+   "kopf": [
+    "Registriernummer Abgeber",
+    "Datum der Abgabe",
+    "Empfänger (Name, Anschrift)",
+    "Anzahl Schweine",
+    "Kennzeichnung (Ohrmarken-Nr.)"
+   ],
    "sp": [],
    "z": 0,
    "unterschrift": true,
@@ -439,7 +650,15 @@
    "k": "schwein",
    "g": "§ 2 THAMNV",
    "kopf": [],
-   "sp": ["Datum", "Anzahl, Art, Identität der Tiere (Stall/Abteil/Bucht)", "Arzneimittel", "Nr. tierärztl. Beleg", "Menge", "Wartezeit (Tage)", "Angewendet von"],
+   "sp": [
+    "Datum",
+    "Anzahl, Art, Identität der Tiere (Stall/Abteil/Bucht)",
+    "Arzneimittel",
+    "Nr. tierärztl. Beleg",
+    "Menge",
+    "Wartezeit (Tage)",
+    "Angewendet von"
+   ],
    "z": 18,
    "quer": true,
    "h": "Sofort nach der Anwendung eintragen. Zusammen mit den Belegen des Tierarztes 5 Jahre aufbewahren."
@@ -450,7 +669,14 @@
    "k": "schwein",
    "g": "SchHaltHygV",
    "kopf": [],
-   "sp": ["Datum", "Stall / Abteil / Gerät", "Anlass (z. B. Ausstallung)", "Reinigungsmittel", "Desinfektionsmittel / Konzentration", "Durchgeführt von"],
+   "sp": [
+    "Datum",
+    "Stall / Abteil / Gerät",
+    "Anlass (z. B. Ausstallung)",
+    "Reinigungsmittel",
+    "Desinfektionsmittel / Konzentration",
+    "Durchgeführt von"
+   ],
    "z": 18,
    "h": "Nach jeder Ein- und Ausstallung Geräte und Verladeplatz reinigen und desinfizieren."
   },
@@ -460,7 +686,14 @@
    "k": "schwein",
    "g": "Empfehlung Biosicherheit",
    "kopf": [],
-   "sp": ["Datum", "Name", "Firma", "Zweck", "Letzter Schweinekontakt (Datum)", "Unterschrift"],
+   "sp": [
+    "Datum",
+    "Name",
+    "Firma",
+    "Zweck",
+    "Letzter Schweinekontakt (Datum)",
+    "Unterschrift"
+   ],
    "z": 18,
    "h": "Keine gesetzliche Pflicht für jede Betriebsgröße, aber im Seuchenfall hilfreich."
   },
@@ -470,7 +703,15 @@
    "k": "acker",
    "g": "§ 3 WDüngV",
    "kopf": [],
-   "sp": ["Datum", "Empfänger (Name, Anschrift)", "Beförderer", "Art (Gülle/Mist)", "Menge t FM", "N kg", "P₂O₅ kg"],
+   "sp": [
+    "Datum",
+    "Empfänger (Name, Anschrift)",
+    "Beförderer",
+    "Art (Gülle/Mist)",
+    "Menge t FM",
+    "N kg",
+    "P₂O₅ kg"
+   ],
    "z": 15,
    "quer": true,
    "h": "Spätestens einen Monat nach der Abgabe aufzeichnen, 3 Jahre aufbewahren."
@@ -480,8 +721,18 @@
    "t": "Pflanzenschutz – Notizzettel fürs Feld",
    "k": "acker",
    "g": "nur als Gedächtnisstütze",
-   "kopf": ["Anwender"],
-   "sp": ["Datum", "Schlag", "Kultur", "Mittel + Zulassungsnr.", "Aufwand / ha", "Fläche ha", "BBCH"],
+   "kopf": [
+    "Anwender"
+   ],
+   "sp": [
+    "Datum",
+    "Schlag",
+    "Kultur",
+    "Mittel + Zulassungsnr.",
+    "Aufwand / ha",
+    "Fläche ha",
+    "BBCH"
+   ],
    "z": 15,
    "quer": true,
    "h": "Ab 2027 muss die Aufzeichnung elektronisch sein – bitte zeitnah in der Schlagkartei der App nachtragen."
@@ -491,8 +742,16 @@
    "t": "Unterweisungsnachweis",
    "k": "personal",
    "g": "Arbeitsschutz",
-   "kopf": ["Thema der Unterweisung", "Datum", "Unterwiesen von"],
-   "sp": ["Name", "Tätigkeit", "Unterschrift"],
+   "kopf": [
+    "Thema der Unterweisung",
+    "Datum",
+    "Unterwiesen von"
+   ],
+   "sp": [
+    "Name",
+    "Tätigkeit",
+    "Unterschrift"
+   ],
    "z": 14,
    "h": "Vor Arbeitsbeginn und mindestens einmal jährlich unterweisen."
   }
