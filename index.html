@@ -967,6 +967,10 @@ async function baWert(ll){try{const r=await fetch(`${BS_URL}/1/query?geometry=${
 let BA_LEG=null;
 async function baLegende(){if(BA_LEG)return BA_LEG;try{const j=await (await fetch(`${BS_URL}/legend?f=json`)).json();const l=(j.layers||[]).find(x=>x.layerId===1);
   BA_LEG=Object.keys(BA_NAME).map(k=>{const e=(l&&l.legend||[]).find(x=>x.label===k);return e?{k,img:`data:${e.contentType||"image/png"};base64,${e.imageData}`}:{k}})}catch(_){BA_LEG=Object.keys(BA_NAME).map(k=>({k}))}return BA_LEG}
+/* Flurstücke (Liegenschaftskarte ALKIS, weiße Linien) – HVBG, frei nutzbar */
+const ALK_URL="https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-maps.ows";
+function alkTile(x,y,z){const S=40075016.685578,o=S/2,t=S/Math.pow(2,z),x0=-o+x*t,y1=o-y*t;
+  return `${ALK_URL}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=he_alk_t&STYLES=&SRS=EPSG:3857&BBOX=${x0},${y1-t},${x0+t},${y1}&WIDTH=256&HEIGHT=256&FORMAT=image/png&TRANSPARENT=TRUE`}
 /* Historische Luftbilder Hessen 1952/53 (HVBG, Datenlizenz Deutschland – Zero) */
 const HDOP_URL="https://gds-srv.hessen.de/cgi-bin/hdop/he-hdop.ows";
 function hdopTile(x,y,z){const n=Math.pow(2,z),lon=v=>v/n*360-180,lat=v=>{const r=Math.PI-2*Math.PI*v/n;return 180/Math.PI*Math.atan(.5*(Math.exp(r)-Math.exp(-r)))};
@@ -983,7 +987,7 @@ async function karte(mid,setzen){
   const st=m&&m.standort&&m.standort.lat?m.standort:null;
   const kh=`<div class="sheet-head"><div><span class="label">${m?esc(m.name):"Hof"}</span><h2>${setzen?"Standort setzen":"Karte"}</h2></div><button class="ghost" data-act="${m?"back":"close"}">${m?"Zurück":"Schließen"}</button></div>`;
   const kb=`  ${setzen?`<p class="note" style="margin:0">Tippe auf die Karte, wo <b>${esc(m.name)}</b> steht – oder stell dich daneben und nimm <b>📍 Mein Standort</b>.</p>`:""}
-  ${setzen?"":`<div class="kfilter zu" id="kfilter"><button type="button" class="kfbtn" id="kfbtn"><i>👁</i>Anzeige</button>${[...(darf("maschinen")?[...KGRP,{id:"oldtimer",name:"Oldtimer"}]:[]),...(darfFelder()?[{id:"felder",name:"Felder"}]:[]),{id:"orte",name:"Orte"},{id:"hindernisse",name:"Hindernisse"}].map(g=>`<button type="button" class="chip${kAus().includes(g.id)?"":" on"}" data-kg="${g.id}">${g.name}</button>`).join("")}${darfBoden()?`<button type="button" class="chip${kUeber("mp_boden")?" on":""}" id="k_boden">Bodenzahl</button><button type="button" class="chip${kUeber("mp_bodenart")&&!kUeber("mp_boden")?" on":""}" id="k_bart">Bodenart</button>`:""}<button type="button" class="chip${kUeber("mp_alt")?" on":""}" id="k_alt">Historisch</button></div>`}
+  ${setzen?"":`<div class="kfilter zu" id="kfilter"><button type="button" class="kfbtn" id="kfbtn"><i>👁</i>Anzeige</button>${[...(darf("maschinen")?[...KGRP,{id:"oldtimer",name:"Oldtimer"}]:[]),...(darfFelder()?[{id:"felder",name:"Felder"}]:[]),{id:"orte",name:"Orte"},{id:"hindernisse",name:"Hindernisse"}].map(g=>`<button type="button" class="chip${kAus().includes(g.id)?"":" on"}" data-kg="${g.id}">${g.name}</button>`).join("")}${darfBoden()?`<button type="button" class="chip${kUeber("mp_boden")?" on":""}" id="k_boden">Bodenzahl</button><button type="button" class="chip${kUeber("mp_bodenart")&&!kUeber("mp_boden")?" on":""}" id="k_bart">Bodenart</button>`:""}<button type="button" class="chip${kUeber("mp_flst")?" on":""}" id="k_flst">Flurstücke</button><button type="button" class="chip${kUeber("mp_alt")?" on":""}" id="k_alt">Historisch</button></div>`}
   <div class="kwrap${tab&&KVOLL?" voll":""}" id="kwrap"><div id="map" class="map"><div class="empty">Karte wird geladen…</div></div>${setzen?"":`<div class="kaltr" id="k_altr" hidden><span>heute</span><input type="range" id="k_altv" min="0" max="100" value="${esc(lsGet("mp_altv")||"100")}" aria-label="Überblenden zwischen heute und früher"><span>1952/53</span></div>`}<div class="kctl">${setzen?"":`<button type="button" id="k_mess"><i>📏</i>Messen</button>`}${setzen||!darfFelder(true)?"":`<button type="button" id="k_ausw"><i>☑</i>Auswählen</button><button type="button" id="k_feldneu"><i>✏️</i>Einzeichnen</button>`}${setzen||!S.canWrite?"":`<button type="button" id="k_ortneu"><i>📍</i>Ort</button>`}${setzen||!darfFelder(true)?"":`<label id="k_imp"><i>📥</i>Import<input type="file" id="k_impf" accept=".zip,.geojson,.json" hidden></label>`}<button type="button" id="kvoll" aria-label="Vollbild">${tab&&KVOLL?"<i>✕</i><span>Schließen</span>":"<i>⛶</i><span>Vollbild</span>"}</button></div>${setzen?"":`<div id="kfeldv"></div>`}</div>
   ${setzen?`<div class="fields"><label class="f full"><span class="label">Wo genau (optional)</span><input id="k_ort" maxlength="80" value="${esc(st?st.ort||"":"")}" placeholder="z. B. Maschinenhalle hinten links"></label></div>
   <p class="err" id="kerr" hidden></p><div class="row"><button type="button" id="k_gps">📍 Mein Standort</button>${st?`<button type="button" class="danger" id="k_del">Entfernen</button>`:""}<button type="button" class="primary" id="k_save" ${st?"":"disabled"}>Speichern</button></div>`
@@ -1182,6 +1186,11 @@ async function karte(mid,setzen){
   const BA=K.ebene&&K.ebene(baTile,.6);let artAn=false;
   /* Historisch: Luftbild Hessen 1952/53 mit Überblend-Regler */
   const HD=K.ebene&&K.ebene(hdopTile,1,{min:11,unten:true,att:"Luftbild 1952/53 © HVBG"});let altAn=false;
+  /* Flurstücke: Liegenschaftskarte Hessen als weiße Linien, erst ab näherem Zoom */
+  const FL=K.ebene&&K.ebene(alkTile,1,{min:15,att:"Liegenschaftskarte © HVBG"});
+  const flstSetzen=an=>{lsSet("mp_flst",an?"1":"0");const b=$("#k_flst");if(b)b.classList.toggle("on",an);if(FL)an?FL.an():FL.aus();
+    const z=K.zoom&&K.zoom();if(an&&z&&z<15)toast("Flurstücke erscheinen erst beim Hineinzoomen.")};
+  if(!setzen&&$("#k_flst")){$("#k_flst").addEventListener("click",()=>flstSetzen(lsGet("mp_flst")!=="1"));if(kUeber("mp_flst"))flstSetzen(true)}
   const altSetzen=an=>{altAn=an;lsSet("mp_alt",an?"1":"0");const b=$("#k_alt");if(b)b.classList.toggle("on",an);const r=$("#k_altr");if(r)r.hidden=!an;
     if(HD){if(an){HD.an();HD.op&&HD.op(+($("#k_altv")||{value:100}).value/100)}else HD.aus()}};
   const artSetzen=an=>{artAn=an;lsSet("mp_bodenart",an?"1":"0");const b=$("#k_bart");if(b)b.classList.toggle("on",an);if(BA)an?BA.an():BA.aus();
@@ -2411,6 +2420,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.11.0",d:"21.12.2026",n:[["Karte: neue Ebene „Flurstücke“ – Flurstücksgrenzen und -nummern aus der Liegenschaftskarte Hessen (HVBG), weiß über dem Luftbild, ab näherem Zoom"]]},
  {v:"5.10.4",d:"21.12.2026",n:[["Handy: Titel springt beim Öffnen nicht mehr von groß auf klein; Name rechtsbündig am Logo"]]},
  {v:"5.10.3",d:"21.12.2026",n:[["Kartei: Karte flackert beim Start nicht mehr – sie wird nicht mehr bei jeder Aktualisierung neu aufgebaut","kartei"]]},
  {v:"5.10.2",d:"21.12.2026",n:[["Handy: Menü-Knopf oben links, „Maschinenpark“ darunter neben dem Logo"]]},
