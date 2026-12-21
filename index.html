@@ -348,6 +348,7 @@ body.kvoll-an{overflow:hidden}
 .kwrap.voll .kfilter:not(.zu) .kgl{flex-basis:100%;text-align:left;text-shadow:none;color:#cfe3c6;margin:8px 2px 0}
 .kwrap.voll .kfilter:not(.zu) .chip{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.35);box-shadow:none}
 .kwrap.voll .kfilter:not(.zu) .chip.on{background:var(--accent,#2f6b2a);border-color:#cfe3c6}
+.flinfo{display:grid;gap:2px;margin:4px 0;font-size:.9rem;color:var(--ink)}.flinfo i{font-style:normal;color:var(--muted);margin-right:4px}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -987,6 +988,18 @@ function rotTile(x,y,z){return uesgTile(x,y,z).replace("layers=show:4","layers=s
 /* Topographische Karte Hessen (DTK, HVBG) als Hintergrund statt Luftbild */
 function dtkTile(x,y,z){const S=40075016.685578,o=S/2,t=S/Math.pow(2,z),x0=-o+x*t,y1=o-y*t;
   return `${ALK_URL}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=he_dtk&STYLES=&SRS=EPSG:3857&BBOX=${x0},${y1-t},${x0+t},${y1}&WIDTH=256&HEIGHT=256&FORMAT=image/png`}
+/* Amtliches Luftbild Hessen (DOP 20 cm, HVBG) – deckungsgleich mit den Flurstücken */
+const DOP_URL="https://www.gds-srv.hessen.de/cgi-bin/lika-services/ogc-free-images.ows";
+function dopTile(x,y,z){const S=40075016.685578,o=S/2,t=S/Math.pow(2,z),x0=-o+x*t,y1=o-y*t;
+  return `${DOP_URL}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetMap&LAYERS=he_dop_rgb&STYLES=&SRS=EPSG:3857&BBOX=${x0},${y1-t},${x0+t},${y1}&WIDTH=256&HEIGHT=256&FORMAT=image/jpeg`}
+/* Flurstück an einer Stelle abfragen (GetFeatureInfo auf he_alk_info) */
+async function flstWert(ll){const R=6378137,x=ll.lng*Math.PI/180*R,y=Math.log(Math.tan(Math.PI/4+ll.lat*Math.PI/360))*R,d=5;
+  const u=`${ALK_URL}?SERVICE=WMS&VERSION=1.1.1&REQUEST=GetFeatureInfo&LAYERS=he_alk_info&QUERY_LAYERS=he_alk_info&STYLES=&SRS=EPSG:3857&BBOX=${x-d},${y-d},${x+d},${y+d}&WIDTH=101&HEIGHT=101&X=50&Y=50&INFO_FORMAT=text/html&FEATURE_COUNT=1`;
+  try{const r=await fetch(u);if(!r.ok)return undefined;const h=await r.text();
+    const d0=new DOMParser().parseFromString(h,"text/html");d0.querySelectorAll("script,style").forEach(e=>e.remove());
+    const zeilen=[...d0.querySelectorAll("tr")].map(tr=>[...tr.children].map(c=>c.textContent.replace(/\s+/g," ").trim()).filter(Boolean)).filter(z=>z.length);
+    if(zeilen.length)return zeilen.slice(0,14);
+    const t=(d0.body&&d0.body.textContent||"").replace(/\s+/g," ").trim();return t?[[t.slice(0,400)]]:null}catch(_){return undefined}}
 /* Historische Luftbilder Hessen 1952/53 (HVBG, Datenlizenz Deutschland – Zero) */
 const HDOP_URL="https://gds-srv.hessen.de/cgi-bin/hdop/he-hdop.ows";
 function hdopTile(x,y,z){const n=Math.pow(2,z),lon=v=>v/n*360-180,lat=v=>{const r=Math.PI-2*Math.PI*v/n;return 180/Math.PI*Math.atan(.5*(Math.exp(r)-Math.exp(-r)))};
@@ -1003,7 +1016,7 @@ async function karte(mid,setzen){
   const st=m&&m.standort&&m.standort.lat?m.standort:null;
   const kh=`<div class="sheet-head"><div><span class="label">${m?esc(m.name):"Hof"}</span><h2>${setzen?"Standort setzen":"Karte"}</h2></div><button class="ghost" data-act="${m?"back":"close"}">${m?"Zurück":"Schließen"}</button></div>`;
   const kb=`  ${setzen?`<p class="note" style="margin:0">Tippe auf die Karte, wo <b>${esc(m.name)}</b> steht – oder stell dich daneben und nimm <b>📍 Mein Standort</b>.</p>`:""}
-  ${setzen?"":`<div class="kfilter zu" id="kfilter"><button type="button" class="kfbtn" id="kfbtn"><i>👁</i>Anzeige</button><span class="kgl">Zeigen</span>${[...(darf("maschinen")?[...KGRP,{id:"oldtimer",name:"Oldtimer"}]:[]),...(darfFelder()?[{id:"felder",name:"Felder"}]:[]),{id:"orte",name:"Orte"},{id:"hindernisse",name:"Hindernisse"}].map(g=>`<button type="button" class="chip${kAus().includes(g.id)?"":" on"}" data-kg="${g.id}">${g.name}</button>`).join("")}<span class="kgl">Ebenen</span>${darfBoden()?`<button type="button" class="chip${kUeber("mp_boden")?" on":""}" id="k_boden">Bodenzahl</button><button type="button" class="chip${kUeber("mp_bodenart")&&!kUeber("mp_boden")?" on":""}" id="k_bart">Bodenart</button>`:""}<button type="button" class="chip${kUeber("mp_flst")?" on":""}" id="k_flst">Flurstücke</button><button type="button" class="chip${kUeber("mp_uesg")?" on":""}" id="k_uesg">Überschwemmung</button><button type="button" class="chip${kUeber("mp_rot")?" on":""}" id="k_rot">Rote Gebiete</button><span class="kgl">Hintergrund</span><button type="button" class="chip${!kUeber("mp_dtk")&&!kUeber("mp_alt")?" on":""}" id="k_sat">Luftbild</button><button type="button" class="chip${kUeber("mp_dtk")&&!kUeber("mp_alt")?" on":""}" id="k_dtk">Topo-Karte</button><button type="button" class="chip${kUeber("mp_alt")?" on":""}" id="k_alt">Historisch</button></div>`}
+  ${setzen?"":`<div class="kfilter zu" id="kfilter"><button type="button" class="kfbtn" id="kfbtn"><i>👁</i>Anzeige</button><span class="kgl">Zeigen</span>${[...(darf("maschinen")?[...KGRP,{id:"oldtimer",name:"Oldtimer"}]:[]),...(darfFelder()?[{id:"felder",name:"Felder"}]:[]),{id:"orte",name:"Orte"},{id:"hindernisse",name:"Hindernisse"}].map(g=>`<button type="button" class="chip${kAus().includes(g.id)?"":" on"}" data-kg="${g.id}">${g.name}</button>`).join("")}<span class="kgl">Ebenen</span>${darfBoden()?`<button type="button" class="chip${kUeber("mp_boden")?" on":""}" id="k_boden">Bodenzahl</button><button type="button" class="chip${kUeber("mp_bodenart")&&!kUeber("mp_boden")?" on":""}" id="k_bart">Bodenart</button>`:""}<button type="button" class="chip${kUeber("mp_flst")?" on":""}" id="k_flst">Flurstücke</button><button type="button" class="chip${kUeber("mp_uesg")?" on":""}" id="k_uesg">Überschwemmung</button><button type="button" class="chip${kUeber("mp_rot")?" on":""}" id="k_rot">Rote Gebiete</button><span class="kgl">Hintergrund</span><button type="button" class="chip${!kUeber("mp_dtk")&&!kUeber("mp_alt")&&!kUeber("mp_dop")?" on":""}" id="k_sat">Luftbild</button><button type="button" class="chip${kUeber("mp_dop")&&!kUeber("mp_dtk")&&!kUeber("mp_alt")?" on":""}" id="k_dop">Luftbild Hessen</button><button type="button" class="chip${kUeber("mp_dtk")&&!kUeber("mp_alt")?" on":""}" id="k_dtk">Topo-Karte</button><button type="button" class="chip${kUeber("mp_alt")?" on":""}" id="k_alt">Historisch</button></div>`}
   <div class="kwrap${tab&&KVOLL?" voll":""}" id="kwrap"><div id="map" class="map"><div class="empty">Karte wird geladen…</div></div>${setzen?"":`<div class="kaltr" id="k_altr" hidden><span>heute</span><input type="range" id="k_altv" min="0" max="100" value="${esc(lsGet("mp_altv")||"100")}" aria-label="Überblenden zwischen heute und früher"><span>1952/53</span></div>`}<div class="kctl">${setzen?"":`<button type="button" id="k_mess"><i>📏</i>Messen</button>`}${setzen||!darfFelder(true)?"":`<button type="button" id="k_ausw"><i>☑</i>Auswählen</button><button type="button" id="k_feldneu"><i>✏️</i>Einzeichnen</button>`}${setzen||!S.canWrite?"":`<button type="button" id="k_ortneu"><i>📍</i>Ort</button>`}${setzen||!darfFelder(true)?"":`<label id="k_imp"><i>📥</i>Import<input type="file" id="k_impf" accept=".zip,.geojson,.json" hidden></label>`}<button type="button" id="kvoll" aria-label="Vollbild">${tab&&KVOLL?"<i>✕</i><span>Schließen</span>":"<i>⛶</i><span>Vollbild</span>"}</button></div>${setzen?"":`<div id="kfeldv"></div>`}</div>
   ${setzen?`<div class="fields"><label class="f full"><span class="label">Wo genau (optional)</span><input id="k_ort" maxlength="80" value="${esc(st?st.ort||"":"")}" placeholder="z. B. Maschinenhalle hinten links"></label></div>
   <p class="err" id="kerr" hidden></p><div class="row"><button type="button" id="k_gps">📍 Mein Standort</button>${st?`<button type="button" class="danger" id="k_del">Entfernen</button>`:""}<button type="button" class="primary" id="k_save" ${st?"":"disabled"}>Speichern</button></div>`
@@ -1218,9 +1231,11 @@ async function karte(mid,setzen){
   if(!setzen&&$("#k_rot")){$("#k_rot").addEventListener("click",()=>rotSetzen(lsGet("mp_rot")!=="1"));if(kUeber("mp_rot"))rotSetzen(true)}
   const DT=K.ebene&&K.ebene(dtkTile,1,{min:8,unten:true,att:"Topographische Karte © HVBG"});
   const dtkSetzen=an=>{lsSet("mp_dtk",an?"1":"0");const b=$("#k_dtk");if(b)b.classList.toggle("on",an);if(DT)an?DT.an():DT.aus()};
-  const hgSync=()=>{const b=$("#k_sat");if(b)b.classList.toggle("on",lsGet("mp_dtk")!=="1"&&lsGet("mp_alt")!=="1")};
-  const hgSetzen=w=>{if(w!=="topo"&&lsGet("mp_dtk")==="1")dtkSetzen(false);if(w!=="alt"&&lsGet("mp_alt")==="1")altSetzen(false);if(w==="topo")dtkSetzen(true);if(w==="alt")altSetzen(true);hgSync()};
-  if(!setzen&&$("#k_dtk")){$("#k_dtk").addEventListener("click",()=>hgSetzen("topo"));$("#k_sat").addEventListener("click",()=>hgSetzen("sat"));if(kUeber("mp_dtk")&&!kUeber("mp_alt"))dtkSetzen(true)}
+  const DO=K.ebene&&K.ebene(dopTile,1,{min:8,unten:true,att:"Luftbild © HVBG"});
+  const dopSetzen=an=>{lsSet("mp_dop",an?"1":"0");const b=$("#k_dop");if(b)b.classList.toggle("on",an);if(DO)an?DO.an():DO.aus()};
+  const hgSync=()=>{const b=$("#k_sat");if(b)b.classList.toggle("on",lsGet("mp_dtk")!=="1"&&lsGet("mp_alt")!=="1"&&lsGet("mp_dop")!=="1")};
+  const hgSetzen=w=>{if(w!=="dop"&&lsGet("mp_dop")==="1")dopSetzen(false);if(w==="dop")dopSetzen(true);if(w!=="topo"&&lsGet("mp_dtk")==="1")dtkSetzen(false);if(w!=="alt"&&lsGet("mp_alt")==="1")altSetzen(false);if(w==="topo")dtkSetzen(true);if(w==="alt")altSetzen(true);hgSync()};
+  if(!setzen&&$("#k_dtk")){$("#k_dtk").addEventListener("click",()=>hgSetzen("topo"));$("#k_sat").addEventListener("click",()=>hgSetzen("sat"));$("#k_dop").addEventListener("click",()=>hgSetzen("dop"));if(kUeber("mp_dop")&&!kUeber("mp_dtk")&&!kUeber("mp_alt"))dopSetzen(true);if(kUeber("mp_dtk")&&!kUeber("mp_alt"))dtkSetzen(true)}
   if(!setzen&&$("#k_uesg")){$("#k_uesg").addEventListener("click",()=>uesgSetzen(lsGet("mp_uesg")!=="1"));if(kUeber("mp_uesg"))uesgSetzen(true)}
   if(!setzen&&$("#k_flst")){$("#k_flst").addEventListener("click",()=>flstSetzen(lsGet("mp_flst")!=="1"));if(kUeber("mp_flst"))flstSetzen(true)}
   const altSetzen=an=>{altAn=an;lsSet("mp_alt",an?"1":"0");const b=$("#k_alt");if(b)b.classList.toggle("on",an);const r=$("#k_altr");if(r)r.hidden=!an;
@@ -1241,7 +1256,12 @@ async function karte(mid,setzen){
   const artZeigen=async ll=>{const el=kPanel();if(!el)return;el.innerHTML=`<div class="kfinfo"><div><b>Bodenart</b><small id="kb_w">wird abgefragt…</small></div><button type="button" class="ghost" id="kb_x">✕</button></div>`;
     $("#kb_x").addEventListener("click",()=>{el.innerHTML=""});const w=await baWert(ll);const z=$("#kb_w");if(!z)return;
     z.textContent=w===undefined?"Konnte nicht abgefragt werden (Netz oder Dienst nicht erreichbar).":w?baText(w):"An dieser Stelle keine Angabe (z. B. Wald, Hof, Weg)."};
-  if(!setzen)K.onClick(ll=>{if(zeichne||auswahl)return;if(bodenAn)bodenZeigen(ll);else if(artAn)artZeigen(ll)});
+  const flstZeigen=async ll=>{const el=kPanel();if(!el)return;el.innerHTML=`<div class="kfinfo"><div><b>Flurstück</b><small id="kb_w">wird abgefragt…</small></div><button type="button" class="ghost" id="kb_x">✕</button></div>`;
+    $("#kb_x").addEventListener("click",()=>{el.innerHTML=""});const w=await flstWert(ll);const z=$("#kb_w");if(!z)return;
+    if(w===undefined){z.innerHTML=`Konnte nicht abgefragt werden. <a href="https://www.geoportal.hessen.de/" target="_blank" rel="noopener">Im Geoportal Hessen nachsehen</a>`;return}
+    if(!w){z.textContent="Hier wurde kein Flurstück gefunden.";return}
+    z.innerHTML=`<span class="flinfo">${w.map(r=>r.length>1?`<span><i>${esc(r[0])}</i> ${esc(r.slice(1).join(" "))}</span>`:`<span>${esc(r[0])}</span>`).join("")}</span><small class="note">Quelle: Liegenschaftskataster Hessen (HVBG) – kein amtlicher Auszug</small>`};
+  if(!setzen)K.onClick(ll=>{if(zeichne||auswahl)return;if(bodenAn)bodenZeigen(ll);else if(artAn)artZeigen(ll);else if(lsGet("mp_flst")==="1")flstZeigen(ll)});
   const legende=()=>{const el=$("#k_leg");if(!el)return;const fs=S.f||[];el.innerHTML=fs.length?NUTZ.map(([k,n,c])=>{const t=fs.filter(f=>nutzung(f)===k);return t.length?`<span><span class="kdot" style="background:${c}"></span>${n} <small>${fmtHa(t.reduce((q,f)=>q+flaecheHa(f.punkte),0))}</small></span>`:""}).join("")+(()=>{const t=fs.filter(f=>f.tausch);return t.length?`<span>⇄ Tauschflächen <small>${t.length} · ${fmtHa(t.reduce((q,f)=>q+flaecheHa(f.punkte),0))}</small></span>`:""})():""};
   if(!setzen){auftragZahl();legende();const ab=$("#k_ausw");if(ab)ab.addEventListener("click",auswahlStart)}
   const lz=z=>{const el=$("#map");if(el)el.classList.toggle("kweit",z<15)};K.onZoom(lz);setTimeout(()=>lz(K.zoom()),400);
@@ -2452,6 +2472,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"5.14.0",d:"21.12.2026",n:[["Karte: Hintergrund „Luftbild Hessen“ – amtliches Luftbild, deckungsgleich mit den Flurstücken"],["Karte: bei eingeschalteten Flurstücken zeigt Antippen Gemarkung, Flur und Flurstücksnummer"]]},
  {v:"5.13.2",d:"21.12.2026",n:[["Karte im Vollbild: „Anzeige“ öffnet ein kompaktes Fenster mit den Knöpfen in Reihen statt einer langen Spalte; Tippen auf die Karte schließt es"]]},
  {v:"5.13.1",d:"21.12.2026",n:[["Karte: „Anzeige“ übersichtlich in Zeigen, Ebenen und Hintergrund (Luftbild, Topo-Karte oder Historisch) aufgeteilt"]]},
  {v:"5.13.0",d:"21.12.2026",n:[["Karte: „Topo-Karte“ – topographische Karte Hessen statt Luftbild"],["Karte: „Rote Gebiete“ – mit Nitrat belastete und eutrophierte Gebiete nach Düngeverordnung (HLNUG)"]]},
