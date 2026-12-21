@@ -3,9 +3,9 @@ importScripts("firebase-config.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js");
 importScripts("https://www.gstatic.com/firebasejs/10.12.2/firebase-messaging-compat.js");
 
-const CACHE = "maschinenpark-v221";
+const CACHE = "maschinenpark-v222";
 const SHELL = ["./", "index.html", "firebase-config.js", "manifest.webmanifest",
-  "icon-192.png", "icon-512.png", "icon-v4-192.png", "icon-v4-512.png", "icon-v4-maskable-192.png", "icon-v4-maskable-512.png", "apple-touch-icon-v4.png", "favicon-v4.png", "logo.png", "kartei.js", "kartei.css", "wetter.js", "wetter.css", "fristen.json", "hofbuch.js", "hofbuch.css", "hofbuch.json", "notizen.js"];
+  "icon-192.png", "icon-512.png", "icon-v5-192.png", "icon-v5-512.png", "icon-v5-maskable-192.png", "icon-v5-maskable-512.png", "apple-touch-icon-v5.png", "favicon-v5.png", "logo.png", "kartei.js", "kartei.css", "wetter.js", "wetter.css", "fristen.json", "hofbuch.js", "hofbuch.css", "hofbuch.json", "notizen.js"];
 
 self.addEventListener("install", e => {
   // Einzeln cachen: fehlt eine Datei, klappt die Installation trotzdem.
