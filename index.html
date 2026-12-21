@@ -316,18 +316,19 @@ body.kvoll-an{overflow:hidden}
 .bleg{margin:6px 0;font-size:.85rem}.baleg{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0 4px}.baleg span{display:inline-flex;align-items:center;gap:4px}.baleg img{width:16px;height:16px;border-radius:3px;border:1px solid var(--line)}.bleg i{display:block;height:10px;border-radius:5px;margin:4px 0 2px;background:linear-gradient(90deg,#fc002b,#fc8c20,#fce054,#cceb5e,#5dc232,#068041)}.bleg small:first-of-type{display:flex;justify-content:space-between;color:var(--muted)}.bleg .note{display:block;margin-top:2px}
 .netz{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:39;white-space:nowrap;padding:4px 12px;border-radius:999px;background:#3d5a2a;color:#fff;font-size:12.5px;font-weight:600;box-shadow:0 2px 8px #0003;pointer-events:none}.netz.off{background:#6b5a1e}
 .startinfo{max-width:520px;margin:40px auto;padding:0 20px;text-align:center;color:var(--muted,#667);font-size:14px;line-height:1.5}.startinfo button{margin-top:12px}
-.mbar,.mdrawer{display:none}
+.mbar,.mdrawer,.hmenu{display:none}.hmenu{flex:0 0 auto}
 @media (max-width:760px){
   body.appan .viewnav{display:none}
-  body.appan .mbar{display:flex;position:sticky;top:0;z-index:45;align-items:center;gap:12px;background:var(--band);color:var(--band-ink);padding:8px 14px calc(8px) max(14px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top,0px));transition:box-shadow .2s}
-  body.appan.mbar-fest .mbar{box-shadow:0 2px 10px #0003}
-  .mbar b{opacity:0;transition:opacity .2s}body.mbar-fest .mbar b{opacity:1}
-  body.appan header.band .wrap{padding-top:4px}
-  body.appan h1{font-size:clamp(2.1rem,10.5vw,3rem)}
+  body.appan .mbar{display:flex;position:fixed;left:0;right:0;top:0;transform:translateY(-110%);transition:transform .2s,box-shadow .2s;z-index:45;align-items:center;gap:12px;background:var(--band);color:var(--band-ink);padding:8px 14px calc(8px) max(14px,env(safe-area-inset-left));padding-top:calc(8px + env(safe-area-inset-top,0px));}
+  body.appan.mbar-fest .mbar{transform:none;box-shadow:0 2px 10px #0003}
+  body.appan .hmenu{display:flex}
+  body.appan .brand{gap:12px}
+  body.appan .brand img{height:100px}
+  body:not(.appan) .hmenu{display:none}
   body.kvoll-an .mbar{display:none}
   .mbar b{font-family:var(--f-display);font-size:1.15rem;letter-spacing:.01em}
-  #menuBtn{width:42px;height:38px;border:0;border-radius:10px;background:color-mix(in srgb,var(--band-ink) 12%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;cursor:pointer}
-  #menuBtn span{display:block;width:20px;height:2px;border-radius:2px;background:var(--band-ink)}
+  .menuauf{width:42px;height:38px;border:0;border-radius:10px;background:color-mix(in srgb,var(--band-ink) 12%,transparent);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px;padding:0;cursor:pointer}
+  .menuauf span{display:block;width:20px;height:2px;border-radius:2px;background:var(--band-ink)}
   .mdrawer:not([hidden]){display:block;position:fixed;inset:0;z-index:80}
   .mdback{position:absolute;inset:0;background:#0007;animation:mdf .18s}
   .mdpanel{position:absolute;top:0;left:0;bottom:0;width:min(80vw,300px);background:var(--surface);color:var(--ink);padding:calc(12px + env(safe-area-inset-top,0px)) 10px 16px;overflow:auto;box-shadow:4px 0 24px #0004;animation:mds .2s ease-out}
@@ -344,10 +345,11 @@ body.kvoll-an{overflow:hidden}
 </head>
 <body>
 
-<div class="mbar" id="mbar"><button id="menuBtn" type="button" aria-label="Bereiche öffnen" aria-expanded="false"><span></span><span></span><span></span></button><b id="mbarT"></b></div>
+<div class="mbar" id="mbar"><button id="menuBtn" class="menuauf" type="button" aria-label="Bereiche öffnen" aria-expanded="false"><span></span><span></span><span></span></button><b id="mbarT"></b></div>
 <div class="mdrawer" id="mdrawer" hidden><div class="mdback" data-mzu></div><nav class="mdpanel" aria-label="Bereiche"><div class="mdkopf"><b>Bereiche</b><button type="button" data-mzu aria-label="Schließen">✕</button></div><div id="mdlist"></div></nav></div>
 <header class="band"><div class="wrap">
   <div class="brand">
+    <button type="button" class="hmenu menuauf" aria-label="Bereiche öffnen"><span></span><span></span><span></span></button>
     <h1>Maschinenpark</h1>
     <img id="logo" src="logo.png" alt="Logo des Betriebs" onerror="this.hidden=true">
   </div>
@@ -682,10 +684,12 @@ function gruppiert(list,keyFn,order,card){
 function fitTitle(){
   const b=document.querySelector(".brand");if(!b)return;const h=b.querySelector("h1"),img=document.getElementById("logo");
   const lw=img&&!img.hidden?img.getBoundingClientRect().width:0,lh=img&&!img.hidden?img.getBoundingClientRect().height:0;
-  const avail=b.clientWidth-lw-(lw?14:0);if(avail<=0)return;
+  const mb=b.querySelector(".hmenu"),mw=mb&&getComputedStyle(mb).display!=="none"?mb.offsetWidth+12:0;
+  const avail=b.clientWidth-lw-(lw?14:0)-mw;if(avail<=0)return;
   h.style.fontSize="100px";const r=document.createRange();r.selectNodeContents(h);const w=r.getBoundingClientRect().width||1;
-  const f=Math.max(28,Math.min(96,Math.floor(100*avail/w*0.98)));
-  h.style.fontSize=f+"px";h.style.marginTop=(lh?Math.max(0,Math.round(0.222*lh-0.56*f)):0)+"px";
+  const f=Math.max(22,Math.min(96,Math.floor(100*avail/w*0.98)));
+  h.style.fontSize=f+"px";const mt=lh?Math.max(0,Math.round(0.222*lh-0.56*f)):0;h.style.marginTop=mt+"px";
+  if(mw)mb.style.marginTop=Math.max(0,Math.round(mt+f*0.62-19))+"px";
 }
 addEventListener("resize",fitTitle);
 document.getElementById("logo").addEventListener("load",fitTitle);
@@ -1863,16 +1867,16 @@ document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.matches("li
 $("#addM").addEventListener("click",()=>machineForm());
 document.querySelector(".seg").addEventListener("click",e=>{const b=e.target.closest("[data-due]");if(!b||b.dataset.due===DUE)return;DUE=b.dataset.due;render()});
 /* Handy: Bereiche über das Menü (☰) links oben */
-function mbarSync(){const app=$("#app");document.body.classList.toggle("appan",!!app&&!app.hidden);
+function mbarSync(){const app=$("#app"),vor=document.body.classList.contains("appan");document.body.classList.toggle("appan",!!app&&!app.hidden);if(vor!==document.body.classList.contains("appan")&&typeof fitTitle==="function")fitTitle();
   const bs=[...document.querySelectorAll(".viewnav [data-view]")].filter(b=>!b.hidden);
   const akt=bs.find(b=>b.dataset.view===VIEW);$("#mbarT").textContent=akt?akt.textContent:"Maschinenpark";
   $("#mdlist").innerHTML=bs.map(b=>`<button type="button" data-mview="${b.dataset.view}" class="${b.dataset.view===VIEW?"on":""}">${esc(b.textContent)}</button>`).join("")}
 const menuZu=()=>{if($("#mdrawer").hidden)return;hBack("menu");$("#mdrawer").hidden=true;$("#menuBtn").setAttribute("aria-expanded","false")};
-$("#menuBtn").addEventListener("click",()=>{mbarSync();hPush("menu");$("#mdrawer").hidden=false;$("#menuBtn").setAttribute("aria-expanded","true")});
+document.querySelectorAll(".menuauf").forEach(m=>m.addEventListener("click",()=>{mbarSync();hPush("menu");$("#mdrawer").hidden=false;$("#menuBtn").setAttribute("aria-expanded","true")}));
 $("#mdrawer").addEventListener("click",e=>{if(e.target.closest("[data-mzu]")){menuZu();return}const b=e.target.closest("[data-mview]");if(!b)return;menuZu();
   const nb=document.querySelector(`.viewnav [data-view="${b.dataset.mview}"]`);if(nb)nb.click()});
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mdrawer").hidden){menuZu();e.stopImmediatePropagation()}},true);
-try{new IntersectionObserver(es=>document.body.classList.toggle("mbar-fest",!es[0].isIntersecting),{rootMargin:"-60px 0px 0px 0px"}).observe(document.querySelector("header.band h1"))}catch(_){}
+try{new IntersectionObserver(es=>document.body.classList.toggle("mbar-fest",!es[0].isIntersecting),{rootMargin:"0px"}).observe(document.querySelector("header.band h1"))}catch(_){}
 new MutationObserver(()=>mbarSync()).observe($("#app"),{attributes:true,attributeFilter:["hidden"]});
 document.querySelector(".viewnav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b||b.dataset.view===VIEW)return;document.body.classList.remove("kvoll-an");KVOLL=false;VIEW=b.dataset.view;merkeView();scrollTo(0,0);render();if(VIEW==="karte")karte(null,false)});
 $("#kAlle").addEventListener("change",e=>{KALLE=e.target.checked;render()});
@@ -2402,7 +2406,8 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
- {v:"5.10.1",d:"21.12.2026",n:[["Handy: Menü-Knopf sitzt jetzt direkt im grünen Kopf, „Maschinenpark“ etwas kleiner darunter; der Bereichsname erscheint erst beim Scrollen"]]},
+ {v:"5.10.2",d:"21.12.2026",n:[["Handy: Menü-Knopf in einer Zeile mit „Maschinenpark“"]]},
+ {v:"5.10.1",d:"21.12.2026",n:[["Handy: Menü-Knopf sitzt jetzt links neben „Maschinenpark“ im grünen Kopf; beim Scrollen erscheint oben eine schmale Leiste mit Menü und Bereichsname"]]},
  {v:"5.10.0",d:"21.12.2026",n:[["Handy: Bereiche wechseln jetzt über das Menü (☰) oben links – die Leiste bleibt beim Scrollen oben; am Laptop bleiben die Reiter"]]},
  {v:"5.9.0",d:"21.12.2026",n:[["Neuer Bereich „Hofbuch“: Auflagen, Erklärungen und Ansprechpartner für Hessen und den Schwalm-Eder-Kreis – mit Suche, Quellen und Verweis auf den Kalender"],["Vorlagen zum Ausdrucken: Desinfektionskontrollbuch Viehanhänger, Bestandsregister, Begleitpapier, Arzneimittel-Anwendung, Reinigung & Desinfektion, Besucherliste, Wirtschaftsdünger-Abgabe, Unterweisungsnachweis"]]},
  {v:"5.8.2",d:"21.12.2026",n:[["Start zeigt an, woran er gerade arbeitet (statt leerer Seite)"]]},
