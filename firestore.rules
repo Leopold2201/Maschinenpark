@@ -36,6 +36,7 @@ service cloud.firestore {
     match /dateien/{id}     { allow read: if liest('maschinen'); allow write: if schreibt('maschinen'); }
     // Lager
     match /lager/{id}       { allow read: if liest('lager'); allow write: if schreibt('lager'); }
+    match /notizen/{id}     { allow read: if liest('notizen'); allow write: if schreibt('notizen'); }
     // Hofarbeiten
     // Hofarbeiten und Aufträge (auch an Maschinen). Wer einen Auftrag zugeteilt bekommt,
     // sieht ihn auch ohne Hof-Recht und darf ihn abhaken.
