@@ -98,3 +98,10 @@
 #vWetter .wrh.warn{background:var(--warn-bg);border-left-color:var(--warn)}
 #vWetter .wrh-i{font-size:1.6rem;line-height:1}
 #vWetter .wrh small{display:block;color:var(--muted);font-size:.78rem;margin-top:2px}
+
+/* Admin: Testmessungen löschen */
+#vWetter .wputz{margin:18px 0 6px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface);padding:10px 14px}
+#vWetter .wputz summary{cursor:pointer;font-weight:600}
+#vWetter .wputz p{margin:8px 0}
+#vWetter .wputz-zeile{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+#vWetter .wputz-zeile input{flex:1 1 200px;min-width:0}
