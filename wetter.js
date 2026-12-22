@@ -79,6 +79,7 @@ WetterStart=()=>{
   un.push(db.collection('wetterTage').where(firebase.firestore.FieldPath.documentId(),'>=',abTag).onSnapshot(s=>{s.docs.forEach(d=>TAGE[d.id]=d.data());try{localStorage.setItem('wt_tage2',JSON.stringify(TAGE))}catch(_){}render()},()=>{}));
   /* nach dem Aufräumen (Admin) gelöschte Messungen/Tage auch hier im Gerät entfernen */
   PUTZ_LOKAL=(ids,tage)=>{ids.forEach(i=>delete C[i]);MESS=sortiert();speichern();tage.forEach(([k,v])=>{if(v)TAGE[k]=v;else delete TAGE[k]});try{localStorage.setItem('wt_tage2',JSON.stringify(TAGE))}catch(_){}render()};
+  REGEN0_LOKAL=(ids,tag)=>{ids.forEach(i=>{if(C[i])C[i].regen=0});MESS=sortiert();speichern();if(TAGE[tag])TAGE[tag]={...TAGE[tag],regen:0};try{localStorage.setItem('wt_tage2',JSON.stringify(TAGE))}catch(_){}render()};
   holePrognose();holeRadarPunkt();
   const tick=setInterval(()=>{if(VIEW==='wetter'){holePrognose();holeRadarPunkt();render()}},60000);
   return()=>{un.forEach(f=>{try{f()}catch(_){}});clearInterval(tick);radarStop();MESS=[];LETZT=null;TAGE={};READY=false};
@@ -349,7 +350,7 @@ function radarStart(){
 /* Seite ausgeben: Teil vor und nach dem Radar getrennt, damit die Karte beim Aktualisieren nicht neu aufgebaut wird */
 const PLATZ='<div id="wRadarPlatz"></div>';
 /* ── Admin: Testmessungen (z. B. vom Aufbau im Zimmer) löschen und Tageswerte neu rechnen ── */
-let PUTZ_LOKAL=()=>{},PUTZ_LAEUFT=false;
+let PUTZ_LOKAL=()=>{},PUTZ_LAEUFT=false,REGEN0_LOKAL=()=>{};
 const zweistellig=n=>String(n).padStart(2,'0');
 const lokalIso=d=>`${d.getFullYear()}-${zweistellig(d.getMonth()+1)}-${zweistellig(d.getDate())}T${zweistellig(d.getHours())}:${zweistellig(d.getMinutes())}`;
 function putzVorschlag(){
@@ -364,7 +365,30 @@ function putzHtml(){
   return `<details class="wputz"><summary>Testmessungen löschen (nur Admin)</summary>
     <p>Löscht <b>alle Messungen vor</b> dem gewählten Zeitpunkt – z. B. die Tests im Zimmer – und berechnet die Tageswerte für diesen Tag neu. Ältere Tageswerte werden ebenfalls gelöscht.</p>
     <div class="wputz-zeile"><input type="datetime-local" id="wt_putz" value="${esc(putzVorschlag())}"><button type="button" class="btn" data-wputz>Löschen …</button></div>
-    <p class="note" id="wt_putz_info">Im Temperatur-Diagramm siehst du, ab wann die Station draußen war.</p></details>`;
+    <p class="note" id="wt_putz_info">Im Temperatur-Diagramm siehst du, ab wann die Station draußen war.</p>
+    <p><b>Nur Regen von heute auf 0</b> – z. B. wenn beim Montieren die Wippe gekippt ist. Temperatur und Wind bleiben.</p>
+    <div class="wputz-zeile"><button type="button" class="btn" data-wregen0>Regen heute auf 0 …</button></div>
+    <p class="note" id="wt_regen0_info">Erst etwa 5 Minuten nach dem letzten Kippen drücken – so lange sammelt der Zimmer-ESP32 noch.</p></details>`;
+}
+async function regenNull(){
+  if(PUTZ_LAEUFT)return;
+  const info=document.getElementById('wt_regen0_info'),sag=t=>{if(info)info.textContent=t};
+  const db=S.db,h0=new Date();h0.setHours(0,0,0,0);const tag=lokalIso(h0).slice(0,10);
+  try{
+    PUTZ_LAEUFT=true;sag('Suche …');
+    const docs=(await db.collection('wetter').where('zeit','>=',h0).get()).docs.filter(d=>+d.data().regen>0);
+    const summe=Math.round(docs.reduce((a,d)=>a+(+d.data().regen||0),0)*10)/10;
+    const tRef=db.collection('wetterTage').doc(tag),tDoc=await tRef.get();
+    if(!docs.length&&!(tDoc.exists&&+tDoc.data().regen>0)){sag('Heute ist kein Regen gespeichert.');return}
+    if(!confirm(`Regen von heute (${zahl(summe,1)} mm) auf 0 setzen?\n\nTemperatur und Wind bleiben erhalten.`)){sag('Abgebrochen.');return}
+    sag('Setze zurück …');
+    const refs=docs.map(d=>d.ref);
+    for(let i=0;i<refs.length;i+=400){const b=db.batch();refs.slice(i,i+400).forEach(r=>b.update(r,{regen:0}));await b.commit()}
+    if(tDoc.exists)await tRef.update({regen:0});
+    REGEN0_LOKAL(docs.map(d=>d.id),tag);
+    setTimeout(()=>{const i2=document.getElementById('wt_regen0_info');if(i2)i2.textContent=`Erledigt: Regen von heute steht wieder auf 0 mm.`},50);
+  }catch(e){console.error(e);sag('Fehler: '+(e&&e.code==='permission-denied'?'keine Berechtigung.':(e&&e.message)||e))}
+  finally{PUTZ_LAEUFT=false}
 }
 async function putzen(){
   if(PUTZ_LAEUFT)return;
@@ -537,7 +561,7 @@ function render(){
   h+=`<p class="note">Messung alle 5 Minuten von der Wetterstation im Garten. Schnee wird im Regenmesser erst beim Tauen gezählt.${mitModell?' Spalte „DWD“: Regenmenge, die das Wettermodell für den Standort berechnet hat – zum Vergleich mit der eigenen Messung.':''}</p>`;
   zeige(h);
 }
-R0.addEventListener('click',e=>{if(e.target.closest('[data-wputz]')){putzen();return}const s=e.target.closest('[data-sph]');if(s){SPH=SPH===+s.dataset.sph?-1:+s.dataset.sph;render();return}const b=e.target.closest('[data-wber]');if(!b)return;BEREICH=b.dataset.wber;lsSet('wt_ber',BEREICH);render()});
+R0.addEventListener('click',e=>{if(e.target.closest('[data-wputz]')){putzen();return}if(e.target.closest('[data-wregen0]')){regenNull();return}const s=e.target.closest('[data-sph]');if(s){SPH=SPH===+s.dataset.sph?-1:+s.dataset.sph;render();return}const b=e.target.closest('[data-wber]');if(!b)return;BEREICH=b.dataset.wber;lsSet('wt_ber',BEREICH);render()});
 R0.addEventListener('change',e=>{if(e.target.id==='wt_seit'&&e.target.value){SEIT=e.target.value;lsSet('wt_seit',SEIT);render()}});
 WetterRender=render;
 let rsz=0;addEventListener('resize',()=>{clearTimeout(rsz);rsz=setTimeout(()=>{if(VIEW==='wetter')render()},200)});
