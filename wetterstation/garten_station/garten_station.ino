@@ -20,7 +20,7 @@
 
 // ── Einstellungen ──────────────────────────────────────────
 const float KMH_PRO_HZ   = 2.4;   // Windmesser: 1 Impuls pro Sekunde = 2,4 km/h
-const float NORD_KORREKTUR = 0;   // Grad, falls die Windfahne nicht genau nach Norden zeigt
+const float NORD_KORREKTUR = -90;   // Grad: Test 22.12. – Fahne nach Norden zeigte 90°
 const int PIN_WIND = 27, PIN_REGEN = 26, PIN_FAHNE = 34;
 const uint32_t MAGIC_MESS = 0x57455431;   // "WET1"
 const uint32_t MAGIC_BAKE = 0x57454231;   // "WEB1" – Lebenszeichen vom Zimmer-ESP32
