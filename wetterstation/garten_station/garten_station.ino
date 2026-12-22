@@ -42,6 +42,9 @@ volatile uint32_t windImpulse = 0, regenKipp = 0;
 volatile uint32_t windLetzt = 0, regenLetzt = 0;
 volatile uint32_t bakeZeit = 0;
 volatile bool bakeNeu = false;
+volatile int  bakeAnz = 0;          // Lebenszeichen gezählt (bei der Kanalsuche)
+volatile int  bakeMax = -127;       // stärkstes Signal bei der Kanalsuche (dBm)
+volatile int  bakeRssi = 0;         // Signal des letzten Lebenszeichens (dBm)
 
 void IRAM_ATTR beiWind()  { uint32_t t = millis(); if (t - windLetzt > 8)   { windImpulse++; windLetzt = t; } }
 void IRAM_ATTR beiRegen() { uint32_t t = millis(); if (t - regenLetzt > 250) { regenKipp++;  regenLetzt = t; } }
@@ -51,7 +54,15 @@ void beimEmpfang(const esp_now_recv_info_t *info, const uint8_t *d, int n) {
 #else
 void beimEmpfang(const uint8_t *mac, const uint8_t *d, int n) {
 #endif
-  if (n == sizeof(Bake) && ((Bake*)d)->magic == MAGIC_BAKE) { bakeZeit = millis(); bakeNeu = true; }
+  if (n == sizeof(Bake) && ((Bake*)d)->magic == MAGIC_BAKE) {
+#if ESP_ARDUINO_VERSION_MAJOR >= 3
+    int r = info->rx_ctrl->rssi;
+#else
+    int r = 0;
+#endif
+    bakeZeit = millis(); bakeNeu = true; bakeAnz++; bakeRssi = r;
+    if (r > bakeMax) bakeMax = r;
+  }
 }
 
 // Windfahne: 16 Richtungen, Widerstand je Richtung (Fine-Offset-/WH1080-/SparkFun-Fahne)
@@ -76,15 +87,28 @@ uint32_t bootId, seq = 0;
 
 void setzeKanal(int k) { kanal = k; esp_wifi_set_channel(k, WIFI_SECOND_CHAN_NONE); }
 
-// Sucht den Funkkanal des Zimmer-ESP32 (der folgt dem Kanal der FRITZ!Box)
+// Sucht den Funkkanal des Zimmer-ESP32 (der folgt dem Kanal der FRITZ!Box).
+// Auf Nachbarkanälen kommt das Signal oft auch noch schwach an – deshalb alle Kanäle
+// durchhören und den mit dem STÄRKSTEN Signal nehmen, nicht den ersten.
 void sucheZimmer() {
   Serial.println("Suche Zimmer-ESP32 ...");
   while (true) {
+    int besterK = 0, besteR = -127, besteAnz = 0;
     for (int k = 1; k <= 13; k++) {
       setzeKanal(k);
-      bakeNeu = false;
+      bakeAnz = 0; bakeMax = -127;
       uint32_t t0 = millis();
-      while (millis() - t0 < 1500) { if (bakeNeu) { Serial.printf("Zimmer-ESP32 gefunden auf Kanal %d\n", k); return; } delay(10); }
+      while (millis() - t0 < 5500) delay(10);           // Lebenszeichen kommt alle 5 s
+      if (bakeAnz > 0) {
+        Serial.printf("  Kanal %d: %d Signal(e), %d dBm\n", k, (int)bakeAnz, (int)bakeMax);
+        if (bakeMax > besteR || (bakeMax == besteR && bakeAnz > besteAnz)) { besterK = k; besteR = bakeMax; besteAnz = bakeAnz; }
+      }
+    }
+    if (besterK) {
+      setzeKanal(besterK);
+      bakeZeit = millis();
+      Serial.printf("Zimmer-ESP32 gefunden auf Kanal %d (%d dBm)\n", besterK, besteR);
+      return;
     }
   }
 }
@@ -154,8 +178,8 @@ void loop() {
     esp_now_send(ALLE, (uint8_t*)&m, sizeof(m));
     delay(150);
     esp_now_send(ALLE, (uint8_t*)&m, sizeof(m));
-    Serial.printf("Paket %u: %.1f°C %.0f%% %.0fhPa Wind %.1f Böe %.1f km/h Richtung %.0f° Regen-Zähler %u\n",
-                  m.seq, m.t, m.rf, m.p, m.wind, m.boe, m.ri, m.regenZaehler);
+    Serial.printf("Paket %u: %.1f°C %.0f%% %.0fhPa Wind %.1f Böe %.1f km/h Richtung %.0f° Regen-Zähler %u  Funk %d dBm (Kanal %d)\n",
+                  m.seq, m.t, m.rf, m.p, m.wind, m.boe, m.ri, m.regenZaehler, (int)bakeRssi, kanal);
     minStart = jetzt; minImp = imp; boeMax = 0; sx = sy = 0; nRicht = 0;
   }
 
