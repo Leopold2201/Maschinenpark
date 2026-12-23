@@ -9,8 +9,8 @@ const zahl = p => typeof p === "number" ? p : parseFloat(String(p||"").replace(/
 const log = [];
 async function hole(pfad, q) {
   const url = `${BASE}${pfad}?${new URLSearchParams(q).toString().replace(/%2C/g,",").replace(/%2F/g,"/")}`;
-  for (let i = 0; i < 3; i++) {
-    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(60000) });
+  for (let i = 0; i < 2; i++) {
+    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(40000) });
       if (r.ok) { const j = await r.json(); log.push(`${pfad} ${JSON.stringify(q)} -> ${Array.isArray(j)?j.length:"?"} Zeilen`); return Array.isArray(j) ? j : []; }
       log.push(`${pfad} HTTP ${r.status}`); } catch (e) { log.push(`${pfad} Fehler ${e.message}`); }
     await new Promise(r => setTimeout(r, 3000));
