@@ -9,8 +9,8 @@ const zahl = p => typeof p === "number" ? p : parseFloat(String(p||"").replace(/
 const log = [];
 async function hole(pfad, q) {
   const url = `${BASE}${pfad}?${new URLSearchParams(q).toString().replace(/%2C/g,",").replace(/%2F/g,"/")}`;
-  for (let i = 0; i < 4; i++) {
-    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(150000) });
+  for (let i = 0; i < 3; i++) {
+    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(90000) });
       if (r.ok) { const j = await r.json(); log.push(`${pfad} ${JSON.stringify(q)} -> ${Array.isArray(j)?j.length:"?"} Zeilen`); return Array.isArray(j) ? j : []; }
       log.push(`${pfad} HTTP ${r.status}`); } catch (e) { log.push(`${pfad} Fehler ${e.message}`); }
     await new Promise(r => setTimeout(r, 10000));
@@ -31,28 +31,38 @@ function add(id, o, datum, preis) {
   reihen.get(id).p.push([datum, Math.round(preis*1000)/1000]);
 }
 const q0 = { memberStateCodes: "DE", beginDate: tag(von), endDate: tag(heute) };
+const hat = pre => [...reihen.keys()].some(k => k.startsWith(pre));
+async function holeStuecke(pfad, q, pre) {
+  const start = hat(pre) ? new Date(heute - 70*864e5) : von, alle = [];let ok = false;
+  for (let a = new Date(start); a < heute; a = new Date(+a + 91*864e5)) {
+    const b = new Date(Math.min(+a + 90*864e5, +heute));
+    const t = await hole(pfad, { ...q, beginDate: tag(a), endDate: tag(b) });
+    if (t) { ok = true; alle.push(...t); }
+  }
+  return ok ? alle : null;
+}
 
 // Getreide
-const ce = await hole("/cereal/prices", q0);
+const ce = await holeStuecke("/cereal/prices", q0, "ce:");
 const combos = new Map();
 for (const r of ce || []) {
   const k = `${r.productName}|${r.marketName}|${r.stageName}`; combos.set(k, (combos.get(k)||0)+1);
   add("ce:"+k, { g:"Getreide", n: de(r.productName), ort: [r.marketName, r.stageName].filter(Boolean).join(" · "), e: "€/t" }, iso(r.beginDate), zahl(r.price));
 }
 // Ölsaaten
-const oi = await hole("/oilseeds/prices", q0);
+const oi = await holeStuecke("/oilseeds/prices", q0, "oi:");
 for (const r of oi || []) {
   const k = `${r.product}|${r.productType}|${r.market}|${r.marketStage}`; combos.set(k, (combos.get(k)||0)+1);
   add("oi:"+k, { g:"Ölsaaten", n: de(r.product) + (r.productType && !/seed|bean/i.test(r.productType) ? " " + de(r.productType) : ""), ort: [r.market, r.marketStage].filter(Boolean).join(" · "), e: /ton/i.test(r.unit||"") ? "€/t" : (r.unit||"") }, iso(r.beginDate), zahl(r.price));
 }
 // Schweine (Schlachtschweine E, S; Ferkel)
 for (const [cls, name, e] of [["E","Schlachtschweine Klasse E","€/kg SG"],["S","Schlachtschweine Klasse S","€/kg SG"],["Piglet","Ferkel","€/Stück"]]) {
-  const pg = await hole("/pigmeat/prices", { ...q0, pigClasses: cls });
+  const pg = await holeStuecke("/pigmeat/prices", { ...q0, pigClasses: cls }, "pig:"+cls);
   for (const r of pg || []) { combos.set(`pig|${r.pigClass}|${r.unit}`, (combos.get(`pig|${r.pigClass}|${r.unit}`)||0)+1);
     const pr = zahl(r.price); add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland (EU-Meldung)", e }, iso(r.beginDate), cls==="Piglet" ? pr : pr/100); }
 }
 // Dünger (monatlich, EU-Durchschnitt bzw. Mitgliedstaaten)
-const jahr = heute.getFullYear(), fe = await hole("/fertiliser/prices", { years: `${jahr-2},${jahr-1},${jahr}` });
+const jahr = heute.getFullYear(), fe = await hole("/fertiliser/prices", { years: hat("fert:") ? `${jahr-1},${jahr}` : `${jahr-2},${jahr-1},${jahr}` });
 const MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
 const DUE = { "CAN":"Kalkammonsalpeter (KAS)","Urea":"Harnstoff","DAP":"DAP","Ammonium nitrate":"Ammonnitrat","UAN":"AHL (UAN)","Potash":"Kali","MOP":"Kali (MOP)","TSP":"Triplesuperphosphat" };
 for (const r of fe || []) { const ms = r.memberStateName||""; combos.set(`fert|${ms}|${r.product}|${r.unit}`, 1);

@@ -7,6 +7,10 @@ on:
   push:
     paths: ["markt-abruf.mjs", ".github/workflows/markt.yml"]
 
+concurrency:
+  group: markt
+  cancel-in-progress: true
+
 permissions:
   contents: write
   actions: write
@@ -14,7 +18,7 @@ permissions:
 jobs:
   abrufen:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
