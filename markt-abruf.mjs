@@ -3,14 +3,14 @@
 import { writeFileSync, readFileSync, existsSync } from "node:fs";
 const BASE = "https://api.tech.ec.europa.eu/agrifood/api";
 const tag = d => `${String(d.getDate()).padStart(2,"0")}/${String(d.getMonth()+1).padStart(2,"0")}/${d.getFullYear()}`;
-const heute = new Date(), von = new Date(heute - 800*864e5);
+const heute = new Date(), von = new Date(heute - 740*864e5);
 const iso = s => { const m = /^(\d\d)\/(\d\d)\/(\d{4})$/.exec(s||""); return m ? `${m[3]}-${m[2]}-${m[1]}` : null; };
 const zahl = p => typeof p === "number" ? p : parseFloat(String(p||"").replace(/[^\d.,-]/g,"").replace(/,(?=\d{3}\b)/g,"").replace(",", "."));
 const log = [];
 async function hole(pfad, q) {
   const url = `${BASE}${pfad}?${new URLSearchParams(q).toString().replace(/%2C/g,",").replace(/%2F/g,"/")}`;
   for (let i = 0; i < 3; i++) {
-    try { const r = await fetch(url, { headers: { Accept: "application/json" } });
+    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(60000) });
       if (r.ok) { const j = await r.json(); log.push(`${pfad} ${JSON.stringify(q)} -> ${Array.isArray(j)?j.length:"?"} Zeilen`); return Array.isArray(j) ? j : []; }
       log.push(`${pfad} HTTP ${r.status}`); } catch (e) { log.push(`${pfad} Fehler ${e.message}`); }
     await new Promise(r => setTimeout(r, 3000));
