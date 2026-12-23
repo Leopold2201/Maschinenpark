@@ -1,0 +1,19 @@
+/cereal/prices Fehler The operation was aborted due to timeout
+/cereal/prices Fehler The operation was aborted due to timeout
+/oilseeds/prices Fehler The operation was aborted due to timeout
+/oilseeds/prices Fehler The operation was aborted due to timeout
+/pigmeat/prices Fehler The operation was aborted due to timeout
+/pigmeat/prices Fehler The operation was aborted due to timeout
+/pigmeat/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026","pigClasses":"S"} -> 106 Zeilen
+/pigmeat/prices Fehler The operation was aborted due to timeout
+/pigmeat/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026","pigClasses":"Piglet"} -> 105 Zeilen
+/rawMilk/prices Fehler The operation was aborted due to timeout
+/rawMilk/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026"} -> 45 Zeilen
+/fertiliser/prices Fehler The operation was aborted due to timeout
+/fertiliser/prices Fehler The operation was aborted due to timeout
+
+Kombinationen:
+1	milk|Organic raw milk|100KG
+1	milk|Raw milk|100KG
+105	pig|Piglet|P
+106	pig|S|100 KG
