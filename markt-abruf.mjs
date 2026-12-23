@@ -9,11 +9,11 @@ const zahl = p => typeof p === "number" ? p : parseFloat(String(p||"").replace(/
 const log = [];
 async function hole(pfad, q) {
   const url = `${BASE}${pfad}?${new URLSearchParams(q).toString().replace(/%2C/g,",").replace(/%2F/g,"/")}`;
-  for (let i = 0; i < 2; i++) {
-    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(40000) });
+  for (let i = 0; i < 4; i++) {
+    try { console.log("hole", url); const r = await fetch(url, { headers: { Accept: "application/json", "User-Agent": "Maschinenpark-Hof-Teigeler/1.0" }, signal: AbortSignal.timeout(150000) });
       if (r.ok) { const j = await r.json(); log.push(`${pfad} ${JSON.stringify(q)} -> ${Array.isArray(j)?j.length:"?"} Zeilen`); return Array.isArray(j) ? j : []; }
       log.push(`${pfad} HTTP ${r.status}`); } catch (e) { log.push(`${pfad} Fehler ${e.message}`); }
-    await new Promise(r => setTimeout(r, 3000));
+    await new Promise(r => setTimeout(r, 10000));
   }
   return null;
 }
@@ -23,6 +23,8 @@ const DE = { "Feed wheat":"Futterweizen","Milling wheat":"Brotweizen","Bread whe
   "Rapeseed meal":"Rapsschrot","Rapeseed oil":"Rapsöl","Soya bean meal":"Sojaschrot","Sunflower meal":"Sonnenblumenschrot","Peas":"Erbsen","Field beans":"Ackerbohnen" };
 const de = s => DE[s] || s;
 const reihen = new Map();
+const ALT = existsSync("markt/preise.json") ? JSON.parse(readFileSync("markt/preise.json","utf8")) : null;
+for (const r of (ALT && ALT.reihen) || []) reihen.set(r.id, { ...r, p: [...r.p] });
 function add(id, o, datum, preis) {
   if (!datum || !isFinite(preis)) return;
   if (!reihen.has(id)) reihen.set(id, { id, ...o, p: [] });
@@ -47,7 +49,7 @@ for (const r of oi || []) {
 for (const [cls, name, e] of [["E","Schlachtschweine Klasse E","€/100 kg SG"],["S","Schlachtschweine Klasse S","€/100 kg SG"],["Piglet","Ferkel","€/Stück"]]) {
   const pg = await hole("/pigmeat/prices", { ...q0, pigClasses: cls });
   for (const r of pg || []) { combos.set(`pig|${r.pigClass}|${r.unit}`, (combos.get(`pig|${r.pigClass}|${r.unit}`)||0)+1);
-    add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland", e: cls==="Piglet" && r.unit && !/head|piece|stück/i.test(r.unit) ? `€/${r.unit}` : e }, iso(r.beginDate), zahl(r.price)); }
+    add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland", e }, iso(r.beginDate), zahl(r.price)); }
 }
 // Rohmilch (monatlich)
 const mi = await hole("/rawMilk/prices", { ...q0, beginDate: tag(von) });
@@ -63,12 +65,11 @@ for (const r of fe || []) { const ms = r.memberStateName||""; combos.set(`fert|$
   add(`fert:${ms}:${r.product}`, { g:"Dünger", n: DUE[r.product]||r.product, ort: /germany/i.test(ms)?"Deutschland":"EU-Durchschnitt", e: r.unit||"€/t" }, `${r.year}-${String(m).padStart(2,"0")}-01`, zahl(r.price)); }
 
 // zusammenstellen
-const alt = existsSync("markt/preise.json") ? JSON.parse(readFileSync("markt/preise.json","utf8")) : null;
 let liste = [...reihen.values()].map(r => { const p = [...new Map(r.p.sort((a,b)=>a[0].localeCompare(b[0]))).entries()]; return { ...r, p }; })
   .filter(r => r.p.length >= 2 && r.p[r.p.length-1][0] >= new Date(heute - 200*864e5).toISOString().slice(0,10));
 const GR = ["Getreide","Ölsaaten","Schweine","Milch","Dünger"];
 liste.sort((a,b) => GR.indexOf(a.g)-GR.indexOf(b.g) || a.n.localeCompare(b.n,"de") || a.ort.localeCompare(b.ort,"de"));
-if (!liste.length && alt) { console.log("Keine neuen Daten – alter Stand bleibt."); liste = alt.reihen; }
+
 const out = { stand: heute.toISOString(), quelle: "EU-Kommission, Agri-food Data Portal (DG AGRI)", quelleUrl: "https://agridata.ec.europa.eu/", reihen: liste };
 writeFileSync("markt/preise.json", JSON.stringify(out));
 writeFileSync("markt/abruf-log.txt", [...log, "", "Kombinationen:", ...[...combos].map(([k,v])=>`${v}\t${k}`).sort()].join("\n"));

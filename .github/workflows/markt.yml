@@ -14,17 +14,12 @@ permissions:
 jobs:
   abrufen:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Verbindung prüfen
-        run: |
-          mkdir -p markt
-          { date -u; curl -sS -m 30 -o /dev/null -w "pigmeat HTTP %{http_code} in %{time_total}s\n" "https://api.tech.ec.europa.eu/agrifood/api/pigmeat/prices?memberStateCodes=DE&pigClasses=E&beginDate=01/11/2026&endDate=24/12/2026" 2>&1 || echo "curl fehlgeschlagen"; } > markt/verbindung.txt
-          cat markt/verbindung.txt
       - name: Preise von der EU-Kommission holen
         run: node markt-abruf.mjs
       - name: Speichern, falls geändert
