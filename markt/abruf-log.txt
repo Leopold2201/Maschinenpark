@@ -1,19 +1,107 @@
-/cereal/prices Fehler The operation was aborted due to timeout
-/cereal/prices Fehler The operation was aborted due to timeout
-/oilseeds/prices Fehler The operation was aborted due to timeout
-/oilseeds/prices Fehler The operation was aborted due to timeout
-/pigmeat/prices Fehler The operation was aborted due to timeout
-/pigmeat/prices Fehler The operation was aborted due to timeout
+/cereal/prices HTTP 504
+/cereal/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026"} -> 2235 Zeilen
+/oilseeds/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026"} -> 1353 Zeilen
+/pigmeat/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026","pigClasses":"E"} -> 106 Zeilen
 /pigmeat/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026","pigClasses":"S"} -> 106 Zeilen
-/pigmeat/prices Fehler The operation was aborted due to timeout
 /pigmeat/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026","pigClasses":"Piglet"} -> 105 Zeilen
-/rawMilk/prices Fehler The operation was aborted due to timeout
-/rawMilk/prices {"memberStateCodes":"DE","beginDate":"13/12/2024","endDate":"23/12/2026"} -> 45 Zeilen
-/fertiliser/prices Fehler The operation was aborted due to timeout
-/fertiliser/prices Fehler The operation was aborted due to timeout
+/fertiliser/prices {"years":"2024,2025,2026"} -> 105 Zeilen
 
 Kombinationen:
-1	milk|Organic raw milk|100KG
-1	milk|Raw milk|100KG
+1	Feed oats|Hamburg|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Würzburg|Departure from silo - after some storage - on truck or other transport means
+1	Feed rye|Mannheim|Departure from silo - after some storage - on truck or other transport means
+1	Feed rye|Stuttgart|Departure from silo - after some storage - on truck or other transport means
+1	Milling rye|Hamburg|Departure from silo - after some storage - on truck or other transport means
+1	Soya meal|40-50% protein content|Riesa|DEPPROD
+1	fert|European Commission|K (Potash)|€/tonne
+1	fert|European Commission|N (Nitrogen)|€/tonne
+1	fert|European Commission|P (Phosphorus)|€/tonne
+103	Rapeseed|Standard|National Average|DEPSILO
 105	pig|Piglet|P
+106	pig|E|100 KG
 106	pig|S|100 KG
+12	Feed oats|Bremen|Departure from silo - after some storage - on truck or other transport means
+12	Rapeseed meal|Standard|Not Defined|Köln - DEPSILO-GEX
+13	Feed oats|National Average|National Average - Not Specified
+14	Malting barley|München|Departure from silo - after some storage - on truck or other transport means
+14	Milling rye|München|Departure from silo - after some storage - on truck or other transport means
+17	Milling rye|Bremen|Departure from silo - after some storage - on truck or other transport means
+17	Milling wheat|Bremen|Departure from silo - after some storage - on truck or other transport means
+2	Feed barley|Köln|Departure from silo - after some storage - on truck or other transport means
+2	Feed wheat|Hamburg|Departure from silo - after some storage - on truck or other transport means
+2	Rapeseed meal|Standard|Straubing|DEPPROD
+2	Wheat bran|Mannheim|Departure from silo - after some storage - on truck or other transport means
+20	Feed barley|Bremen|Departure from silo - after some storage - on truck or other transport means
+20	Feed maize|Bremen|Departure from silo - after some storage - on truck or other transport means
+20	Feed wheat|München|Departure from silo - after some storage - on truck or other transport means
+20	Rapeseed meal|Standard|Bremen|DEPSILO GEX
+20	Wheat bran|Bremen|Departure from silo - after some storage - on truck or other transport means
+21	Feed rye|Bremen|Departure from silo - after some storage - on truck or other transport means
+21	Feed wheat|Bremen|Departure from silo - after some storage - on truck or other transport means
+21	Soya meal|40-50% protein content|Bremen|DEPSILO GEX
+21	Triticale|Bremen|Departure from silo - after some storage - on truck or other transport means
+22	Feed rye|National Average|National Average - Not Specified
+22	Soya meal|40-50% protein content|München|DEPSILO GEX
+22	Soya meal|40-50% protein content|Not Defined|Köln - DEPSILO-GEX
+23	Feed barley|München|Departure from silo - after some storage - on truck or other transport means
+23	Milling wheat|München|Departure from silo - after some storage - on truck or other transport means
+25	Rapeseed meal|Standard|München|DEPSILO GEX
+25	Rapeseed|Standard|München|DEPSILO GEX
+26	Feed maize|München|Departure from silo - after some storage - on truck or other transport means
+26	Rapeseed meal|Standard|Hamburg|FOB
+26	Wheat bran|München|Departure from silo - after some storage - on truck or other transport means
+33	Wheat bran|Hamburg|Departure from silo - after some storage - on truck or other transport means
+37	Rapeseed meal|Standard|Mannheim|FOB
+4	Feed maize|Hamburg|Departure from silo - after some storage - on truck or other transport means
+4	Feed oats|Köln|Departure from silo - after some storage - on truck or other transport means
+4	Malting barley|Stuttgart|Departure from silo - after some storage - on truck or other transport means
+4	Milling wheat|Stuttgart|Departure from silo - after some storage - on truck or other transport means
+4	Rapeseed|Standard|Hamburg|CIF GEX
+43	Wheat bran|Köln|Departure from silo - after some storage - on truck or other transport means
+46	Malting barley|Mannheim|Departure from silo - after some storage - on truck or other transport means
+46	Milling rye|Köln|Departure from silo - after some storage - on truck or other transport means
+48	Malting barley|Würzburg|Departure from silo - after some storage - on truck or other transport means
+48	Rapeseed meal|Standard|Niederrhein|FOB
+49	Soya meal|40-50% protein content|Würzburg|DEPSILO GEX
+5	Feed maize|Mannheim|Departure from silo - after some storage - on truck or other transport means
+5	Rapeseed meal|Standard|Mainz|FOB
+50	Wheat bran|Würzburg|Departure from silo - after some storage - on truck or other transport means
+51	Milling wheat|Mannheim|Departure from silo - after some storage - on truck or other transport means
+52	Rapeseed meal|Standard|Würzburg|DEPSILO GEX
+56	Feed maize|Würzburg|Departure from silo - after some storage - on truck or other transport means
+58	Feed wheat|Mannheim|Departure from silo - after some storage - on truck or other transport means
+58	Triticale|National Average|National Average - Not Specified
+6	Triticale|Köln|Departure from silo - after some storage - on truck or other transport means
+61	Rapeseed|Standard|Mannheim|DEPSILO GEX
+61	Triticale|Würzburg|Departure from silo - after some storage - on truck or other transport means
+62	Feed barley|Würzburg|Departure from silo - after some storage - on truck or other transport means
+62	Rapeseed meal|Standard|Riesa|DEPPROD
+63	Feed wheat|Würzburg|Departure from silo - after some storage - on truck or other transport means
+63	Milling rye|Würzburg|Departure from silo - after some storage - on truck or other transport means
+65	Rapeseed|Standard|Würzburg|DEPSILO GEX
+65	Soya meal|40-50% protein content|Mainz|FOB
+66	Milling wheat|Köln|Departure from silo - after some storage - on truck or other transport means
+66	Milling wheat|Würzburg|Departure from silo - after some storage - on truck or other transport means
+68	Malting barley|National Average|National Average - Not Specified
+68	Wheat bran|National Average|National Average - Not Specified
+7	Feed rye|Köln|Departure from silo - after some storage - on truck or other transport means
+70	Soya meal|40-50% protein content|Mannheim|DEPSILO GEX
+71	Feed barley|Hamburg|Departure from silo - after some storage - on truck or other transport means
+71	Rapeseed meal|Standard|Mannheim|DEPSILO GEX
+71	Sunflower seed|Standard|National Average|DEPSILO
+72	Milling wheat|Hamburg|Departure from silo - after some storage - on truck or other transport means
+73	Feed maize|Köln|Departure from silo - after some storage - on truck or other transport means
+74	Feed barley|Mannheim|Departure from silo - after some storage - on truck or other transport means
+74	Feed wheat|Köln|Departure from silo - after some storage - on truck or other transport means
+74	Milling rye|Mannheim|Departure from silo - after some storage - on truck or other transport means
+75	Feed maize|National Average|National Average - Not Specified
+77	Rapeseed|Standard|Köln|DEPSILO GEX
+77	Soya meal|40-50% protein content|Hamburg|FOB
+78	Rye of breadmaking quality|National Average|National Average - Not Specified
+79	Crude soya bean oil|Standard|Hamburg|FOB
+80	Feed wheat|National Average|National Average - Not Specified
+81	Feed barley|National Average|National Average - Not Specified
+82	Breadmaking common wheat|National Average|National Average - Not Specified
+85	Sunflower seed meal|Standard|Brake|FOB
+87	Soya beans|Standard|National Average|DEPSILO
+9	Crude rape oil|Standard|Hamburg|FOB
