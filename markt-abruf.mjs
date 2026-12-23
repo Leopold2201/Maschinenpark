@@ -24,11 +24,11 @@ const DE = { "Feed wheat":"Futterweizen","Milling wheat":"Brotweizen","Bread whe
 const de = s => DE[s] || s;
 const reihen = new Map();
 const ALT = existsSync("markt/preise.json") ? JSON.parse(readFileSync("markt/preise.json","utf8")) : null;
-for (const r of (ALT && ALT.reihen) || []) reihen.set(r.id, { ...r, p: [...r.p] });
+for (const r of (ALT && ALT.reihen) || []) if (!/^milk:/.test(r.id) && !(/^pig:(E|S)$/.test(r.id) && r.e !== "€/kg SG")) reihen.set(r.id, { ...r, p: [...r.p] });
 function add(id, o, datum, preis) {
   if (!datum || !isFinite(preis)) return;
   if (!reihen.has(id)) reihen.set(id, { id, ...o, p: [] });
-  reihen.get(id).p.push([datum, Math.round(preis*100)/100]);
+  reihen.get(id).p.push([datum, Math.round(preis*1000)/1000]);
 }
 const q0 = { memberStateCodes: "DE", beginDate: tag(von), endDate: tag(heute) };
 
@@ -46,15 +46,11 @@ for (const r of oi || []) {
   add("oi:"+k, { g:"Ölsaaten", n: de(r.product) + (r.productType && !/seed|bean/i.test(r.productType) ? " " + de(r.productType) : ""), ort: [r.market, r.marketStage].filter(Boolean).join(" · "), e: /ton/i.test(r.unit||"") ? "€/t" : (r.unit||"") }, iso(r.beginDate), zahl(r.price));
 }
 // Schweine (Schlachtschweine E, S; Ferkel)
-for (const [cls, name, e] of [["E","Schlachtschweine Klasse E","€/100 kg SG"],["S","Schlachtschweine Klasse S","€/100 kg SG"],["Piglet","Ferkel","€/Stück"]]) {
+for (const [cls, name, e] of [["E","Schlachtschweine Klasse E","€/kg SG"],["S","Schlachtschweine Klasse S","€/kg SG"],["Piglet","Ferkel","€/Stück"]]) {
   const pg = await hole("/pigmeat/prices", { ...q0, pigClasses: cls });
   for (const r of pg || []) { combos.set(`pig|${r.pigClass}|${r.unit}`, (combos.get(`pig|${r.pigClass}|${r.unit}`)||0)+1);
-    add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland", e }, iso(r.beginDate), zahl(r.price)); }
+    const pr = zahl(r.price); add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland (EU-Meldung)", e }, iso(r.beginDate), cls==="Piglet" ? pr : pr/100); }
 }
-// Rohmilch (monatlich)
-const mi = await hole("/rawMilk/prices", { ...q0, beginDate: tag(von) });
-for (const r of mi || []) { const d = iso(r.beginDate) || (r.year && r.month ? `${r.year}-${String(new Date(`${r.month} 1 2000`).getMonth()+1).padStart(2,"0")}-01` : null);
-  combos.set(`milk|${r.product}|${r.unit}`, 1); add("milk:"+r.product, { g:"Milch", n: r.product==="Raw Milk"?"Rohmilch":(r.product||"Milch"), ort:"Deutschland", e: r.unit||"€/100 kg" }, d, zahl(r.price)); }
 // Dünger (monatlich, EU-Durchschnitt bzw. Mitgliedstaaten)
 const jahr = heute.getFullYear(), fe = await hole("/fertiliser/prices", { years: `${jahr-2},${jahr-1},${jahr}` });
 const MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
@@ -67,7 +63,7 @@ for (const r of fe || []) { const ms = r.memberStateName||""; combos.set(`fert|$
 // zusammenstellen
 let liste = [...reihen.values()].map(r => { const p = [...new Map(r.p.sort((a,b)=>a[0].localeCompare(b[0]))).entries()]; return { ...r, p }; })
   .filter(r => r.p.length >= 2 && r.p[r.p.length-1][0] >= new Date(heute - 200*864e5).toISOString().slice(0,10));
-const GR = ["Getreide","Ölsaaten","Schweine","Milch","Dünger"];
+const GR = ["Schweine","Getreide","Ölsaaten","Dünger"];
 liste.sort((a,b) => GR.indexOf(a.g)-GR.indexOf(b.g) || a.n.localeCompare(b.n,"de") || a.ort.localeCompare(b.ort,"de"));
 
 const out = { stand: heute.toISOString(), quelle: "EU-Kommission, Agri-food Data Portal (DG AGRI)", quelleUrl: "https://agridata.ec.europa.eu/", reihen: liste };

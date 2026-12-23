@@ -1,7 +1,10 @@
 /* Märkte: wöchentliche Agrarpreise für Deutschland (EU-Kommission, Agri-food Data Portal).
    Daten: markt/preise.json – täglich per GitHub Action aktualisiert. */
 (function(){
-  let MK=null,MS={g:"",auf:"",zr:365};
+  let MK=null,MS={g:"",auf:"",zr:365},VZ=null;
+  let vzAbo=null;
+  function vzStart(){if(vzAbo||typeof S==='undefined'||!S.db||!ICH||!(ICH.hof||ICH.status==='aktiv'))return;vzAbo=S.db.doc('meta/markt').onSnapshot(d=>{VZ=(d.exists&&d.data())||{};if(VIEW==='markt')MarktRender()},()=>{})}
+  const darfVz=()=>ICH&&(ICH.admin||ICH.hof);
   const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fz=(v,d=2)=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
   const dat=s=>{const [y,m,d]=s.split("-");return `${+d}.${+m}.${y.slice(2)}`};
@@ -53,17 +56,25 @@
     </article>`;
   }
 
+  function vezgKarte(){const L=((VZ&&VZ.vezg)||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const l=L[L.length-1],v=L[L.length-2];
+    const df=l&&v?l.p-v.p:null;
+    return `<article class="mk unser vz"><div class="mkkopf"><div><b>VEZG-Schweinepreis</b><small>Vereinigungspreis Schlachtschweine · von Hand eingetragen</small></div>${L.length>1?spark({p:L.map(x=>[x.d,x.p])}):'<span></span>'}
+      <div class="mkwert"><b>${l?fz(l.p):'–'}</b><small>€/kg SG</small></div></div>
+      <div class="mkzeile">${l?`<span>${df===null?'':`<span class="${df>0?'mkup':df<0?'mkdn':'mkeq'}">${df>0?'▲ +':df<0?'▼ ':'■ ±'}${fz(df)} €</span> zur Vorwoche`}</span><span class="mkdat">gilt ab ${dat(l.d)}${l.von?' · '+e(l.von):''}</span>`:'<span>Noch kein Preis eingetragen. Die VEZG veröffentlicht ihn jeden Mittwoch.</span>'}</div>
+      ${darfVz()?`<div class="vzform"><input id="vz_p" type="number" step="0.01" min="0.5" max="5" inputmode="decimal" placeholder="z. B. 1,32"><input id="vz_d" type="date" value="${new Date().toISOString().slice(0,10)}"><button class="primary" data-vz="neu">Eintragen</button></div>`:''}</article>`}
+
   function MarktRender(){
-    const v=document.getElementById("vMarkt");if(!v||typeof VIEW!=="undefined"&&VIEW!=="markt")return;
+    const v=document.getElementById("vMarkt");if(!v||typeof VIEW!=="undefined"&&VIEW!=="markt")return;vzStart();
     if(!MK){v.innerHTML=`<div class="sechead"><h2>Märkte</h2></div><p class="mkleer">Preise werden geladen …</p>`;return}
     const gr=[...new Set(MK.reihen.map(r=>r.g))];
     const L=MK.reihen.filter(r=>!MS.g||(MS.g==="unser"?UNSER.test(r.n):r.g===MS.g));
     const t=document.getElementById("tally"),tl=document.getElementById("tallyLbl");
-    if(t){if(tl)tl.hidden=true;const f=re=>MK.reihen.find(r=>re.test(r.n));const k=[f(/brotweizen|^weizen/i)||f(/weizen/i),f(/^raps$/i)||f(/raps/i),f(/schlachtschweine klasse e/i)].filter(Boolean);
-      t.innerHTML=k.map(r=>`<div><b>${fz(letzt(r)[1],r.e.includes("100 kg")?2:0)}</b><span>${e(r.n.replace("Schlachtschweine Klasse E","Schwein E"))} ${e(r.e)}</span></div>`).join("")}
+    if(t){if(tl)tl.hidden=true;const f=re=>MK.reihen.find(r=>re.test(r.n));const vz=((VZ&&VZ.vezg)||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).pop();
+      const k=[f(/brotweizen|^weizen/i)||f(/weizen/i),f(/^raps$/i)||f(/raps/i)].filter(Boolean);const sw=vz?`<div><b>${fz(vz.p)}</b><span>VEZG €/kg</span></div>`:(f(/schlachtschweine klasse e/i)?`<div><b>${fz(letzt(f(/schlachtschweine klasse e/i))[1])}</b><span>Schwein E €/kg</span></div>`:'');
+      t.innerHTML=sw+k.map(r=>`<div><b>${fz(letzt(r)[1],0)}</b><span>${e(r.n)} ${e(r.e)}</span></div>`).join("")}
     v.innerHTML=`<div class="sechead"><h2>Märkte</h2><span class="mkstand">Stand ${new Date(MK.stand).toLocaleDateString("de-DE")}</span></div>
       <div class="nzfilter"><button class="chip${!MS.g?" on":""}" data-mkg="">Alle</button><button class="chip${MS.g==="unser"?" on":""}" data-mkg="unser">★ Unsere</button>${gr.map(g=>`<button class="chip${MS.g===g?" on":""}" data-mkg="${e(g)}">${e(g)}</button>`).join("")}</div>
-      ${L.length?L.map(karte).join(""):'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'}
+      ${!MS.g||MS.g==="unser"||MS.g==="Schweine"?vezgKarte():""}${L.length?L.map(karte).join(""):'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'}
       <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>`;
   }
 
@@ -71,6 +82,10 @@
     const root=document.getElementById("vMarkt");if(!root||!ev.composedPath().includes(root))return;
     const g=ev.target.closest("[data-mkg]");if(g){MS.g=g.dataset.mkg;MarktRender();return}
     const z=ev.target.closest("[data-mkzr]");if(z){MS.zr=+z.dataset.mkzr;MarktRender();return}
+    if(ev.target.closest('.vzform')){const b=ev.target.closest('[data-vz]');if(b){const p=parseFloat(String(document.getElementById('vz_p').value).replace(',','.')),d=document.getElementById('vz_d').value;
+      if(!(p>0.5&&p<5)||!d){toast('Bitte Preis in €/kg (z. B. 1,32) und Datum angeben.');return}
+      const L=((VZ&&VZ.vezg)||[]).filter(x=>x.d!==d);L.push({d,p:Math.round(p*100)/100,von:(typeof meinName==='function'&&meinName())||ICH.name||''});
+      S.db.doc('meta/markt').set({vezg:L.sort((a,b)=>a.d.localeCompare(b.d)).slice(-160)},{merge:true}).then(()=>toast('VEZG-Preis gespeichert.')).catch(err=>toast('Ging nicht: '+(err.code||err.message)))}return}
     const k=ev.target.closest("[data-mk]");if(k&&!ev.target.closest("a")){MS.auf=MS.auf===k.dataset.mk?"":k.dataset.mk;MarktRender()}
   });
   window.MarktRender=MarktRender;laden();

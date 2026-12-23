@@ -375,6 +375,7 @@ body.kvoll-an{overflow:hidden}
 .mkminmax{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:2px}
 .mkstand{color:var(--muted);font-size:.85rem}.mkleer{color:var(--muted)}.mkquelle{color:var(--muted);font-size:.78rem;margin:14px 0 4px;line-height:1.45}.mkquelle a{color:var(--accent)}
 @media (max-width:420px){.mkkopf{grid-template-columns:minmax(0,1fr) 72px auto}.mkspark{width:72px}}
+.vz{cursor:default;border-color:var(--accent)}.vzform{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.vzform input{flex:1;min-width:110px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -2501,7 +2502,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
- {v:"6.1.0",d:"24.12.2026",n:[["Neuer Bereich „Märkte“: wöchentliche Preise für Getreide, Raps, Schweine, Ferkel, Milch und Dünger in Deutschland – mit Verlauf, Vorwoche und Vorjahr"]]},
+ {v:"6.1.0",d:"24.12.2026",n:[["Neuer Bereich „Märkte“: VEZG-Schweinepreis (€/kg, von Hand eingetragen) und wöchentliche Preise für Schweine, Ferkel, Getreide, Raps und Dünger in Deutschland – mit Verlauf, Vorwoche und Vorjahr"]]},
  {v:"6.0.0",d:"21.12.2026",n:[["🎉 Neues App-Symbol: unser Betriebslogo – groß, ohne Schrift; die App heißt auf dem Handy jetzt „Teigeler“"],["Logo im Kopf der App jetzt gestochen scharf"]]},
  {v:"5.15.1",d:"21.12.2026",n:[["Notizen und Hofbuch haben eigene Zahlen oben im grünen Kopf"]]},
  {v:"5.15.0",d:"21.12.2026",n:[["Neuer Bereich „Notizen“: Vermerke zu wichtigen Themen festhalten – mit Thema, ★ Wichtig, Antworten, Erledigt-Ablage, Suche und Zähler für Neues"],["Kalender: abgehakte Fristen sieht jetzt jeder mit Kalender-Recht, nicht nur Admin"]]},
