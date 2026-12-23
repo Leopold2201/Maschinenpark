@@ -550,6 +550,7 @@ function render(){
       ${kachel('7 Tage',zahl(r(addDays(heute,-6),heute),1),'mm','')}
       ${kachel('Dieser Monat',zahl(r(mon,heute),1),'mm','')}
       ${kachel('Dieses Jahr',zahl(r(jahr,heute),1),'mm','')}
+      ${(()=>{const vj=+heute.slice(0,4)-1,x=regenTage(vj+'-01-01',vj+'-12-31');return kachel('Letztes Jahr ('+vj+')',x.n?zahl(x.s,1):'–','mm',x.n&&x.n<360?`aus ${x.n} Tagen mit Daten`:'')})()}
       <div class="wk wseit"><label class="label" for="wt_seit">Seit (z. B. Aussaat)</label><input type="date" id="wt_seit" value="${esc(SEIT)}" max="${heute}"><b>${zahl(sr.s,1)}<small>mm</small></b><small class="wu">${sr.n?`aus ${sr.n} Tagen mit Daten`:'noch keine Daten in diesem Zeitraum'}</small></div>
     </div></section>`;
 
