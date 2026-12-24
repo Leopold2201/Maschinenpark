@@ -59,13 +59,13 @@
     const W=640,H=260,L=62,B=30,T=12,ys=p.map(x=>x[1]);let mn=Math.min(...ys),mx=Math.max(...ys);const pad=(mx-mn)*.08||1;mn-=pad;mx+=pad;
     const t0=+new Date(p[0][0]),t1=+new Date(p[p.length-1][0]),X=d=>L+(+new Date(d)-t0)/((t1-t0)||1)*(W-L-6),Y=v=>T+(1-(v-mn)/(mx-mn))*(H-T-B);
     const ticks=[0,.25,.5,.75,1].map(f=>mn+(mx-mn)*f);
-    const mon=[];{const d=new Date(p[0][0]);d.setDate(1);d.setMonth(d.getMonth()+1);const schritt=MS.zr&&MS.zr<=120?1:MS.zr&&MS.zr<=400?2:4;
+    let schrittG=0;const mon=[];{const d=new Date(p[0][0]);d.setDate(1);d.setMonth(d.getMonth()+1);const tage=(t1-t0)/864e5,schritt=tage<=120?1:tage<=400?2:tage<=1100?4:12;schrittG=schritt;if(schritt===12&&d.getMonth()!==0)d.setMonth(12);
       while(+d<=t1){mon.push(new Date(d));d.setMonth(d.getMonth()+schritt)}}
     const pts=p.map(x=>`${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(" ");
     const minP=p.reduce((a,b)=>b[1]<a[1]?b:a),maxP=p.reduce((a,b)=>b[1]>a[1]?b:a);
     return `<svg class="mkchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf ${e(r.n)}">
       ${ticks.map(v=>`<line x1="${L}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}" class="mkgrid"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="mkax">${fz(v,mx-mn<5?2:0)}</text>`).join("")}
-      ${mon.map(d=>`<text x="${X(d.toISOString().slice(0,10))}" y="${H-4}" text-anchor="middle" class="mkax">${d.toLocaleDateString("de-DE",{month:"short"})}${d.getMonth()===0?" "+String(d.getFullYear()).slice(2):""}</text>`).join("")}
+      ${mon.map(d=>`<text x="${X(d.toISOString().slice(0,10))}" y="${H-4}" text-anchor="middle" class="mkax">${schrittG===12?d.getFullYear():d.toLocaleDateString("de-DE",{month:"short"})+(d.getMonth()===0?" "+String(d.getFullYear()).slice(2):"")}</text>`).join("")}
       <polyline points="${pts}" fill="none" stroke="var(--accent,#2f6b2a)" stroke-width="2.2" stroke-linejoin="round"/>
       <circle cx="${X(p[p.length-1][0])}" cy="${Y(p[p.length-1][1])}" r="4" fill="var(--accent,#2f6b2a)"/>
     </svg>
