@@ -12,7 +12,7 @@
   const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fz=(v,d=2)=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
   const dat=s=>{const [y,m,d]=s.split("-");return `${+d}.${+m}.${y.slice(2)}`};
-  const UNSER=/weizen|gerste|raps|ackerbohne|schlachtschweine klasse e|ferkel|kas|kalkammon/i;
+  const UNSER=/weizen|gerste|raps|ackerbohne|kas|kalkammon/i;
 
   function laden(){
     try{const j=JSON.parse(localStorage.getItem("mp_markt")||"null");if(j&&j.reihen)MK=j}catch(_){}
@@ -72,15 +72,15 @@
   function MarktRender(){
     const v=document.getElementById("vMarkt");if(!v||typeof VIEW!=="undefined"&&VIEW!=="markt")return;vzStart();
     if(!MK){v.innerHTML=`<div class="sechead"><h2>Märkte</h2></div><p class="mkleer">Preise werden geladen …</p>`;return}
-    const gr=[...new Set(MK.reihen.map(r=>r.g))];
-    const L=MK.reihen.filter(r=>!MS.g||(MS.g==="unser"?UNSER.test(r.n):r.g===MS.g));
+    const gr=["Schweine",...new Set(MK.reihen.map(r=>r.g).filter(g=>g!=="Schweine"))];
+    const L=MK.reihen.filter(r=>r.g!=="Schweine").filter(r=>!MS.g||(MS.g==="unser"?UNSER.test(r.n):r.g===MS.g));
     const t=document.getElementById("tally"),tl=document.getElementById("tallyLbl");
     if(t){if(tl)tl.hidden=true;const f=re=>MK.reihen.filter(r=>re.test(r.n)).sort((a,b)=>rang(a)-rang(b))[0];const vz=((VZ&&VZ.vezg)||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).pop();
-      const k=[f(/brotweizen|^weizen/i)||f(/weizen/i),f(/^raps$/i)||f(/raps/i)].filter(Boolean);const sw=vz?`<div><b>${fz(vz.p)}</b><span>VEZG €/kg</span></div>`:(f(/schlachtschweine klasse e/i)?`<div><b>${fz(letzt(f(/schlachtschweine klasse e/i))[1])}</b><span>Schwein E €/kg</span></div>`:'');
+      const k=[f(/brotweizen|^weizen/i)||f(/weizen/i),f(/^raps$/i)||f(/raps/i)].filter(Boolean);const sw=vz?`<div><b>${fz(vz.p)}</b><span>VEZG €/kg</span></div>`:'';
       t.innerHTML=sw+k.map(r=>`<div><b>${fz(letzt(r)[1],0)}</b><span>${e(r.n)} ${e(r.e)}</span></div>`).join("")}
     v.innerHTML=`<div class="sechead"><h2>Märkte</h2><span class="mkstand">Stand ${new Date(MK.stand).toLocaleDateString("de-DE")}</span></div>
       <div class="nzfilter"><button class="chip${!MS.g?" on":""}" data-mkg="">Alle</button><button class="chip${MS.g==="unser"?" on":""}" data-mkg="unser">★ Unsere</button>${gr.map(g=>`<button class="chip${MS.g===g?" on":""}" data-mkg="${e(g)}">${e(g)}</button>`).join("")}</div>
-      ${!MS.g||MS.g==="unser"||MS.g==="Schweine"?vezgAlle():""}${L.length?produkte(L).map(karte).join(""):'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'}
+      ${!MS.g||MS.g==="unser"||MS.g==="Schweine"?vezgAlle():""}${MS.g==="Schweine"?"":L.length?produkte(L).map(karte).join(""):'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'}
       <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>`;
   }
 
