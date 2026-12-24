@@ -60,12 +60,14 @@
     </article>`;
   }
 
-  function vezgKarte(){const L=((VZ&&VZ.vezg)||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const l=L[L.length-1],v=L[L.length-2];
-    const df=l&&v?l.p-v.p:null;
-    return `<article class="mk unser vz"><div class="mkkopf"><div><b>VEZG-Schweinepreis</b><small>Vereinigungspreis Schlachtschweine · von Hand eingetragen</small></div>${L.length>1?spark({p:L.map(x=>[x.d,x.p])}):'<span></span>'}
-      <div class="mkwert"><b>${l?fz(l.p):'–'}</b><small>€/kg SG</small></div></div>
-      <div class="mkzeile">${l?`<span>${df===null?'':`<span class="${df>0?'mkup':df<0?'mkdn':'mkeq'}">${df>0?'▲ +':df<0?'▼ ':'■ ±'}${fz(df)} €</span> zur Vorwoche`}</span><span class="mkdat">gilt ab ${dat(l.d)}${l.von?' · '+e(l.von):''}</span>`:'<span>Noch kein Preis eingetragen. Die VEZG veröffentlicht ihn jeden Mittwoch.</span>'}</div>
-      ${darfVz()?`<div class="vzform"><input id="vz_p" type="number" step="0.01" min="0.5" max="5" inputmode="decimal" placeholder="z. B. 1,32"><input id="vz_d" type="date" value="${new Date().toISOString().slice(0,10)}"><button class="primary" data-vz="neu">Eintragen</button></div>`:''}</article>`}
+  function vezgKarte(feld="vezg",titel="VEZG-Schweinepreis",unter="Vereinigungspreis Schlachtschweine",einheit="€/kg SG",eingabe=true){
+    const L=((VZ&&VZ[feld])||[]).slice().sort((a,b)=>a.d.localeCompare(b.d));const l=L[L.length-1],v=L[L.length-2];
+    if(!l&&!eingabe)return"";const df=l&&v?l.p-v.p:null,auto=l&&/automatisch/.test(l.von||"");
+    return `<article class="mk unser vz"><div class="mkkopf"><div><b>${titel}</b><small>${unter}${auto?" · automatisch von vezg.de":l?" · von Hand eingetragen":""}</small></div>${L.length>1?spark({p:L.map(x=>[x.d,x.p])}):'<span></span>'}
+      <div class="mkwert"><b>${l?fz(l.p):'–'}</b><small>${einheit}</small></div></div>
+      <div class="mkzeile">${l?`<span>${df===null?'':`<span class="${df>0?'mkup':df<0?'mkdn':'mkeq'}">${df>0?'▲ +':df<0?'▼ ':'■ ±'}${fz(df)} €</span> zur Vorwoche`}</span><span class="mkdat">gilt ab ${dat(l.d)}</span>`:'<span>Noch kein Preis da. Die VEZG veröffentlicht ihn jeden Mittwoch.</span>'}</div>
+      ${eingabe&&darfVz()?`<details class="vzhand"><summary>Von Hand eintragen</summary><div class="vzform"><input id="vz_p" type="number" step="0.01" min="0.5" max="5" inputmode="decimal" placeholder="z. B. 1,32"><input id="vz_d" type="date" value="${new Date().toISOString().slice(0,10)}"><button class="primary" data-vz="neu">Eintragen</button></div></details>`:''}</article>`}
+  const vezgAlle=()=>vezgKarte()+vezgKarte("vezgFerkel","VEZG-Ferkelpreis","Vereinigungspreis Ferkel","€/Ferkel",false)+vezgKarte("vezgSauen","VEZG-Sauenpreis","Sauenbasispreis ab Hof","€/kg SG",false);
 
   function MarktRender(){
     const v=document.getElementById("vMarkt");if(!v||typeof VIEW!=="undefined"&&VIEW!=="markt")return;vzStart();
@@ -78,7 +80,7 @@
       t.innerHTML=sw+k.map(r=>`<div><b>${fz(letzt(r)[1],0)}</b><span>${e(r.n)} ${e(r.e)}</span></div>`).join("")}
     v.innerHTML=`<div class="sechead"><h2>Märkte</h2><span class="mkstand">Stand ${new Date(MK.stand).toLocaleDateString("de-DE")}</span></div>
       <div class="nzfilter"><button class="chip${!MS.g?" on":""}" data-mkg="">Alle</button><button class="chip${MS.g==="unser"?" on":""}" data-mkg="unser">★ Unsere</button>${gr.map(g=>`<button class="chip${MS.g===g?" on":""}" data-mkg="${e(g)}">${e(g)}</button>`).join("")}</div>
-      ${!MS.g||MS.g==="unser"||MS.g==="Schweine"?vezgKarte():""}${L.length?produkte(L).map(karte).join(""):'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'}
+      ${!MS.g||MS.g==="unser"||MS.g==="Schweine"?vezgAlle():""}${L.length?produkte(L).map(karte).join(""):'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'}
       <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>`;
   }
 
