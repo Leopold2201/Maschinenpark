@@ -78,7 +78,7 @@
     return `<article class="mk${auf?" auf":""}${istFav(pr.k)?" unser":""}" data-mk="${e(pr.k)}">
       <div class="mkkopf mitfav"><button class="mkfav${istFav(pr.k)?" on":""}" data-mkfav="${e(pr.k)}" aria-label="Favorit">${istFav(pr.k)?"★":"☆"}</button><div><b>${e(r.n)}</b><small>${e(r.ort)}${pr.rs.length>1?` · +${pr.rs.length-1} Orte`:""}</small></div>${spark(r)}
       <div class="mkwert"><b>${fz(letzt(r)[1],dz(r))}</b><small>${e(r.e)}</small></div></div>
-      <div class="mkzeile"><span>${pf(a)} zur Vorwoche</span>${ja!==null?`<span>${pf(ja)} zum Vorjahr</span>`:""}<span class="mkdat">Woche ab ${dat(letzt(r)[0])}</span></div>
+      <div class="mkzeile"><span>${pf(a)} ${r.takt?"zum Vorhalbjahr":"zur Vorwoche"}</span>${ja!==null?`<span>${pf(ja)} zum Vorjahr</span>`:""}<span class="mkdat">${r.takt?(()=>{const [y,m]=letzt(r)[0].split("-");return `${m==="01"?"1.":"2."} Halbjahr ${y}`})():`Woche ab ${dat(letzt(r)[0])}`}</span></div>
       ${pr.qs&&pr.qs.length>1?`<div class="mkzr mkqual">${pr.qs.map(q=>`<button class="chip${q===pr.q?" on":""}" data-mkq="${e(q)}">${e(q)}</button>`).join("")}</div>`:""}
       ${auf&&pr.rs.length>1?`<div class="mkzr mkorte">${pr.rs.map(x=>`<button class="chip${x.id===r.id?" on":""}" data-mkort="${e(x.id)}">${e(x.ort)} <small>${fz(letzt(x)[1],x.e.includes("kg")?2:0)}</small></button>`).join("")}</div>`:""}${auf?`<div class="mkzr">${[[90,"3 Mon."],[365,"1 Jahr"],[0,"alles"]].map(([z,t])=>`<button class="chip${MS.zr===z?" on":""}" data-mkzr="${z}">${t}</button>`).join("")}</div>${grosseKurve(r)}`:""}
     </article>`;
@@ -110,7 +110,7 @@
         if(MS.g==="Schweine")return vz.map(x=>x[1]).join("");
         const favP=P.filter(p=>F.includes(p.k)),rest=P.filter(p=>!F.includes(p.k));
         return (zeigVz?vz.filter(([k])=>F.includes(k)).map(x=>x[1]).join(""):"")+favP.map(karte).join("")+(zeigVz?vz.filter(([k])=>!F.includes(k)).map(x=>x[1]).join(""):"")+rest.map(karte).join("")||'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'})()}
-      <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>${EN?`<p class="mkquelle">Diesel, Heizöl und Flüssiggas: wöchentliche Durchschnittspreise für Deutschland inkl. Steuern (Tankstelle bzw. Heizöl-Lieferung), ohne Agrardiesel-Erstattung. Quelle: <a href="${e(EN.quelleUrl)}" target="_blank" rel="noopener">${e(EN.quelle)}</a>.</p>`:""}`;
+      <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>${EN?`<p class="mkquelle">Diesel, Heizöl und Autogas: wöchentliche Durchschnittspreise für Deutschland inkl. Steuern (Tankstelle bzw. Heizöl-Lieferung), ohne Agrardiesel-Erstattung. Erdgas: Durchschnittspreis für Haushalte (Verbrauch ca. 5.600–56.000 kWh im Jahr) inkl. Steuern und Grundpreis-Anteil, nur halbjährlich veröffentlicht. Quelle: <a href="${e(EN.quelleUrl)}" target="_blank" rel="noopener">${e(EN.quelle)}</a>.</p>`:""}`;
   }
 
   document.addEventListener("click",ev=>{

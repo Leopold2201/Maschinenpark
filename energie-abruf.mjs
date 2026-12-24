@@ -16,7 +16,7 @@ const wb = XLSX.read(buf, { cellDates: true });
 const PROD = [
   ["diesel", /diesel|gas ?oil autom|automotive/i, "Diesel", "€/l", 1000, 3],
   ["heizoel", /heizöl|heating/i, "Heizöl", "€/100 l", 10, 2],
-  ["lpg", /lpg|gpl|autogas/i, "Flüssiggas (Autogas)", "€/l", 1000, 3],
+  ["lpg", /lpg|gpl|autogas/i, "Autogas (LPG)", "€/l", 1000, 3],
 ];
 const datum = v => { if (v instanceof Date && !isNaN(v)) return v.toISOString().slice(0,10);
   if (typeof v === "number" && v > 30000 && v < 80000) return new Date(Math.round((v - 25569) * 864e5)).toISOString().slice(0,10);
@@ -50,9 +50,20 @@ for (const name of wb.SheetNames) {
     if (n) log.push(`  Layout B in Zeile ${h}: ${n} Werte (${spalten.map(([j,p]) => `${p[0]}@${j}`).join(", ")})`);
   }
 }
+// Erdgas für Haushalte (Eurostat nrg_pc_202, Halbjahre, Verbrauch 20–200 GJ ≈ 5.600–56.000 kWh, inkl. Steuern)
+const gas = [];
+try {
+  const u = "https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/nrg_pc_202?format=JSON&lang=de&geo=DE&nrg_cons=GJ20-199&unit=KWH&tax=I_TAX&currency=EUR&sinceTimePeriod=2018-S1";
+  const r = await fetch(u, { signal: AbortSignal.timeout(90000) }); log.push("", `Eurostat Erdgas: HTTP ${r.status}`);
+  const j = await r.json(), idx = j.dimension.time.category.index;
+  for (const [t, i] of Object.entries(idx)) { const v = j.value[i] ?? j.value[String(i)]; const m = /^(\d{4})-S([12])$/.exec(t);
+    if (m && v > 0) gas.push([`${m[1]}-${m[2] === "1" ? "01" : "07"}-01`, +(v * 100).toFixed(2)]); }
+  gas.sort((a, b) => a[0].localeCompare(b[0])); log.push(`  ${gas.length} Halbjahre, letztes ${gas.at(-1)?.join(" = ")}`);
+} catch (e) { log.push(`Eurostat Erdgas: ${e.message}`); }
 const reihen = PROD.map(([k, , n, e]) => ({ id: "en:" + k, g: "Energie", n, ort: "Bundesschnitt · inkl. Steuern", e,
   p: [...ser[k].entries()].sort((a, b) => a[0].localeCompare(b[0])) })).filter(r => r.p.length >= 4);
+if (gas.length >= 3) reihen.push({ id: "en:erdgas", g: "Energie", n: "Erdgas (Heizung)", ort: "Haushalte · inkl. Steuern", e: "ct/kWh", takt: "halbjahr", p: gas });
 log.push("", ...reihen.map(r => `${r.n}: ${r.p.length} Werte, letzter ${r.p.at(-1).join(" = ")}`));
 writeFileSync("markt/energie-log.txt", log.join("\n"));
 if (!reihen.length) process.exit(1);
-writeFileSync("markt/energie.json", JSON.stringify({ stand: new Date().toISOString(), quelle: "EU-Kommission, Weekly Oil Bulletin (DG ENER)", quelleUrl: "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en", reihen }));
+writeFileSync("markt/energie.json", JSON.stringify({ stand: new Date().toISOString(), quelle: "EU-Kommission, Weekly Oil Bulletin (DG ENER); Erdgas: Eurostat", quelleUrl: "https://energy.ec.europa.eu/data-and-analysis/weekly-oil-bulletin_en", reihen }));
