@@ -1,13 +1,25 @@
-/cereal/prices Fehler The operation was aborted due to timeout
-/cereal/prices Fehler The operation was aborted due to timeout
-/cereal/prices HTTP 504
-/oilseeds/prices Fehler The operation was aborted due to timeout
+/cereal/prices HTTP 429
+/cereal/prices HTTP 429
+/cereal/prices {"memberStateCodes":"DE","beginDate":"15/10/2026","endDate":"24/12/2026"} -> 137 Zeilen
 /oilseeds/prices {"memberStateCodes":"DE","beginDate":"15/10/2026","endDate":"24/12/2026"} -> 89 Zeilen
-/fertiliser/prices HTTP 504
-/fertiliser/prices Fehler The operation was aborted due to timeout
-/fertiliser/prices Fehler The operation was aborted due to timeout
+/fertiliser/prices {"years":"2025,2026"} -> 69 Zeilen
 
 Kombinationen:
+1	Feed barley|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed barley|München|Departure from silo - after some storage - on truck or other transport means
+1	Feed maize|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed maize|München|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Köln|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Würzburg|Departure from silo - after some storage - on truck or other transport means
+1	Feed rye|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed rye|Köln|Departure from silo - after some storage - on truck or other transport means
+1	Feed wheat|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed wheat|München|Departure from silo - after some storage - on truck or other transport means
+1	Malting barley|München|Departure from silo - after some storage - on truck or other transport means
+1	Milling rye|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Milling wheat|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Milling wheat|München|Departure from silo - after some storage - on truck or other transport means
 1	Rapeseed meal|Standard|Bremen|DEPSILO GEX
 1	Rapeseed meal|Standard|München|DEPSILO GEX
 1	Rapeseed meal|Standard|Not Defined|Köln - DEPSILO-GEX
@@ -16,19 +28,48 @@ Kombinationen:
 1	Soya meal|40-50% protein content|München|DEPSILO GEX
 1	Soya meal|40-50% protein content|Riesa|DEPPROD
 1	Sunflower seed meal|Standard|Brake|FOB
+1	Triticale|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Wheat bran|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Wheat bran|Köln|Departure from silo - after some storage - on truck or other transport means
+1	Wheat bran|München|Departure from silo - after some storage - on truck or other transport means
+1	fert|European Commission|K (Potash)|€/tonne
+1	fert|European Commission|N (Nitrogen)|€/tonne
+1	fert|European Commission|P (Phosphorus)|€/tonne
+2	Feed maize|Mannheim|Departure from silo - after some storage - on truck or other transport means
 2	Rapeseed meal|Standard|Mannheim|FOB
 2	Rapeseed meal|Standard|Niederrhein|FOB
+2	Wheat bran|Hamburg|Departure from silo - after some storage - on truck or other transport means
+3	Feed maize|Hamburg|Departure from silo - after some storage - on truck or other transport means
+3	Milling rye|Köln|Departure from silo - after some storage - on truck or other transport means
 3	Rapeseed meal|Standard|Hamburg|FOB
 3	Rapeseed meal|Standard|Riesa|DEPPROD
 3	Soya meal|40-50% protein content|Mannheim|DEPSILO GEX
 3	Soya meal|40-50% protein content|Not Defined|Köln - DEPSILO-GEX
 3	Soya meal|40-50% protein content|Würzburg|DEPSILO GEX
+4	Malting barley|Mannheim|Departure from silo - after some storage - on truck or other transport means
 4	Rapeseed meal|Standard|Mannheim|DEPSILO GEX
 4	Rapeseed meal|Standard|Würzburg|DEPSILO GEX
+4	Wheat bran|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Feed barley|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Feed maize|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Feed wheat|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Malting barley|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Milling wheat|Köln|Departure from silo - after some storage - on truck or other transport means
 5	Rapeseed|Standard|Würzburg|DEPSILO GEX
+6	Feed barley|Hamburg|Departure from silo - after some storage - on truck or other transport means
+6	Feed maize|Köln|Departure from silo - after some storage - on truck or other transport means
+6	Feed wheat|Köln|Departure from silo - after some storage - on truck or other transport means
+6	Milling rye|Würzburg|Departure from silo - after some storage - on truck or other transport means
+6	Milling wheat|Hamburg|Departure from silo - after some storage - on truck or other transport means
+6	Milling wheat|Würzburg|Departure from silo - after some storage - on truck or other transport means
 6	Rapeseed|Standard|Köln|DEPSILO GEX
+6	Triticale|Würzburg|Departure from silo - after some storage - on truck or other transport means
+7	Feed barley|Mannheim|Departure from silo - after some storage - on truck or other transport means
 7	Rapeseed|Standard|Mannheim|DEPSILO GEX
+8	Feed wheat|Mannheim|Departure from silo - after some storage - on truck or other transport means
 9	Crude soya bean oil|Standard|Hamburg|FOB
+9	Milling rye|Mannheim|Departure from silo - after some storage - on truck or other transport means
+9	Milling wheat|Mannheim|Departure from silo - after some storage - on truck or other transport means
 9	Rapeseed|Standard|National Average|DEPSILO
 9	Soya beans|Standard|National Average|DEPSILO
 9	Sunflower seed|Standard|National Average|DEPSILO
