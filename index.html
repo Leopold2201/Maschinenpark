@@ -375,9 +375,10 @@ body.kvoll-an{overflow:hidden}
 .mkminmax{display:flex;justify-content:space-between;font-size:.78rem;color:var(--muted);margin-top:2px}
 .mkstand{color:var(--muted);font-size:.85rem}.mkleer{color:var(--muted)}.mkquelle{color:var(--muted);font-size:.78rem;margin:14px 0 4px;line-height:1.45}.mkquelle a{color:var(--accent)}
 @media (max-width:420px){.mkkopf{grid-template-columns:minmax(0,1fr) 72px auto}.mkspark{width:72px}}
-.vz{cursor:default;border-color:var(--accent)}.vzform{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.vzform input{flex:1;min-width:110px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
+.mkvz{cursor:default;border-color:var(--accent)}.vzform{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}.vzform input{flex:1;min-width:110px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--ink);font:inherit}
 .mkorte{flex-wrap:wrap}.mkorte .chip small{opacity:.75;margin-left:4px}
 .vzhand summary{cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:700;margin-top:8px}
+.mkfav{border:0;background:none;font-size:1.25rem;line-height:1;padding:2px 4px;cursor:pointer;color:var(--muted)}.mkfav.on{color:#e0a526}.mkkopf.mitfav{grid-template-columns:auto minmax(0,1fr) 110px auto}@media (max-width:420px){.mkkopf.mitfav{grid-template-columns:auto minmax(0,1fr) 72px auto}}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -2138,7 +2139,7 @@ if(!configured){
       if(!snap.exists&&snap.metadata.fromCache)return;
       if(!snap.exists){if(neu){neu=false;nameSchirm(user.displayName,nm=>ref.set({name:nm,email:user.email||"",status:"wartet",angelegt:new Date().toISOString()}),"Willkommen!",`Du meldest dich zum ersten Mal mit ${user.email||"deinem Google-Konto"} an. Wie heißt du? Der Name erscheint in der App, z. B. bei Aufträgen.`)}return}
       const d=snap.data();
-      ICH={hof:false,admin:!!d.admin,status:d.status||"",rechte:d.rechte||{},uid:user.uid,name:d.name||""};
+      ICH={hof:false,admin:!!d.admin,status:d.status||"",rechte:d.rechte||{},uid:user.uid,name:d.name||""};if(Array.isArray(d.marktFav)){try{localStorage.setItem("mp_mfav",JSON.stringify(d.marktFav))}catch(_){}if(VIEW==="markt"&&typeof MarktRender==="function")setTimeout(MarktRender,0)}
       if(istMail(d.name)&&d.status!=="gesperrt"){stand="";nameSchirm(d.name,nm=>ref.update({name:nm}),"Wie heißt du?","Bitte trag einmal deinen Namen ein – bisher steht bei dir nur die E-Mail-Adresse.");return}
       if(d.status!=="aktiv"){stand="";lsSet("mp_ich_"+user.uid,"");warte(d.status==="gesperrt"?"Zugang gesperrt":"Warte auf Freigabe",d.status==="gesperrt"?"Dein Zugang zur App ist gesperrt.":`Hallo ${d.name||""}! Du bist mit ${d.email||"deinem Google-Konto"} angemeldet. Ein Admin muss dich noch freigeben – danach geht die App hier von selbst auf.`);return}
       if(d.name&&meinName()!==d.name)lsSet("mp_name",d.name);
@@ -2504,6 +2505,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.3.0",d:"24.12.2026",n:[["Märkte: Favoriten – mit ☆ markieren, unter „★ Favoriten“ gesammelt und ganz oben"]]},
  {v:"6.2.0",d:"24.12.2026",n:[["Märkte: VEZG-Preise für Schlachtschweine, Ferkel und Sauen kommen jetzt automatisch (täglich von vezg.de, privat gespeichert); die EU-Schweinepreise sind raus"]]},
  {v:"6.1.0",d:"24.12.2026",n:[["Neuer Bereich „Märkte“: VEZG-Schweinepreis (€/kg, von Hand eingetragen) und wöchentliche Preise für Schweine, Ferkel, Getreide, Raps und Dünger in Deutschland – mit Verlauf, Vorwoche und Vorjahr"]]},
  {v:"6.0.0",d:"21.12.2026",n:[["🎉 Neues App-Symbol: unser Betriebslogo – groß, ohne Schrift; die App heißt auf dem Handy jetzt „Teigeler“"],["Logo im Kopf der App jetzt gestochen scharf"]]},

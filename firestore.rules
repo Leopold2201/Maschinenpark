@@ -118,10 +118,10 @@ service cloud.firestore {
         && request.resource.data.keys().hasOnly(['name','email','status','angelegt'])
         && request.resource.data.status == 'wartet'
         && request.resource.data.email == request.auth.token.email);
-      // Eigenen Namen darf jeder ändern, alles andere nur Admin bzw. Hof-Login.
+      // Eigenen Namen und eigene Markt-Favoriten darf jeder ändern, alles andere nur Admin bzw. Hof-Login.
       allow update: if voll() || (
         angemeldet() && request.auth.uid == uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name']));
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','marktFav']));
       allow delete: if voll();
     }
   }
