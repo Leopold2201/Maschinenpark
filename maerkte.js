@@ -27,8 +27,8 @@
       const rs=alle.filter(r=>r.n===q).sort((a,b)=>rang(a)-rang(b));
       const w=rs.find(r=>r.ort===MS.ort[k])||rs.find(r=>r.id===MS.ort[k])||rs[0];return {k,rs,r:w,qs,q}}).sort((a,b)=>FR(a.k)-FR(b.k))}
   let vzAbo=null;
-  function vzStart(){if(vzAbo||typeof S==='undefined'||!S.db||!ICH||!(ICH.hof||ICH.status==='aktiv'))return;vzAbo=S.db.doc('meta/markt').onSnapshot(d=>{VZ=(d.exists&&d.data())||{};if(VIEW==='markt')MarktRender()},()=>{})}
-  const darfVz=()=>ICH&&(ICH.admin||ICH.hof);
+  function vzStart(){if(vzAbo||typeof S==='undefined'||!S.db||!ICH||!(ICH.hof||(ICH.status==='aktiv'&&darf('markt'))))return;vzAbo=S.db.doc('meta/markt').onSnapshot(d=>{VZ=(d.exists&&d.data())||{};if(VIEW==='markt')MarktRender()},()=>{})}
+  const darfVz=()=>typeof darf==="function"&&darf("markt",true);
   const e=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const fz=(v,d=2)=>Number(v).toLocaleString("de-DE",{minimumFractionDigits:d,maximumFractionDigits:d});
   const dat=s=>{const [y,m,d]=s.split("-");return `${+d}.${+m}.${y.slice(2)}`};

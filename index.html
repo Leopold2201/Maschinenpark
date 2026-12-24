@@ -545,14 +545,16 @@ let VIEW_WUNSCH=(()=>{try{const v=localStorage.getItem(VIEW_KEY)||"";return VIEW
 const merkeView=()=>{VIEW_WUNSCH="";try{localStorage.setItem(VIEW_KEY,VIEW)}catch(_){}};
 let VIEW=VIEW_WUNSCH||"maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
-const BEREICHE=[["wetter","Wetter"],["kartei","Schlagkartei"],["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kalender","Kalender"],["notizen","Notizen"]];
+const BEREICHE=[["wetter","Wetter"],["kartei","Schlagkartei"],["maschinen","Maschinen"],["karte","Karte"],["lager","Lager"],["hof","Hof"],["kohl","Kohl"],["kalender","Kalender"],["notizen","Notizen"],["markt","Märkte"],["hofbuch","Hofbuch"]];
+// Neuere Bereiche: fehlt der Eintrag bei einem Nutzer, gilt "ansehen" (so wie bisher).
+const RECHT_STD={markt:"lesen",hofbuch:"lesen"};
 /* Schlagkartei: eigenes Recht, der gemeinsame Hof-Login sieht sie nie (siehe kartei.js) */
-const sieht=v=>(v==="hofbuch"||v==="markt")?!!(ICH.hof||ICH.status==="aktiv"):v==="kalender"?darf("kalender"):v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
+const sieht=v=>(v==="hofbuch"||v==="markt")?!!(ICH.hof||(ICH.status==="aktiv"&&darf(v))):v==="kalender"?darf("kalender"):v==="kartei"?typeof darfKartei==="function"&&darfKartei():v==="wetter"?typeof darfWetter==="function"&&darfWetter():darf(v);
 let ICH={hof:false,admin:false,status:"",rechte:{},uid:"",name:""},HOFAUS=false;
 const feldRecht=()=>ICH.hof||ICH.admin?"schreiben":((ICH.rechte||{}).felder||"auftrag");
 const darfFelder=w=>w?feldRecht()==="schreiben":feldRecht()!=="aus";
 const darfBoden=()=>ICH.hof||ICH.admin||(ICH.rechte||{}).boden==="lesen";
-const darf=(b,w)=>{if(ICH.hof||ICH.admin)return true;const r=(ICH.rechte||{})[b]||"aus";return w?r==="schreiben":r!=="aus"};
+const darf=(b,w)=>{if(ICH.hof||ICH.admin)return true;const r=(ICH.rechte||{})[b]||RECHT_STD[b]||"aus";return w?r==="schreiben":r!=="aus"};
 delete S.canWrite;
 Object.defineProperty(S,"canWrite",{get(){const t=S.open&&S.open.type;const b=["detail","eform","mform","reps"].includes(t)?"maschinen":t==="lform"?"lager":t==="hform"?"hof":VIEW;return darf(b,true)}});
 const meineAuf=()=>(S.h||[]).some(h=>h.uid&&h.uid===ICH.uid);
@@ -1355,7 +1357,7 @@ function nutzerListe(){const el=$("#nliste");if(!el)return;
   const RT=[["aus","kein Zugriff"],["lesen","ansehen"],["schreiben","bearbeiten"]];
   el.innerHTML=(L.length?L.map(u=>{const ich=u.id===ICH.uid;
     return `<div class="nu ${esc(u.status||"")}" data-u="${esc(u.id)}"><div><b>${esc(u.name||"?")}</b>${ich?" (du)":""} <button class="linkbtn" data-ua="name" title="Name ändern" style="padding:0 4px">✎</button> ${u.admin?`<span class="pill ok">Admin</span>`:""}${u.status==="wartet"?`<span class="pill warn">wartet auf Freigabe</span>`:u.status==="gesperrt"?`<span class="pill none">gesperrt</span>`:""}<small>${esc(u.email||"")}</small></div>
-    ${u.admin?`<p class="note" style="margin:6px 0 0">Admins dürfen alles und verteilen die Rechte.</p>`:`<div class="nur">${BEREICHE.map(([b,n])=>{const r=(u.rechte||{})[b]||"aus";return `<label>${n}<select data-ur="${b}">${RT.map(([v,t])=>`<option value="${v}" ${v===r?"selected":""}>${t}</option>`).join("")}</select></label>`}).join("")}
+    ${u.admin?`<p class="note" style="margin:6px 0 0">Admins dürfen alles und verteilen die Rechte.</p>`:`<div class="nur">${BEREICHE.map(([b,n])=>{const r=(u.rechte||{})[b]||RECHT_STD[b]||"aus";return `<label>${n}<select data-ur="${b}">${(b==="hofbuch"?RT.slice(0,2):RT).map(([v,t])=>`<option value="${v}" ${v===r?"selected":""}>${t}</option>`).join("")}</select></label>`}).join("")}
       <label>Felder auf der Karte<select data-ur="felder">${[["aus","keine"],["auftrag","nur mit Auftrag für ihn"],["lesen","alle ansehen"],["schreiben","alle bearbeiten"]].map(([v,t])=>`<option value="${v}" ${v===((u.rechte||{}).felder||"auftrag")?"selected":""}>${t}</option>`).join("")}</select></label>
       <label>Bodenzahl &amp; Bodenart<select data-ur="boden">${[["aus","nicht zeigen"],["lesen","zeigen"]].map(([v,t])=>`<option value="${v}" ${v===((u.rechte||{}).boden||"aus")?"selected":""}>${t}</option>`).join("")}</select></label></div>`}
     <div class="row" style="justify-content:flex-start;margin:10px 0 0;flex-wrap:wrap;gap:6px">
@@ -2505,6 +2507,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.4.2",d:"24.12.2026",n:[["Rechte: Märkte und Hofbuch lassen sich jetzt je Person freigeben oder sperren; „Märkte bearbeiten“ erlaubt das Nachtragen der VEZG-Preise von Hand"]]},
  {v:"6.4.1",d:"24.12.2026",n:[["Märkte/Energie: Erdgas zum Heizen (Haushaltspreis, halbjährlich, Eurostat)"]]},
  {v:"6.4.0",d:"24.12.2026",n:[["Märkte: neue Gruppe Energie – Diesel, Heizöl und Flüssiggas (Wochenschnitt Deutschland, EU-Ölbulletin)"]]},
  {v:"6.3.1",d:"24.12.2026",n:[["Märkte: Weizen, Gerste und Roggen je auf einer Karte – zwischen Brot-/Brau- und Futterqualität umschalten; Qualität und Ort bleiben gespeichert"]]},
