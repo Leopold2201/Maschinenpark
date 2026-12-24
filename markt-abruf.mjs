@@ -59,7 +59,7 @@ for (const r of oi || []) {
 for (const [cls, name, e] of [["E","Schlachtschweine Klasse E","€/kg SG"],["S","Schlachtschweine Klasse S","€/kg SG"],["Piglet","Ferkel","€/Stück"]]) {
   const pg = await holeStuecke("/pigmeat/prices", { ...q0, pigClasses: cls }, "pig:"+cls);
   for (const r of pg || []) { combos.set(`pig|${r.pigClass}|${r.unit}`, (combos.get(`pig|${r.pigClass}|${r.unit}`)||0)+1);
-    const pr = zahl(r.price); add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland (EU-Meldung)", e }, iso(r.beginDate), cls==="Piglet" ? pr : pr/100); }
+    const pr = zahl(r.price); add("pig:"+cls, { g:"Schweine", n:name, ort:"Deutschland (EU-Meldung)", e: cls==="Piglet" ? "€/Ferkel" : e }, iso(r.beginDate), cls==="Piglet" ? pr : pr/100); }
 }
 // Dünger (monatlich, EU-Durchschnitt bzw. Mitgliedstaaten)
 const jahr = heute.getFullYear(), fe = await hole("/fertiliser/prices", { years: hat("fert:") ? `${jahr-1},${jahr}` : `${jahr-2},${jahr-1},${jahr}` });
@@ -70,10 +70,31 @@ for (const r of fe || []) { const ms = r.memberStateName||""; combos.set(`fert|$
   const m = MON[String(r.month).slice(0,3)] || +r.month; if (!m) continue;
   add(`fert:${ms}:${r.product}`, { g:"Dünger", n: DUE[r.product]||r.product, ort: /germany/i.test(ms)?"Deutschland":"EU-Durchschnitt", e: r.unit||"€/t" }, `${r.year}-${String(m).padStart(2,"0")}-01`, zahl(r.price)); }
 
+// Beschriftung aus dem Schlüssel ableiten (gilt auch für alte Reihen)
+const NAME = { ...DE, "Breadmaking common wheat":"Brotweizen","Milling wheat":"Brotweizen","Milling rye":"Brotroggen","Rye of breadmaking quality":"Brotroggen",
+  "Wheat bran":"Weizenkleie","Crude rape oil":"Rapsöl (roh)","Crude soya bean oil":"Sojaöl (roh)","Soya meal":"Sojaschrot","Sunflower seed meal":"Sonnenblumenschrot",
+  "Rapeseed meal":"Rapsschrot","Sunflower seed":"Sonnenblumen","Soya beans":"Sojabohnen","Rapeseed":"Raps" };
+const STUFE = s => { s = s || "";
+  if (/departure from silo|depsilo/i.test(s)) return "ab Lager"; if (/^fob/i.test(s)) return "FOB"; if (/^cif/i.test(s)) return "CIF";
+  if (/depprod/i.test(s)) return "ab Werk"; if (/not specified/i.test(s)) return ""; return s; };
+const ORT = m => !m || /not defined/i.test(m) ? "" : /national average/i.test(m) ? "Bundesschnitt" : m;
+const FUTTER = /kleie|schrot|öl/i;
+function beschriften(r) {
+  const [art, rest] = [r.id.slice(0, r.id.indexOf(":")), r.id.slice(r.id.indexOf(":") + 1)];
+  if (art === "ce") { const [pr, m, st] = rest.split("|"); const n = NAME[pr] || pr;
+    return { ...r, n, g: FUTTER.test(n) ? "Futtermittel" : "Getreide", ort: [ORT(m), STUFE(st)].filter(Boolean).join(" · ") }; }
+  if (art === "oi") { const [pr, typ, m, st] = rest.split("|"); let n = NAME[pr] || pr; if (typ && !/standard/i.test(typ)) n += " " + typ.replace("protein content", "Protein");
+    const ms = /köln/i.test(st) ? "Köln" : ORT(m);
+    return { ...r, n, g: FUTTER.test(n) ? "Futtermittel" : "Ölsaaten", ort: [ms, STUFE(st)].filter(Boolean).join(" · ") }; }
+  if (art === "fert") { const pr = rest.split(":").pop(); const n = /^N /.test(pr) ? "Stickstoffdünger (N)" : /^P /.test(pr) ? "Phosphatdünger (P)" : /^K /.test(pr) ? "Kalidünger (K)" : pr;
+    return { ...r, n, e: "€/t", ort: "EU-Durchschnitt" }; }
+  if (art === "pig") return { ...r, ort: "Deutschland (EU-Meldung)", e: rest === "Piglet" ? "€/Ferkel" : "€/kg SG" };
+  return r;
+}
 // zusammenstellen
-let liste = [...reihen.values()].map(r => { const p = [...new Map(r.p.sort((a,b)=>a[0].localeCompare(b[0]))).entries()]; return { ...r, p }; })
-  .filter(r => r.p.length >= 2 && r.p[r.p.length-1][0] >= new Date(heute - 200*864e5).toISOString().slice(0,10));
-const GR = ["Schweine","Getreide","Ölsaaten","Dünger"];
+let liste = [...reihen.values()].map(beschriften).map(r => { const p = [...new Map(r.p.sort((a,b)=>a[0].localeCompare(b[0]))).entries()]; return { ...r, p }; })
+  .filter(r => r.p.length >= 4 && r.p[r.p.length-1][0] >= new Date(heute - (r.g === "Dünger" ? 150 : 75)*864e5).toISOString().slice(0,10));
+const GR = ["Schweine","Getreide","Ölsaaten","Futtermittel","Dünger"];
 liste.sort((a,b) => GR.indexOf(a.g)-GR.indexOf(b.g) || a.n.localeCompare(b.n,"de") || a.ort.localeCompare(b.ort,"de"));
 
 const out = { stand: heute.toISOString(), quelle: "EU-Kommission, Agri-food Data Portal (DG AGRI)", quelleUrl: "https://agridata.ec.europa.eu/", reihen: liste };
