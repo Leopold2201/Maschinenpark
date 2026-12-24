@@ -1,19 +1,11 @@
+/cereal/prices Fehler The operation was aborted due to timeout
+/cereal/prices Fehler The operation was aborted due to timeout
 /cereal/prices HTTP 504
-/cereal/prices Fehler The operation was aborted due to timeout
-/cereal/prices Fehler The operation was aborted due to timeout
-/oilseeds/prices Fehler The operation was aborted due to timeout
 /oilseeds/prices Fehler The operation was aborted due to timeout
 /oilseeds/prices {"memberStateCodes":"DE","beginDate":"15/10/2026","endDate":"24/12/2026"} -> 89 Zeilen
-/pigmeat/prices Fehler The operation was aborted due to timeout
-/pigmeat/prices Fehler The operation was aborted due to timeout
-/pigmeat/prices Fehler The operation was aborted due to timeout
-/pigmeat/prices HTTP 504
-/pigmeat/prices HTTP 504
-/pigmeat/prices HTTP 504
-/pigmeat/prices HTTP 504
-/pigmeat/prices Fehler The operation was aborted due to timeout
-/pigmeat/prices Fehler The operation was aborted due to timeout
-/fertiliser/prices {"years":"2025,2026"} -> 69 Zeilen
+/fertiliser/prices HTTP 504
+/fertiliser/prices Fehler The operation was aborted due to timeout
+/fertiliser/prices Fehler The operation was aborted due to timeout
 
 Kombinationen:
 1	Rapeseed meal|Standard|Bremen|DEPSILO GEX
@@ -24,9 +16,6 @@ Kombinationen:
 1	Soya meal|40-50% protein content|München|DEPSILO GEX
 1	Soya meal|40-50% protein content|Riesa|DEPPROD
 1	Sunflower seed meal|Standard|Brake|FOB
-1	fert|European Commission|K (Potash)|€/tonne
-1	fert|European Commission|N (Nitrogen)|€/tonne
-1	fert|European Commission|P (Phosphorus)|€/tonne
 2	Rapeseed meal|Standard|Mannheim|FOB
 2	Rapeseed meal|Standard|Niederrhein|FOB
 3	Rapeseed meal|Standard|Hamburg|FOB
