@@ -1,7 +1,7 @@
 /* Märkte: wöchentliche Agrarpreise für Deutschland (EU-Kommission, Agri-food Data Portal).
    Daten: markt/preise.json – täglich per GitHub Action aktualisiert. */
 (function(){
-  let MK=null,MS={g:"",auf:"",zr:365,ort:{},q:{}},VZ=null;
+  let EN=null,MK=null,MS={g:"",auf:"",zr:365,ort:{},q:{}},VZ=null;
   try{MS.q=JSON.parse(localStorage.getItem("mp_mq")||"{}")||{};MS.ort=JSON.parse(localStorage.getItem("mp_mort")||"{}")||{}}catch(_){}
   const merk=()=>{try{localStorage.setItem("mp_mq",JSON.stringify(MS.q));localStorage.setItem("mp_mort",JSON.stringify(MS.ort))}catch(_){}};
   // Qualitäten einer Frucht auf einer Karte: Name → [Frucht, Qualität]
@@ -11,7 +11,9 @@
   const FRUCHT=["Weizen","Gerste","Roggen","Triticale","Körnermais","Futterhafer"],FR=k=>{const i=FRUCHT.indexOf(k.split("|")[1]);return i<0?99:i};
   const fruchtVon=n=>QUAL[n]?QUAL[n][0]:n;
   const ALTFAV={"Getreide|Brotweizen":"Getreide|Weizen","Getreide|Futterweizen":"Getreide|Weizen","Getreide|Futtergerste":"Getreide|Gerste","Getreide|Braugerste":"Getreide|Gerste","Getreide|Brotroggen":"Getreide|Roggen","Getreide|Futterroggen":"Getreide|Roggen"};
-  const FAV_STD=["vezg","Getreide|Weizen","Getreide|Gerste","Ölsaaten|Raps"];
+  const FAV_STD=["vezg","Getreide|Weizen","Getreide|Gerste","Ölsaaten|Raps","Energie|Diesel"];
+  const R=()=>[...(MK?MK.reihen:[]),...(EN?EN.reihen:[])];
+  const dz=r=>r.e==="€/l"?3:2;
   const favs=()=>{try{const f=JSON.parse(localStorage.getItem("mp_mfav")||"null");return Array.isArray(f)?[...new Set(f.map(k=>ALTFAV[k]||k))]:FAV_STD}catch(_){return FAV_STD}};
   const istFav=k=>favs().includes(k);
   function favUm(k){const f=favs().filter(x=>x!==k);if(f.length===favs().length)f.push(k);try{localStorage.setItem("mp_mfav",JSON.stringify(f))}catch(_){}
@@ -33,6 +35,9 @@
   const UNSER=/weizen|gerste|raps|ackerbohne|kas|kalkammon/i;
 
   function laden(){
+    try{const j=JSON.parse(localStorage.getItem("mp_energie")||"null");if(j&&j.reihen)EN=j}catch(_){}
+    fetch("markt/energie.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.reihen)return;EN=j;
+      try{localStorage.setItem("mp_energie",JSON.stringify(j))}catch(_){}if(typeof VIEW!=="undefined"&&VIEW==="markt")MarktRender()}).catch(()=>{});
     try{const j=JSON.parse(localStorage.getItem("mp_markt")||"null");if(j&&j.reihen)MK=j}catch(_){}
     fetch("markt/preise.json",{cache:"no-cache"}).then(r=>r.ok?r.json():null).then(j=>{if(!j||!j.reihen)return;MK=j;
       try{localStorage.setItem("mp_markt",JSON.stringify(j))}catch(_){}if(typeof VIEW!=="undefined"&&VIEW==="markt")MarktRender()}).catch(()=>{});
@@ -59,12 +64,12 @@
     const pts=p.map(x=>`${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(" ");
     const minP=p.reduce((a,b)=>b[1]<a[1]?b:a),maxP=p.reduce((a,b)=>b[1]>a[1]?b:a);
     return `<svg class="mkchart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Preisverlauf ${e(r.n)}">
-      ${ticks.map(v=>`<line x1="${L}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}" class="mkgrid"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="mkax">${fz(v,0)}</text>`).join("")}
+      ${ticks.map(v=>`<line x1="${L}" x2="${W-4}" y1="${Y(v)}" y2="${Y(v)}" class="mkgrid"/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end" class="mkax">${fz(v,mx-mn<5?2:0)}</text>`).join("")}
       ${mon.map(d=>`<text x="${X(d.toISOString().slice(0,10))}" y="${H-4}" text-anchor="middle" class="mkax">${d.toLocaleDateString("de-DE",{month:"short"})}${d.getMonth()===0?" "+String(d.getFullYear()).slice(2):""}</text>`).join("")}
       <polyline points="${pts}" fill="none" stroke="var(--accent,#2f6b2a)" stroke-width="2.2" stroke-linejoin="round"/>
       <circle cx="${X(p[p.length-1][0])}" cy="${Y(p[p.length-1][1])}" r="4" fill="var(--accent,#2f6b2a)"/>
     </svg>
-    <div class="mkminmax"><span>Tief ${fz(minP[1])} (${dat(minP[0])})</span><span>Hoch ${fz(maxP[1])} (${dat(maxP[0])})</span></div>`;
+    <div class="mkminmax"><span>Tief ${fz(minP[1],dz(r))} (${dat(minP[0])})</span><span>Hoch ${fz(maxP[1],dz(r))} (${dat(maxP[0])})</span></div>`;
   }
 
   function karte(pr){
@@ -72,7 +77,7 @@
     const pf=x=>`<span class="${x>0.05?"mkup":x<-0.05?"mkdn":"mkeq"}">${x>0.05?"▲":x<-0.05?"▼":"■"} ${fz(Math.abs(x),1)} %</span>`;
     return `<article class="mk${auf?" auf":""}${istFav(pr.k)?" unser":""}" data-mk="${e(pr.k)}">
       <div class="mkkopf mitfav"><button class="mkfav${istFav(pr.k)?" on":""}" data-mkfav="${e(pr.k)}" aria-label="Favorit">${istFav(pr.k)?"★":"☆"}</button><div><b>${e(r.n)}</b><small>${e(r.ort)}${pr.rs.length>1?` · +${pr.rs.length-1} Orte`:""}</small></div>${spark(r)}
-      <div class="mkwert"><b>${fz(letzt(r)[1])}</b><small>${e(r.e)}</small></div></div>
+      <div class="mkwert"><b>${fz(letzt(r)[1],dz(r))}</b><small>${e(r.e)}</small></div></div>
       <div class="mkzeile"><span>${pf(a)} zur Vorwoche</span>${ja!==null?`<span>${pf(ja)} zum Vorjahr</span>`:""}<span class="mkdat">Woche ab ${dat(letzt(r)[0])}</span></div>
       ${pr.qs&&pr.qs.length>1?`<div class="mkzr mkqual">${pr.qs.map(q=>`<button class="chip${q===pr.q?" on":""}" data-mkq="${e(q)}">${e(q)}</button>`).join("")}</div>`:""}
       ${auf&&pr.rs.length>1?`<div class="mkzr mkorte">${pr.rs.map(x=>`<button class="chip${x.id===r.id?" on":""}" data-mkort="${e(x.id)}">${e(x.ort)} <small>${fz(letzt(x)[1],x.e.includes("kg")?2:0)}</small></button>`).join("")}</div>`:""}${auf?`<div class="mkzr">${[[90,"3 Mon."],[365,"1 Jahr"],[0,"alles"]].map(([z,t])=>`<button class="chip${MS.zr===z?" on":""}" data-mkzr="${z}">${t}</button>`).join("")}</div>${grosseKurve(r)}`:""}
@@ -91,8 +96,8 @@
   function MarktRender(){
     const v=document.getElementById("vMarkt");if(!v||typeof VIEW!=="undefined"&&VIEW!=="markt")return;vzStart();
     if(!MK){v.innerHTML=`<div class="sechead"><h2>Märkte</h2></div><p class="mkleer">Preise werden geladen …</p>`;return}
-    const gr=["Schweine",...new Set(MK.reihen.map(r=>r.g).filter(g=>g!=="Schweine"))];
-    const L=MK.reihen.filter(r=>r.g!=="Schweine").filter(r=>!MS.g||MS.g==="fav"||r.g===MS.g);
+    const gr=["Schweine",...new Set(R().map(r=>r.g).filter(g=>g!=="Schweine"))];
+    const L=R().filter(r=>r.g!=="Schweine").filter(r=>!MS.g||MS.g==="fav"||r.g===MS.g);
     const t=document.getElementById("tally"),tl=document.getElementById("tallyLbl");
     if(t){if(tl)tl.hidden=true;const f=re=>MK.reihen.filter(r=>re.test(r.n)).sort((a,b)=>rang(a)-rang(b))[0];const vz=((VZ&&VZ.vezg)||[]).slice().sort((a,b)=>a.d.localeCompare(b.d)).pop();
       const k=[f(/brotweizen|^weizen/i)||f(/weizen/i),f(/^raps$/i)||f(/raps/i)].filter(Boolean);const sw=vz?`<div><b>${fz(vz.p)}</b><span>VEZG €/kg</span></div>`:'';
@@ -105,7 +110,7 @@
         if(MS.g==="Schweine")return vz.map(x=>x[1]).join("");
         const favP=P.filter(p=>F.includes(p.k)),rest=P.filter(p=>!F.includes(p.k));
         return (zeigVz?vz.filter(([k])=>F.includes(k)).map(x=>x[1]).join(""):"")+favP.map(karte).join("")+(zeigVz?vz.filter(([k])=>!F.includes(k)).map(x=>x[1]).join(""):"")+rest.map(karte).join("")||'<p class="mkleer">Keine Preise in dieser Gruppe.</p>'})()}
-      <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>`;
+      <p class="mkquelle">Wöchentliche Durchschnittspreise für Deutschland, gemeldet an die EU-Kommission. Quelle: <a href="${e(MK.quelleUrl)}" target="_blank" rel="noopener">${e(MK.quelle)}</a>. Die Werte kommen mit einigen Tagen bis Wochen Verzögerung und sind Richtwerte – kein Angebot eures Händlers.</p>${EN?`<p class="mkquelle">Diesel, Heizöl und Flüssiggas: wöchentliche Durchschnittspreise für Deutschland inkl. Steuern (Tankstelle bzw. Heizöl-Lieferung), ohne Agrardiesel-Erstattung. Quelle: <a href="${e(EN.quelleUrl)}" target="_blank" rel="noopener">${e(EN.quelle)}</a>.</p>`:""}`;
   }
 
   document.addEventListener("click",ev=>{
@@ -113,7 +118,7 @@
     const fv=ev.target.closest("[data-mkfav]");if(fv){ev.stopPropagation();favUm(fv.dataset.mkfav);return}
     const g=ev.target.closest("[data-mkg]");if(g){MS.g=g.dataset.mkg;MarktRender();return}
     const q=ev.target.closest("[data-mkq]");if(q){const card=q.closest("[data-mk]");MS.q[card.dataset.mk]=q.dataset.mkq;merk();MarktRender();return}
-    const o=ev.target.closest("[data-mkort]");if(o){const card=o.closest("[data-mk]"),r=MK.reihen.find(x=>x.id===o.dataset.mkort);MS.ort[card.dataset.mk]=r?r.ort:o.dataset.mkort;merk();MarktRender();return}
+    const o=ev.target.closest("[data-mkort]");if(o){const card=o.closest("[data-mk]"),r=R().find(x=>x.id===o.dataset.mkort);MS.ort[card.dataset.mk]=r?r.ort:o.dataset.mkort;merk();MarktRender();return}
     const z=ev.target.closest("[data-mkzr]");if(z){MS.zr=+z.dataset.mkzr;MarktRender();return}
     if(ev.target.closest('.vzform')){const b=ev.target.closest("[data-mkvz]");if(b){const p=parseFloat(String(document.getElementById('vz_p').value).replace(',','.')),d=document.getElementById('vz_d').value;
       if(!(p>0.5&&p<5)||!d){toast('Bitte Preis in €/kg (z. B. 1,32) und Datum angeben.');return}
