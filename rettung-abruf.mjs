@@ -3,6 +3,7 @@
 import { writeFileSync, mkdirSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { execSync } from "node:child_process";
 const log = [];
+mkdirSync("karte", { recursive: true });
 const UA = { "User-Agent": "Mozilla/5.0 (Hof Teigeler Maschinenpark)" };
 const holen = async (u, t = 120000) => { const r = await fetch(u, { headers: UA, redirect: "follow", signal: AbortSignal.timeout(t) }); log.push(`${u} → HTTP ${r.status} ${r.headers.get("content-type")}`); if (!r.ok) throw new Error("HTTP " + r.status); return r; };
 let links = [];
