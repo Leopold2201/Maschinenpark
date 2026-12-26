@@ -542,6 +542,8 @@ const EINHEITEN=["Stk","l","kg","Kanister","Eimer","Packung"];
 /* Zuletzt geöffneter Bereich – beim nächsten Öffnen der App wieder dort starten */
 const VIEW_KEY="mp_view",VIEWS=["maschinen","karte","lager","hof","kohl","wetter","kartei","kalender","notizen","markt","hofbuch"];
 let VIEW_WUNSCH=(()=>{try{const v=localStorage.getItem(VIEW_KEY)||"";return VIEWS.includes(v)?v:""}catch(_){return ""}})();
+/* Schnellzugriff vom App-Symbol (Manifest-Shortcuts): ?v=kalender usw. */
+try{const q=new URLSearchParams(location.search).get("v");if(q&&VIEWS.includes(q)){VIEW_WUNSCH=q;try{localStorage.setItem(VIEW_KEY,q)}catch(_){}}if(q)history.replaceState(null,"",location.pathname+location.hash)}catch(_){}
 const merkeView=()=>{VIEW_WUNSCH="";try{localStorage.setItem(VIEW_KEY,VIEW)}catch(_){}};
 let VIEW=VIEW_WUNSCH||"maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
@@ -2526,6 +2528,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.5.1",d:"27.12.2026",n:[["App-Symbol lange drücken: Schnellzugriff auf Notizen, Kalender, Märkte und Karte"]]},
  {v:"6.5.0",d:"26.12.2026",n:[["Karte: neue Ebene Rettungspunkte (Rettungskette HessenForst) – antippen zeigt Nummer und Koordinaten für den Notruf"]]},
  {v:"6.4.3",d:"24.12.2026",n:[["Menü: Haus-Knopf des Regenradars schaut nicht mehr durch das geöffnete Menü","wetter"]]},
  {v:"6.4.2",d:"24.12.2026",n:[["Rechte: Märkte und Hofbuch lassen sich jetzt je Person freigeben oder sperren; „Märkte bearbeiten“ erlaubt das Nachtragen der VEZG-Preise von Hand"]]},
