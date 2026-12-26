@@ -9,9 +9,9 @@ const holen = async (u, t = 120000) => { const r = await fetch(u, { headers: UA,
 let links = [];
 for (const seite of ["https://kwf2020.kwf-online.de/rettungspunkte-download/", "https://www.rettungspunkte-forst.de/"]) {
   try { const h = await (await holen(seite, 60000)).text();
-    const l = [...h.matchAll(/href=["']([^"']+)["']/gi)].map(m => new URL(m[1].replace(/&amp;/g, "&"), seite).href)
+    const l = [...h.matchAll(/href=["']([^"']+)["']/gi)].map(m => { try { return new URL(m[1].replace(/&amp;/g, "&"), seite).href } catch (_) { return "" } }).filter(Boolean)
       .filter(u => /\.(gpx|kml|kmz|zip)(\?|$)|seafile|dl=1|download/i.test(u) && !/\.pdf/i.test(u));
-    log.push(`Links auf ${seite}:`, ...l.map(x => "  " + x)); links.push(...l);
+    log.push(`Links auf ${seite}:`, ...l.map(x => "  " + x), "  alle hrefs: " + [...h.matchAll(/href=["']([^"']+)["']/gi)].map(m => m[1]).filter(x => !/\.(css|js|png|jpg|svg|woff2?)(\?|$)/i.test(x)).slice(0, 120).join(" ")); links.push(...l);
   } catch (e) { log.push(`${seite}: ${e.message}`); }
 }
 links.push("https://rettungspunkte-forst.de/seafile/f/6befeebc18cc41aba9e3/?dl=1");
