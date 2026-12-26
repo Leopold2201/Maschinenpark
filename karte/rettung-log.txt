@@ -1,0 +1,9 @@
+https://kwf2020.kwf-online.de/rettungspunkte-download/ → HTTP 200 text/html; charset=UTF-8
+https://kwf2020.kwf-online.de/rettungspunkte-download/: Invalid URL
+https://www.rettungspunkte-forst.de/ → HTTP 200 text/html; charset=UTF-8
+https://www.rettungspunkte-forst.de/: Invalid URL
+https://rettungspunkte-forst.de/seafile/f/6befeebc18cc41aba9e3/?dl=1 → HTTP 200 text/html; charset=UTF-8
+  Datei: datei (223968 Bytes)
+  datei https://rettungspunkte-forst.de/seafile/f/6befeebc18cc41aba9e3/?dl=1: 0 Punkte
+
+Gesamt 0, davon Hessen-Rechteck 0, Version ?
