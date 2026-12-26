@@ -36,21 +36,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Notizen",
-      "short_name": "Notizen",
-      "url": "./?v=notizen",
-      "icons": [
-        {
-          "src": "icon-v6-192.png",
-          "sizes": "192x192",
-          "type": "image/png"
-        }
-      ]
-    },
-    {
-      "name": "Kalender",
-      "short_name": "Kalender",
-      "url": "./?v=kalender",
+      "name": "Wetter",
+      "short_name": "Wetter",
+      "url": "./?v=wetter",
       "icons": [
         {
           "src": "icon-v6-192.png",
@@ -75,6 +63,18 @@
       "name": "Karte",
       "short_name": "Karte",
       "url": "./?v=karte",
+      "icons": [
+        {
+          "src": "icon-v6-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Kartei",
+      "short_name": "Kartei",
+      "url": "./?v=kartei",
       "icons": [
         {
           "src": "icon-v6-192.png",
