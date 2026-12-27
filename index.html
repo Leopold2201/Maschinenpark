@@ -1432,10 +1432,11 @@ function frListe(){const t=today(),Y=t.getFullYear(),out=[];
       out.push({...f,jahr:y,dt,key,tg,bisT,iso:`${y}-${pad2(f.m)}-${pad2(f.d)}`,erl})}}
   return out.sort((a,b)=>a.dt-b.dt)}
 const frUeber=x=>x.a==="aufgabe"&&!x.erl&&x.tg<0&&x.tg>=-120;
+const bisDat=x=>{const ey=x.m2<x.m?x.jahr+1:x.jahr;return `${pad2(x.d2)}.${pad2(x.m2)}.${ey!==today().getFullYear()||ey!==x.jahr?ey:""}`};
 const frDat=x=>`${pad2(x.d)}.${pad2(x.m)}.${x.y||x.dt.getFullYear()!==today().getFullYear()?x.dt.getFullYear():""}`.replace(/\.$/,".");
 function frZeile(x,voll){const st=x.erl?"ok":frUeber(x)?"bad":x.a==="aufgabe"&&x.tg<=30?"warn":"none";
   const pill=x.erl?`<span></span>`:x.a==="aufgabe"?`<span class="pill ${frUeber(x)?"bad":x.tg<=30?"warn":"none"}">${frUeber(x)?`${-x.tg} Tage drüber`:rel(x.tg)==="in Ordnung"?"":rel(x.tg)}</span>`:x.bisT>=0&&x.tg<=0?`<span class="pill none">läuft</span>`:"";
-  return `<li class="fr${x.a==="hinweis"?" hw":""}"><span class="stripe s-${st}"></span><span class="what"><span class="frd">${frDat(x)}${x.m2?` – ${pad2(x.d2)}.${pad2(x.m2)}.`:""}</span><b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b>${voll?`<small>${esc(x.b)}${x.i?" · "+esc(x.i):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}${x.erl?` · ✓ ${esc(x.erl.wer||"")}`:""}</small>`:`<small>${esc(x.b)}</small>`}</span>${pill}${voll&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:voll&&x.eigen&&frDarf()?"":"<span></span>"}${voll&&x.eigen&&frDarf()?`<button class="linkbtn" data-frdel="${esc(x.eid)}">Löschen</button>`:""}</li>`}
+  return `<li class="fr${x.a==="hinweis"?" hw":""}"><span class="stripe s-${st}"></span><span class="what"><span class="frd">${frDat(x)}${x.m2?` – ${bisDat(x)}`:""}</span><b${x.erl?' style="text-decoration:line-through;opacity:.7"':""}>${esc(x.t)}</b>${voll?`<small>${esc(x.b)}${x.i?" · "+esc(x.i):""}${x.u?` · <a href="${esc(x.u)}" target="_blank" rel="noopener">Quelle</a>`:""}${x.erl?` · ✓ ${esc(x.erl.wer||"")}`:""}</small>`:`<small>${esc(x.b)}</small>`}</span>${pill}${voll&&x.a==="aufgabe"&&frDarf()?`<button class="hok${x.erl?" an":""}" data-frok="${esc(x.key)}" title="${x.erl?"Wieder offen":"Erledigt"}">✓</button>`:voll&&x.eigen&&frDarf()?"":"<span></span>"}${voll&&x.eigen&&frDarf()?`<button class="linkbtn" data-frdel="${esc(x.eid)}">Löschen</button>`:""}</li>`}
 function fristenKarte(){const el=$("#fristen");if(!el)return;if(!frSieht()){el.innerHTML="";return}
   const L=frListe(),ueber=L.filter(frUeber),bald=L.filter(x=>x.a==="aufgabe"&&!x.erl&&x.tg>=0&&x.tg<=45).slice(0,Math.max(0,4-ueber.length));
   el.innerHTML=`<div class="sechead"><h2>📅 Fristen</h2><div class="toolbar"><button data-fr="kal">Kalender ›</button></div></div>
@@ -1478,7 +1479,7 @@ let KAL_MON=(()=>{const t=new Date();return new Date(t.getFullYear(),t.getMonth(
 const isoD=d=>`${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`;
 function kalAlle(){const out=[],t=today();
   for(const y of [t.getFullYear()-1,t.getFullYear(),t.getFullYear()+1,KAL_MON.getFullYear()])Object.entries(feiertage(y)).forEach(([d,n])=>{if(!out.some(x=>x.typ==="feier"&&x.iso===d))out.push({typ:"feier",dt:new Date(d+"T00:00"),iso:d,t:n,sub:"Feiertag in Hessen",a:"hinweis",feier:1})});
-  if(frSieht())frListe().forEach(x=>out.push({typ:x.eigen?"eigen":"frist",dt:x.dt,iso:x.iso,t:x.t,sub:[x.b!=="Eigene"?x.b:"",x.i].filter(Boolean).join(" · "),u:x.u,a:x.a,erl:!!x.erl,key:x.key,eid:x.eid,bis:x.m2?`${pad2(x.d2)}.${pad2(x.m2)}.`:"",ueber:frUeber(x)}));
+  if(frSieht())frListe().forEach(x=>out.push({typ:x.eigen?"eigen":"frist",dt:x.dt,iso:x.iso,t:x.t,sub:[x.b!=="Eigene"?x.b:"",x.i].filter(Boolean).join(" · "),u:x.u,a:x.a,erl:!!x.erl,key:x.key,eid:x.eid,bis:x.m2?bisDat(x):"",ueber:frUeber(x)}));
   if(darf("maschinen"))S.m.filter(m=>!m.abgemeldet).forEach(m=>termine(m).forEach(tm=>{const dt=tm.typ==="TÜV / HU"?tuevEnd(m.tuevBis):new Date(t.getTime()+tm.d*864e5);
     out.push({typ:tm.typ==="TÜV / HU"?"tuev":"wart",dt,iso:isoD(dt),t:tm.typ==="TÜV / HU"?`TÜV ${m.name}`:`${tm.typ}: ${m.name}`,sub:tm.label,mid:m.id,a:"aufgabe",ueber:tm.d<0})}));
   (S.h||[]).filter(h=>h.bis&&h.status!=="erledigt").forEach(h=>{const dt=new Date(h.bis+"T00:00");out.push({typ:"hof",dt,iso:h.bis,t:h.titel,sub:[h.maschineName,h.uid===ICH.uid?"für dich":h.wer].filter(Boolean).join(" · "),hid:h.id,a:"aufgabe",ueber:hTage(h.bis)<0})});
@@ -1510,7 +1511,7 @@ function renderKalender(){if(VIEW!=="kalender")return;const t=today(),A=kalAlle(
   $("#kalTitel").textContent=KAL_TAG?new Date(KAL_TAG+"T00:00").toLocaleDateString("de-DE",{weekday:"long",day:"numeric",month:"long"}):`Alle Termine im ${KAL_MON.toLocaleDateString("de-DE",{month:"long"})}`;
   $("#kalList").innerHTML=liste.length?`<ul class="due hof kal">${liste.map(x=>kalZeile(x,true)).join("")}</ul>`:`<div class="empty">${KAL_TAG?"An diesem Tag nichts eingetragen.":"Keine Termine in diesem Monat."}</div>`;
   const jetzt=frSieht()&&!KAL_AUS.includes("frist")&&y===t.getFullYear()&&mo===t.getMonth()?frListe().filter(x=>x.m2&&x.tg<=0&&x.bisT>=0):[];
-  $("#kalJetzt").innerHTML=jetzt.length?`<div class="kaljetzt"><b>Gilt gerade:</b>${jetzt.map(x=>`<span><span class="kdot" style="background:${KTYP.frist[1]}"></span>${esc(x.t)} <small>bis ${pad2(x.d2)}.${pad2(x.m2)}.</small></span>`).join("")}</div>`:"";
+  $("#kalJetzt").innerHTML=jetzt.length?`<div class="kaljetzt"><b>Gilt gerade:</b>${jetzt.map(x=>`<span><span class="kdot" style="background:${KTYP.frist[1]}"></span>${esc(x.t)} <small>bis ${bisDat(x)}</small></span>`).join("")}</div>`:"";
   $("#kalStand").textContent=FRISTEN_STAND?`Gesetzliche Fristen: Hessen / Schwalm-Eder-Kreis, zuletzt geprüft am ${new Date(FRISTEN_STAND+"T00:00").toLocaleDateString("de-DE")}. Recherchiert, keine Rechtsberatung.`:"Gesetzliche Fristen werden geladen…";
   $("#kalLauf").innerHTML=FRISTEN_LAUFEND.map(x=>`<li>${esc(x)}</li>`).join("");$(".kallauf").hidden=!frSieht()}
 document.addEventListener("click",e=>{
@@ -2528,6 +2529,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.5.4",d:"27.12.2026",n:[["Kalender: Sperrzeiten über den Jahreswechsel zeigen jetzt das Endjahr (z. B. bis 31.01.2027); Quellen der Düngungs-Fristen auf den LLH Hessen umgestellt"]]},
  {v:"6.5.3",d:"27.12.2026",n:[["Schnellzugriff am App-Symbol: Wetter, Märkte, Karte und Kartei"]]},
  {v:"6.5.2",d:"27.12.2026",n:[["App-Symbol: Logo wieder etwas kleiner, damit es nicht am Rand anstößt"]]},
  {v:"6.5.1",d:"27.12.2026",n:[["App-Symbol lange drücken: Schnellzugriff auf Notizen, Kalender, Märkte und Karte"]]},
