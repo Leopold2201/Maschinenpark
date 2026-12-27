@@ -1,11 +1,50 @@
-/cereal/prices HTTP 504
-/cereal/prices Fehler The operation was aborted due to timeout
-/cereal/prices HTTP 504
-/oilseeds/prices HTTP 504
+/cereal/prices {"memberStateCodes":"DE","beginDate":"18/10/2026","endDate":"27/12/2026"} -> 137 Zeilen
+/oilseeds/prices Fehler The operation was aborted due to timeout
 /oilseeds/prices Fehler The operation was aborted due to timeout
 /oilseeds/prices Fehler The operation was aborted due to timeout
 /fertiliser/prices HTTP 504
 /fertiliser/prices HTTP 504
-/fertiliser/prices Fehler The operation was aborted due to timeout
+/fertiliser/prices HTTP 504
 
 Kombinationen:
+1	Feed barley|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed barley|München|Departure from silo - after some storage - on truck or other transport means
+1	Feed maize|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed maize|München|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Köln|Departure from silo - after some storage - on truck or other transport means
+1	Feed oats|Würzburg|Departure from silo - after some storage - on truck or other transport means
+1	Feed rye|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed rye|Köln|Departure from silo - after some storage - on truck or other transport means
+1	Feed wheat|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Feed wheat|München|Departure from silo - after some storage - on truck or other transport means
+1	Malting barley|München|Departure from silo - after some storage - on truck or other transport means
+1	Milling rye|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Milling wheat|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Milling wheat|München|Departure from silo - after some storage - on truck or other transport means
+1	Triticale|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Wheat bran|Bremen|Departure from silo - after some storage - on truck or other transport means
+1	Wheat bran|Köln|Departure from silo - after some storage - on truck or other transport means
+1	Wheat bran|München|Departure from silo - after some storage - on truck or other transport means
+2	Feed maize|Mannheim|Departure from silo - after some storage - on truck or other transport means
+2	Wheat bran|Hamburg|Departure from silo - after some storage - on truck or other transport means
+3	Feed maize|Hamburg|Departure from silo - after some storage - on truck or other transport means
+3	Milling rye|Köln|Departure from silo - after some storage - on truck or other transport means
+4	Malting barley|Mannheim|Departure from silo - after some storage - on truck or other transport means
+4	Wheat bran|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Feed barley|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Feed maize|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Feed wheat|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Malting barley|Würzburg|Departure from silo - after some storage - on truck or other transport means
+5	Milling wheat|Köln|Departure from silo - after some storage - on truck or other transport means
+6	Feed barley|Hamburg|Departure from silo - after some storage - on truck or other transport means
+6	Feed maize|Köln|Departure from silo - after some storage - on truck or other transport means
+6	Feed wheat|Köln|Departure from silo - after some storage - on truck or other transport means
+6	Milling rye|Würzburg|Departure from silo - after some storage - on truck or other transport means
+6	Milling wheat|Hamburg|Departure from silo - after some storage - on truck or other transport means
+6	Milling wheat|Würzburg|Departure from silo - after some storage - on truck or other transport means
+6	Triticale|Würzburg|Departure from silo - after some storage - on truck or other transport means
+7	Feed barley|Mannheim|Departure from silo - after some storage - on truck or other transport means
+8	Feed wheat|Mannheim|Departure from silo - after some storage - on truck or other transport means
+9	Milling rye|Mannheim|Departure from silo - after some storage - on truck or other transport means
+9	Milling wheat|Mannheim|Departure from silo - after some storage - on truck or other transport means
