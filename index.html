@@ -2529,6 +2529,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.6.0",d:"29.12.2026",n:[["Kartei › Mittel & Lager: Etikett fotografieren, das Mittel wird erkannt und ins Lager gebucht","kartei"],["Kartei: Knopf „+ Lieferung“ rechnet neue Ware selbst dazu","kartei"],["Kartei: mehr Kulturen mit EPPO-Code (z. B. Sommergerste, Dinkel, Soja)","kartei"],["Kartei: Beim Einspielen einer Sicherung bleibt die Fruchtfolge erhalten","kartei"]]},
  {v:"6.5.4",d:"27.12.2026",n:[["Kalender: Sperrzeiten über den Jahreswechsel zeigen jetzt das Endjahr (z. B. bis 31.01.2027); Quellen der Düngungs-Fristen auf den LLH Hessen umgestellt"]]},
  {v:"6.5.3",d:"27.12.2026",n:[["Schnellzugriff am App-Symbol: Wetter, Märkte, Karte und Kartei"]]},
  {v:"6.5.2",d:"27.12.2026",n:[["App-Symbol: Logo wieder etwas kleiner, damit es nicht am Rand anstößt"]]},
@@ -2669,6 +2670,8 @@ async function initPush(ask){
 
 if(configured)render();
 </script>
+<script>/* Einstellungen der Schlagkartei für unseren Hof */
+window.KARTEI_CFG={datei:()=>"teigeler",status:"Für dich und Papa gespeichert",anwenderFest:"Dirk Teigeler",anwender:["Dirk Teigeler","Leopold Teigeler"],maschinen:["John Deere 6140M + Feldspritze","John Deere 6155R (neu)","John Deere 6155R (alt)","John Deere 3020","Claas Trion 530"]};</script>
 <script src="kartei.js"></script>
 <script src="wetter.js"></script>
 <script src="hofbuch.js"></script>

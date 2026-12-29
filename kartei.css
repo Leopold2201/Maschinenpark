@@ -1,4 +1,4 @@
-/* Schlagkartei – Bereich in der Maschinenpark-App. Alles auf #vKartei beschränkt, Farben aus dem App-Thema. */
+/* Schlagkartei. Alles auf #vKartei beschränkt, Farben aus dem App-Thema. */
 #vKartei{--grn:var(--accent);--card:var(--surface);--mut:var(--muted);--red:var(--bad);--redbg:var(--bad-bg);--okbg:var(--ok-bg);--grnbg:var(--sunk);--yel:#f2c230;--soil:#6b4a2b;min-width:0}
 #vKartei *{box-sizing:border-box;min-width:0}
 #vKartei h1{font-family:var(--f-display);font-weight:700;font-size:clamp(1.5rem,5vw,2.1rem);line-height:1.08;white-space:normal;margin:6px 0 0;text-wrap:balance}
@@ -29,7 +29,7 @@
 #vKartei .kvnav button:not(.on){background:var(--sunk);color:var(--ink);border-color:var(--line)}
 #vKartei button.small{min-height:36px;padding:6px 12px;font-size:.9rem}
 #vKartei button:disabled{opacity:.5;cursor:default}
-#vKartei .btn{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}
+#vKartei .btn{display:inline-flex;align-items:center;min-height:44px;cursor:pointer}#vKartei .btn.foto{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #vKartei .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(max(120px,30%),1fr));gap:4px;margin-bottom:16px;padding:4px;border-radius:14px;width:100%}
 #vKartei .seg button{display:block;width:100%;justify-content:center;border-radius:10px;padding:11px 4px;text-align:center;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0}
 
@@ -81,7 +81,7 @@
 #vKartei .bulk{position:sticky;bottom:10px;background:var(--surface);border:1px solid var(--accent);border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:0 4px 16px #0003;z-index:2}
 #vKartei details summary{cursor:pointer}
 #ktoast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;display:none;gap:12px;align-items:center;z-index:60;max-width:92vw;font-weight:600}
-#ktoast button{background:var(--yel);color:#1c1a16;border:0;min-height:34px;padding:4px 12px}
+#ktoast{width:max-content}#ktoast button{flex:none;background:#f2c230;color:#1c1a16;border:0;min-height:34px;padding:4px 12px}
 /* Sechs Reiter oben: Schrift etwas kleiner, damit „Maschinen“ auf schmalen Handys passt */
 .viewnav:has(>[data-view=kartei]:not([hidden])) button{font-size:clamp(.7rem,3vw,1.05rem);letter-spacing:-.015em}
 #vKartei .kgmap{height:min(38vh,320px);border-radius:var(--r);overflow:hidden;background:var(--sunk)}
