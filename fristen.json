@@ -9,10 +9,10 @@
    "d": 14,
    "a": "aufgabe",
    "b": "Schweine",
-   "t": "Antibiotika-Datenbank (TAM): Jahresmeldung",
-   "i": "Tierzahlen bzw. Nullmeldung für das Vorjahr in HI-Tier. Ab 2027 nur noch einmal im Jahr.",
-   "u": "https://www.schweine.net/news/stichtagsmeldungen-jahreswechsel-isw-hitmelder-1.html",
-   "g": "2026-12-15"
+   "t": "Antibiotika-Datenbank (TAM): Meldung abgeben",
+   "i": "Tierzahlen bzw. Nullmeldung in HI-Tier. Am 14.1.2027 noch einmal für das 2. Halbjahr 2026, danach nur noch einmal im Jahr (für 2027 bis 14.1.2028).",
+   "u": "https://www.lave.nrw.de/thema/tierarzneimittel",
+   "g": "2026-12-30"
   },
   {
    "id": "tsk",
@@ -35,6 +35,39 @@
    "i": "Bestand vom 1. Januar melden, getrennt nach Zuchtschweinen, Ferkeln bis 30 kg und übrigen – auch bei null Tieren.",
    "u": "https://www.gesetze-im-internet.de/viehverkv_2007/__26.html",
    "g": "2026-12-15"
+  },
+  {
+   "id": "tamabgl",
+   "m": 3,
+   "d": 1,
+   "a": "aufgabe",
+   "b": "Schweine",
+   "t": "Antibiotika: eigene Werte mit den Kennzahlen vergleichen",
+   "i": "Über Kennzahl 1: mit dem Tierarzt die Ursachen klären. Über Kennzahl 2: zusätzlich schriftlicher Maßnahmenplan.",
+   "u": "https://www.lave.nrw.de/thema/tierarzneimittel",
+   "g": "2026-12-30"
+  },
+  {
+   "id": "tamplan",
+   "m": 4,
+   "d": 1,
+   "a": "aufgabe",
+   "b": "Schweine",
+   "t": "Antibiotika: Maßnahmenplan abgeben (nur über Kennzahl 2)",
+   "i": "Schriftlich mit dem Tierarzt erstellen und abgeben. Liegt ihr darunter, einfach abhaken.",
+   "u": "https://www.lave.nrw.de/thema/tierarzneimittel",
+   "g": "2026-12-30"
+  },
+  {
+   "id": "tamkz",
+   "m": 2,
+   "d": 15,
+   "a": "hinweis",
+   "b": "Schweine",
+   "t": "Antibiotika: bundesweite Kennzahlen erscheinen",
+   "i": "Das BVL veröffentlicht die Kennzahlen zur Therapiehäufigkeit für das Vorjahr.",
+   "u": "https://www.bmleh.de/DE/themen/tiere/tierarzneimittel/konzept-antibiotikaminimierung.html",
+   "g": "2026-12-30"
   },
   {
    "id": "nacker",
@@ -124,15 +157,28 @@
    "g": "2026-12-15"
   },
   {
+   "id": "brache",
+   "m": 4,
+   "d": 1,
+   "m2": 8,
+   "d2": 15,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Mäh- und Mulchverbot auf Brachen und stillgelegten Flächen",
+   "i": "Gilt für brachliegende oder stillgelegte Acker- und Grünlandflächen.",
+   "u": "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2026-04/hmlu_broschuere_konditionalitaet_2026_0.pdf",
+   "g": "2026-12-30"
+  },
+  {
    "id": "duengsum",
    "m": 3,
    "d": 31,
    "a": "aufgabe",
    "b": "Düngung",
-   "t": "Zusammenfassung Düngemitteleinsatz des Vorjahres fertigstellen",
-   "i": "Gesamtbetriebliche Jahreszusammenfassung nach DüV. Am selben Tag: Wirtschaftsdünger aus anderen Bundesländern melden, falls aufgenommen.",
+   "t": "Düngebedarf und Düngemitteleinsatz des Vorjahres zusammenfassen",
+   "i": "Zwei Jahressummen für den ganzen Betrieb: Düngebedarf und ausgebrachte Nährstoffe (N und P). Am selben Tag: Wirtschaftsdünger aus anderen Bundesländern melden, falls aufgenommen.",
    "u": "https://llh.hessen.de/wp-content/uploads/2026/01/JP_A4_Termine_Pflanzenbau_20260121.pdf",
-   "g": "2026-12-15"
+   "g": "2026-12-30"
   },
   {
    "id": "gapauf",
@@ -152,9 +198,20 @@
    "a": "aufgabe",
    "b": "GAP",
    "t": "Gemeinsamer Antrag (GAP) abgeben",
-   "i": "Letzter Tag ohne Kürzung. Später eingehende Anträge und Flächen-Nachmeldungen gelten als verspätet.",
+   "i": "Letzter Tag ohne Kürzung. Danach bis 31. Mai 1 % weniger je Kalendertag, später wird der Antrag abgelehnt.",
    "u": "https://www.topagrar.com/betriebsleitung/news/diese-fristen-sind-fur-landwirte-im-mai-2026-wichtig-a-20025065.html",
-   "g": "2026-12-15"
+   "g": "2026-12-30"
+  },
+  {
+   "id": "gapnach",
+   "m": 5,
+   "d": 31,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Letzter Tag, um Flächen im GAP-Antrag nachzumelden",
+   "i": "Einzelne Flächen gehen bis dahin noch ohne Kürzung, wenn der Antrag schon rechtzeitig abgegeben ist.",
+   "u": "https://agrarportal-hessen.de/",
+   "g": "2026-12-30"
   },
   {
    "id": "haupt",
@@ -181,6 +238,59 @@
    "g": "2026-12-15"
   },
   {
+   "id": "halm",
+   "m": 10,
+   "d": 1,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Antragsfrist HALM (Hessische Agrarumweltmaßnahmen)",
+   "i": "Nur wenn ihr neu einsteigen oder etwas ändern wollt.",
+   "g": "2026-12-30"
+  },
+  {
+   "id": "gl6ton",
+   "m": 10,
+   "d": 1,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Mindestbodenbedeckung endet: schwere Böden (GLÖZ 6)",
+   "i": "Nur bei der Variante für Böden mit mehr als 17 % Ton. Bedeckung ab Ernte der Hauptkultur.",
+   "u": "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2026-04/hmlu_broschuere_konditionalitaet_2026_0.pdf",
+   "g": "2026-12-30"
+  },
+  {
+   "id": "gl6som",
+   "m": 10,
+   "d": 15,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Mindestbodenbedeckung endet: vor frühen Sommerkulturen (GLÖZ 6)",
+   "i": "Nur auf Flächen, auf denen im nächsten Jahr eine frühe Sommerkultur steht (Aussaat bis 31. März, in Höhenlagen bis 15. April).",
+   "u": "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2026-04/hmlu_broschuere_konditionalitaet_2026_0.pdf",
+   "g": "2026-12-30"
+  },
+  {
+   "id": "gl6",
+   "m": 12,
+   "d": 31,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Mindestbodenbedeckung endet: Standard (GLÖZ 6)",
+   "i": "Bis dahin müssen mindestens 80 % der Ackerfläche bedeckt sein, z. B. Winterkultur, Zwischenfrucht oder Stoppel.",
+   "u": "https://landwirtschaft.hessen.de/sites/landwirtschaft.hessen.de/files/2026-04/hmlu_broschuere_konditionalitaet_2026_0.pdf",
+   "g": "2026-12-30"
+  },
+  {
+   "id": "mindest",
+   "m": 11,
+   "d": 15,
+   "a": "hinweis",
+   "b": "GAP",
+   "t": "Letzter Tag Mindesttätigkeit auf stillgelegten Flächen",
+   "i": "Mindestens jedes zweite Jahr vor dem 16. November mähen und abfahren, mulchen oder eine Begrünung aussäen. Voraussetzung für die Direktzahlungen.",
+   "g": "2026-12-30"
+  },
+  {
    "id": "diesel",
    "m": 12,
    "d": 31,
@@ -190,6 +300,17 @@
    "i": "Online im Zoll-Portal (Elster-Zertifikat). Für Verbrauch ab 2026 wieder 21,48 ct/l. Liter aus dem Tankbuch.",
    "u": "https://www.topagrar.com/betriebsleitung/news/bleibt-es-2027-bei-der-agrardieselvergutung-trotz-tankrabatt-a-20031806.html",
    "g": "2026-12-15"
+  },
+  {
+   "id": "strom",
+   "m": 12,
+   "d": 31,
+   "a": "aufgabe",
+   "b": "Strom",
+   "t": "Stromsteuer-Entlastung für das Vorjahr beantragen",
+   "i": "Online im Zoll-Portal, Formular 1453. 2 ct/kWh zurück, abzüglich 250 € Selbstbehalt – lohnt ab mehr als 12.500 kWh betrieblichem Strom im Jahr.",
+   "u": "https://www.zoll.de/DE/Unternehmen/Herstellung-Vertrieb-in-Deutschland/Steuern/Strom/Steuerverguenstigung/Steuerentlastung/tabelle1.html",
+   "g": "2026-12-30"
   },
   {
    "id": "psm27",
@@ -257,6 +378,7 @@
   "Pflanzenschutz ohne Verzögerung aufzeichnen (in der Regel 14 Tage), 3 Jahre aufbewahren",
   "Kein Dünger auf überschwemmten, wassergesättigten, gefrorenen oder schneebedeckten Boden",
   "Pflanzenschutzgeräte alle 6 Kalenderhalbjahre zur Gerätekontrolle",
-  "Sachkunde-Fortbildung Pflanzenschutz regelmäßig nachweisen"
+  "Sachkunde Pflanzenschutz: ab 2027 nächste Fortbildung spätestens 6 Jahre nach der letzten (bisher 3)",
+  "Hessen: zusätzliche Auflagen für rote und gelbe Gebiete seit 16. Januar 2026 ausgesetzt, die übrige Düngeverordnung gilt weiter"
  ]
 }
