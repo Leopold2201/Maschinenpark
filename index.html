@@ -2529,6 +2529,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.5.6",d:"31.12.2026",n:[["Push-Nachrichten erscheinen jetzt auch als Benachrichtigung, wenn die App gerade offen ist"]]},
  {v:"6.5.5",d:"31.12.2026",n:[["Push-Nachrichten: in der Statusleiste erscheint jetzt eine Sau statt eines weißen Vierecks"]]},
  {v:"6.6.1",d:"30.12.2026",n:[["Kalender: Antibiotika-Kennzahlen (15.2.) und Abgleich (1.3.) sowie Mindesttätigkeit auf stillgelegten Flächen (15.11.) ergänzt"],["Kalender: Stromsteuer-Entlastung (31.12.), Flächen nachmelden (31.5.), Maßnahmenplan Antibiotika (1.4.), Mähverbot auf Brachen, HALM und Mindestbodenbedeckung ergänzt"],["Kalender: Antibiotika-Meldung im Januar und Düngung zum 31.3. genauer beschrieben; Sachkunde-Fortbildung ab 2027 alle 6 Jahre"]]},
  {v:"6.6.0",d:"29.12.2026",n:[["Kartei › Mittel & Lager: Etikett fotografieren, das Mittel wird erkannt und ins Lager gebucht","kartei"],["Kartei: Knopf „+ Lieferung“ rechnet neue Ware selbst dazu","kartei"],["Kartei: mehr Kulturen mit EPPO-Code (z. B. Sommergerste, Dinkel, Soja)","kartei"],["Kartei: Beim Einspielen einer Sicherung bleibt die Fruchtfolge erhalten","kartei"]]},
@@ -2664,7 +2665,9 @@ async function initPush(ask){
     const messaging=firebase.messaging();
     const token=await messaging.getToken({vapidKey:self.VAPID_KEY,serviceWorkerRegistration:reg});
     if(token){PUSH_TOKEN=token;await S.db.collection("geraete").doc(token).set({token,uid:ICH.uid||"",push:pushWahl(),aktualisiert:new Date().toISOString(),geraet:navigator.userAgent.slice(0,140)},{merge:true})}
-    if(!initPush.listening){initPush.listening=1;messaging.onMessage(p=>toast(((p.notification||{}).title||"Maschinenpark")+": "+((p.notification||{}).body||"")))}
+    if(!initPush.listening){initPush.listening=1;messaging.onMessage(async p=>{const n=p.notification||{},t=n.title||"Maschinenpark",b=n.body||"";toast(t+": "+b);
+      /* auch bei offener App eine richtige Benachrichtigung zeigen */
+      try{const r=await navigator.serviceWorker.ready;await r.showNotification(t,{body:b,icon:"icon-v6-192.png",badge:"badge-96.png",tag:(p.fcmOptions&&p.fcmOptions.link)||n.tag||"mp",data:{link:(p.fcmOptions&&p.fcmOptions.link)||"./"}})}catch(_){}})}
     paint(true);
     if(ask)pushSheet(true);
   }catch(e){console.error(e);btn.textContent="Benachrichtigungen einschalten";btn.classList.remove("on");btn.onclick=()=>initPush(true);if(ask)toast("Benachrichtigungen konnten nicht eingeschaltet werden ("+(e&&(e.code||e.message)||"unbekannt")+"). Schick mir den Text in Klammern.")}
