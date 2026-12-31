@@ -379,6 +379,7 @@ body.kvoll-an{overflow:hidden}
 .mkorte{flex-wrap:wrap}.mkqual{margin:8px 0 0;flex-wrap:wrap}.mkorte .chip small{opacity:.75;margin-left:4px}
 .vzhand summary{cursor:pointer;color:var(--accent);font-size:.85rem;font-weight:700;margin-top:8px}
 .mkfav{border:0;background:none;font-size:1.25rem;line-height:1;padding:2px 4px;cursor:pointer;color:var(--muted)}.mkfav.on{color:#e0a526}.mkkopf.mitfav{grid-template-columns:auto minmax(0,1fr) 110px auto}@media (max-width:420px){.mkkopf.mitfav{grid-template-columns:auto minmax(0,1fr) 72px auto}}
+.wlist li.wtap{cursor:pointer}.wlist li.wtap:active{background:rgba(0,0,0,.04)}.wrow.wflash{outline:2px solid var(--accent);outline-offset:4px;border-radius:10px;transition:outline-color 1.5s}
 </style>
 <link rel="stylesheet" href="kartei.css">
 <link rel="stylesheet" href="wetter.css">
@@ -1691,9 +1692,9 @@ function drawDetail(){
   <div><div class="sechead" style="margin-bottom:6px"><h2 style="font-size:1.15rem">Wartung</h2></div>
   ${ps.length?`<ul class="wlist">${ps.map(p=>{
     const extra=`${p.teil?`<small class="teil">Filter: <b>${esc(p.teil)}</b></small>`:""}${p.gemeinsam&&ghTyp(p.name)?`<small class="teil">${nurFilter(p)?"Öl: gemeinsam mit Getriebeöl":"Gemeinsames Öl mit Hydrauliköl"}</small>`:""}${nurFilter(p)?(p.filterMit?`<small class="teil">Gewechselt: <b>Filter</b></small>`:""):istOel(p)&&(p.oelMit||p.filterMit)?`<small class="teil">Gewechselt: <b>${p.oelMit&&p.filterMit?"Öl + Filter":p.oelMit?"nur Öl":"nur Filter"}</b></small>`:""}${p.menge&&!ohneMenge(p)&&!nurFilter(p)?`<small class="teil">Füllmenge: <b>${esc(p.menge)}</b></small>`:""}${(()=>{const a=lagerZu(p.teil);return a?`<small class="teil">Im Lager: <b>${fmtN(a.menge)} ${esc(a.einheit||"Stk")}</b>${knapp(a)?" · nachbestellen":""}</small>`:""})()}${istAbschmieren(p)||istKuehl(p)||istWaschen(p)?"":`<button type="button" class="lager${p.lager?" ja":""}" data-lager="${esc(p.id)}" ${S.canWrite?"":"disabled"} aria-pressed="${!!p.lager}">${p.lager?"✓ Auf Lager":"Nicht auf Lager"}</button>`}`;
-    if(nurZuletzt(p))return `<li><span class="stripe s-none"></span><span class="wn"><b>${nurFilter(p)?"Hydraulikfilter":esc(p.name)}</b><small>zuletzt gemacht</small>${istAbschmieren(p)&&p.nippel!==""&&p.nippel!=null?`<small class="teil">Schmiernippel: <b>${esc(p.nippel)}</b></small>`:""}${istKuehl(p)?`<small class="teil">Frostschutz bis: <b>${p.frost!==""&&p.frost!=null?esc(fmtFrost(p.frost)):"noch nicht gemessen"}</b></small>`:""}${extra}</span><span class="wd">${p.zuletzt?fmtMY(p.zuletzt):"–"}</span><span class="pill none">${p.zuletzt?seitM(p.zuletzt):"noch nicht eingetragen"}</span></li>`;
+    if(nurZuletzt(p))return `<li${S.canWrite?` class="wtap" data-wedit="${esc(p.id)}"`:""}><span class="stripe s-none"></span><span class="wn"><b>${nurFilter(p)?"Hydraulikfilter":esc(p.name)}</b><small>zuletzt gemacht</small>${istAbschmieren(p)&&p.nippel!==""&&p.nippel!=null?`<small class="teil">Schmiernippel: <b>${esc(p.nippel)}</b></small>`:""}${istKuehl(p)?`<small class="teil">Frostschutz bis: <b>${p.frost!==""&&p.frost!=null?esc(fmtFrost(p.frost)):"noch nicht gemessen"}</b></small>`:""}${extra}</span><span class="wd">${p.zuletzt?fmtMY(p.zuletzt):"–"}</span><span class="pill none">${p.zuletzt?seitM(p.zuletzt):"noch nicht eingetragen"}</span></li>`;
     const d=p.naechste?dueW(p.naechste):null;
-    return `<li><span class="stripe s-${lvl(d)}"></span><span class="wn"><b>${nurFilter(p)?"Hydraulikfilter":esc(p.name)}</b><small>${esc(iv(p.intervall))||"kein Intervall"}${p.zuletzt?` · zuletzt ${p.zuletzt.length>7?fmtD(p.zuletzt):fmtMY(p.zuletzt)}`:""}</small>${extra}</span><span class="wd">${p.naechste?fmtMY(p.naechste):"–"}</span><span class="pill ${lvl(d)}">${p.naechste?rel(d):"kein Termin"}</span></li>`}).join("")}</ul>`:`<div class="empty">Keine Wartungspunkte. Über <b>Bearbeiten</b> kannst du Motoröl, Getriebeöl, Abschmieren und weitere anlegen.</div>`}</div>
+    return `<li${S.canWrite?` class="wtap" data-wedit="${esc(p.id)}"`:""}><span class="stripe s-${lvl(d)}"></span><span class="wn"><b>${nurFilter(p)?"Hydraulikfilter":esc(p.name)}</b><small>${esc(iv(p.intervall))||"kein Intervall"}${p.zuletzt?` · zuletzt ${p.zuletzt.length>7?fmtD(p.zuletzt):fmtMY(p.zuletzt)}`:""}</small>${extra}</span><span class="wd">${p.naechste?fmtMY(p.naechste):"–"}</span><span class="pill ${lvl(d)}">${p.naechste?rel(d):"kein Termin"}</span></li>`}).join("")}</ul>`:`<div class="empty">Keine Wartungspunkte. Über <b>Bearbeiten</b> kannst du Motoröl, Getriebeöl, Abschmieren und weitere anlegen.</div>`}</div>
   <dl class="facts">${fact("Erstzulassung",ez(m.erstzulassung))}${fact("Hersteller",m.hersteller)}${fact("Modell",m.modell)}${fact("Baujahr",m.baujahr)}${fact("Kennzeichen",m.kennzeichen)}${fact("Fahrgestell-Nr.",m.fin)}${fact("Notizen",m.notiz)}</dl>
   <div class="standort"><div><span class="label">Standort</span>${m.standort&&m.standort.lat?`<b>${esc(m.standort.ort||"auf der Karte markiert")}</b><small>gesetzt ${esc(fmtD(String(m.standort.zeit||"").slice(0,10)))}${m.standort.von?" von "+esc(m.standort.von):""}</small>`:`<small>Noch nicht auf der Karte gesetzt.</small>`}</div>
    <div class="row" style="justify-content:flex-start;margin:0">${m.standort&&m.standort.lat?`<button data-act="kzeigen">Auf Karte zeigen</button>`:""}${S.canWrite?`<button data-act="ksetzen">${m.standort&&m.standort.lat?"Neu setzen":"📍 Standort setzen"}</button><label class="btn">📷 ${m.kartenBild?"Anderes Foto":"Foto für Karte"}<input type="file" accept="image/*" id="kfotoIn" hidden></label>${m.kartenBild?`<button class="ghost" data-act="kfotoweg">Foto entfernen</button>`:""}`:""}</div>
@@ -1943,6 +1944,9 @@ function arm(btn,label,fn){
 document.addEventListener("click",async e=>{
   const o=e.target.closest("[data-open]");
   if(o&&!S.open){S.open={type:"detail",id:o.dataset.open};drawDetail();return}
+  const we=e.target.closest("[data-wedit]");
+  if(we&&S.open&&S.open.type==="detail"&&S.canWrite){const m=S.m.find(x=>x.id===S.open.id);if(m){machineForm(m);const wid=we.dataset.wedit;
+    setTimeout(()=>{const r=document.querySelector(`.wrow[data-wid="${CSS.escape(wid)}"]`);if(r){r.scrollIntoView({block:"center",behavior:"smooth"});r.classList.add("wflash");setTimeout(()=>r.classList.remove("wflash"),1800)}},120)}return}
   const a=e.target.closest("[data-act]");
   /* Kartei und Wetter haben eigene Knöpfe mit data-act (z. B. „edit“) – die gehören nicht zu den Maschinen */
   if(a&&e.composedPath().some(n=>n&&(n.id==="vKartei"||n.id==="vWetter")))return;
@@ -2536,6 +2540,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.6.2",d:"31.12.2026",n:[["Maschinen: Antippen eines Wartungspunkts öffnet direkt „Bearbeiten“ an dieser Stelle"]]},
  {v:"6.6.1",d:"31.12.2026",n:[["Waschen: ohne „Auf Lager“ und ohne Filter-Feld"]]},
  {v:"6.6.0",d:"31.12.2026",n:[["Wartung: neuer Punkt „Waschen“ bei allen Maschinen – zeigt, wann zuletzt gewaschen wurde"]]},
  {v:"6.5.7",d:"31.12.2026",n:[["Statusleisten-Symbol der Push-Nachrichten: T aus dem Teigeler-Schriftzug"]]},
