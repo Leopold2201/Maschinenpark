@@ -523,10 +523,10 @@ const gruppeOf=m=>(GRUPPEN.find(g=>g.kats.includes(katOf(m)))||GRUPPEN[3]).id;
 const KATS=GRUPPEN.flatMap(g=>g.kats);
 const katOptions=sel=>GRUPPEN.map(g=>`<optgroup label="${g.name}">${g.kats.map(k=>`<option ${k===sel?"selected":""}>${k}</option>`).join("")}</optgroup>`).join("");
 /* Standard-Wartung je Gruppe */
-const STD_JE={traktoren:[["Motoröl",12],["Kraftstofffilter",12],["Getriebeöl",24],["Hydrauliköl",24],["Abschmieren",""],["Kühlerfrostschutz",""]],
-  autos:[["Motoröl",12],["Kraftstofffilter",24],["Kühlerfrostschutz",""]],
-  selbstfahrer:[["Motoröl",12],["Kraftstofffilter",12],["Getriebeöl",24],["Hydrauliköl",24],["Abschmieren",""],["Kühlerfrostschutz",""]],
-  geraete:[["Abschmieren",""]]};
+const STD_JE={traktoren:[["Motoröl",12],["Kraftstofffilter",12],["Getriebeöl",24],["Hydrauliköl",24],["Abschmieren",""],["Kühlerfrostschutz",""],["Waschen",""]],
+  autos:[["Motoröl",12],["Kraftstofffilter",24],["Kühlerfrostschutz",""],["Waschen",""]],
+  selbstfahrer:[["Motoröl",12],["Kraftstofffilter",12],["Getriebeöl",24],["Hydrauliköl",24],["Abschmieren",""],["Kühlerfrostschutz",""],["Waschen",""]],
+  geraete:[["Abschmieren",""],["Waschen",""]]};
 const stdFuer=k=>(STD_JE[(GRUPPEN.find(g=>g.kats.includes(k))||GRUPPEN[3]).id]).map(([n,i])=>({id:uid(),name:n,intervall:i,naechste:""}));
 let DUE="tuev"; /* startet immer mit TÜV */
 let TAB="alle";try{TAB=localStorage.getItem("mp_tab")||"alle"}catch(_){}
@@ -601,10 +601,11 @@ const teilHint=n=>/motoröl/i.test(n)?"Ölfilter, z. B. 03L 115 562":/diesel|kra
 const mengeHint=n=>/abschmier/i.test(n)?"z. B. Fett, Sorte":/kühl|frostschutz/i.test(n)?"z. B. 20 l · G12":/öl/i.test(n)?"z. B. 4,3 l · 5W-30":"falls nötig";
 /* Abschmieren: kein Intervall, nur „zuletzt gemacht“ */
 const istAbschmieren=p=>/abschmier/i.test(p.name||"");
-const ohneMenge=p=>istAbschmieren(p)||istKuehl(p)||/diesel|kraftstoff/i.test(p.name||"");
+const istWaschen=p=>/wasch/i.test(p.name||"");
+const ohneMenge=p=>istAbschmieren(p)||istWaschen(p)||istKuehl(p)||/diesel|kraftstoff/i.test(p.name||"");
 const istKuehl=p=>/kühl|kuehl|frostschutz/i.test(p.name||"");
 const fmtFrost=v=>v===""||v==null?"":`${String(v).replace("-","−")} °C`;
-const nurZuletzt=p=>istAbschmieren(p)||istKuehl(p)||p.modus==="zuletzt";
+const nurZuletzt=p=>istAbschmieren(p)||istWaschen(p)||istKuehl(p)||p.modus==="zuletzt";
 /* Getriebe- bzw. Hydrauliköl (für „gemeinsames Öl“); kombinierte Namen wie „Getriebe-/Hydrauliköl“ zählen nicht */
 const ghTyp=n=>{n=String(n||"");if(!/öl/i.test(n))return "";const g=/getriebe/i.test(n),h=/hydraulik/i.test(n);return g&&!h?"g":h&&!g?"h":""};
 const nurFilter=p=>!!p.gemeinsam&&ghTyp(p.name)==="h"; /* Hydraulik bei gemeinsamem Öl: nur noch Filter */
@@ -2184,6 +2185,12 @@ async function migrate(){
         b2.update(S.db.doc("maschinen/"+m.id),{wartung:m.wartung.map(p=>p.name==="Dieselfilter"?{...p,name:"Kraftstofffilter",teil:p.teil||""}:p)});
       b2.set(ref,{kraftstoff:true,dieselfilter:true},{merge:true});await b2.commit();
     }
+    if(!done.waschen){ /* neuer Wartungspunkt „Waschen“ (nur „zuletzt gemacht“) bei allen Maschinen */
+      const b3=S.db.batch();let n=0;
+      for(const m of S.m){const ps=punkte(m);if(ps.some(istWaschen))continue;
+        b3.update(S.db.doc("maschinen/"+m.id),{wartung:[...ps,{id:uid(),name:"Waschen",intervall:"",naechste:""}]});n++}
+      b3.set(ref,{waschen:true},{merge:true});await b3.commit();
+    }
     /* Einmalig hinterlegte Unterlagen */
     const SEED_DOCS=[["jd6140m","traktor-2","Ersatzteilliste JD Parts (6140M)","https://share.google/p0KvNNjjdh4TqtJyv"],
       ["jd4240filter","jd-4240","Filterübersicht Serie 40 (PDF)","docs/jd-serie40-filteruebersicht.pdf"],
@@ -2529,6 +2536,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.6.0",d:"31.12.2026",n:[["Wartung: neuer Punkt „Waschen“ bei allen Maschinen – zeigt, wann zuletzt gewaschen wurde"]]},
  {v:"6.5.7",d:"31.12.2026",n:[["Statusleisten-Symbol der Push-Nachrichten: T aus dem Teigeler-Schriftzug"]]},
  {v:"6.5.6",d:"31.12.2026",n:[["Push-Nachrichten erscheinen jetzt auch als Benachrichtigung, wenn die App gerade offen ist"]]},
  {v:"6.5.5",d:"31.12.2026",n:[["Push-Nachrichten: in der Statusleiste erscheint jetzt eine Sau statt eines weißen Vierecks"]]},
