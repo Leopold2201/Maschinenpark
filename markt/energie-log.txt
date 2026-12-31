@@ -1,15 +1,15 @@
 Abruf 1: HTTP 200 application/vnd.openxmlformats-officedocument.spreadsheetml.sheet
-Blatt „Prices with taxes“: 1126 Zeilen
+Blatt „Prices with taxes“: 1127 Zeilen
   0: Consumer prices of petroleum products inclusive of duties and taxes | CTR | EU_price_with_tax_euro95 | EU_price_with_tax_diesel | EU_price_with_tax_heating_oil | EU_price_with_tax_fuel_oil_1 | EU_price_with_tax_fuel_oil_2 | EU_price_with_tax_LPG | CTR | EUR_price_with_tax_euro95 | EUR_price_with_tax_diesel | EUR_price_with_tax_heating_oil | EUR_price_with_tax_fuel_oil_1 | EUR_price_with_tax_fuel_oil_2 | EUR_price_with_tax_LPG | CTR | AT_price_with_tax_euro95 | AT_price_with_tax_diesel | AT_price_with_tax_heating_oil | AT_price_with_tax_fuel_oil_1 | AT_price_with_tax_fuel_oil_2 | AT_price_with_
   1:  |  | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel |  | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel |  | Euro-super 95  (I)
   2: Date |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l | 
-  3: 2026-12-21 | EU_ | 1732.1175992266787 | 1876.2885829249449 | 1487.051709827325 | 739.4959109756768 | 570.3840282736645 | 944.2421562572213 | EUR_ | 1796.6238039491334 | 1925.2915955829735 | 1476.7928328894961 | 769.3544360650882 |  | 967.5927934683843 | AT_ | 1636 | 1893 | 1580.92 |  |  |  | BE_ | 1691.57 | 1980.67 | 1196.4 | 506.54 |  | 956 | BG_
+  3: 2026-12-28 | EU_ | 1734.8410317426699 | 1877.9024427722336 | 1475.575147699176 | 720.2543197205662 | 588.3637036342877 | 942.620264404685 | EUR_ | 1800.8294167976906 | 1925.849562035665 | 1464.278689890317 | 747.8663625406147 |  | 968.0297944719883 | AT_ | 1653 | 1911 | 1577.24 |  |  |  | BE_ | 1664.41 | 1978.37 | 1229.1 | 511.41 |  | 956 | BG_
   Layout A in Zeile 0: diesel@55, heizoel@56, lpg@59
-Blatt „Prices wo taxes“: 1126 Zeilen
+Blatt „Prices wo taxes“: 1127 Zeilen
   0: Consumer prices of petroleum products net of duties and taxes | CTR | EU_price_wo_tax_euro95 | EU_price_wo_tax_diesel | EU_price_wo_tax_heating_oil | EU_price_wo_tax_fuel_oil_1 | EU_price_wo_tax_fuel_oil_2 | EU_price_wo_tax_LPG | CTR | EUR_price_wo_tax_euro95 | EUR_price_wo_tax_diesel | EUR_price_wo_tax_heating_oil | EUR_price_wo_tax_fuel_oil_1 | EUR_price_wo_tax_fuel_oil_2 | EUR_price_wo_tax_LPG | CTR | AT_price_wo_tax_euro95 | AT_price_wo_tax_diesel | AT_price_wo_tax_heating_oil | AT_price_wo_tax_fuel_oil_1 | AT_price_wo_tax_fuel_oil_2 | AT_price_wo_tax_LPG | CTR | BE_price_wo_tax_euro95 | B
   1:  |  | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel |  | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel |  | Euro-super 95  (I)
   2: Date |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l | 
-  3: 2026-12-21 | EU_ | 874.9293687617482 | 1106.2760343888929 | 1044.3220198281217 | 683.9678174234642 | 577.0827351009597 | 614.7659626334337 | EUR_ | 876.4119572068203 | 1108.9031502974651 | 1038.666170949435 | 728.3214267110812 |  | 621.5267270919892 | AT_ | 764.06 | 1049.64 | 1061.73 |  |  |  | BE_ | 797.8330355371901 | 1036.7587553719009 | 965.7603305785125 | 490.19 |  | 790.0826446280992 | BG_
+  3: 2026-12-28 | EU_ | 877.3960843308257 | 1108.0107884063318 | 1034.5829576036583 | 664.7054979576671 | 595.8271804190022 | 613.5338885574216 | EUR_ | 880.0235920198801 | 1109.5767007910047 | 1028.0675221260167 | 706.8277583562658 |  | 621.8820740142506 | AT_ | 778.23 | 1064.64 | 1058.67 |  |  |  | BE_ | 775.3867545454547 | 1034.8579289256197 | 992.785123966942 | 495.06 |  | 790.0826446280992 | BG_
 Blatt „Consumption“: 52 Zeilen
   0: Consumption in 1,000 t or kt | CTR | EU_consumption_euro95 | EU_consumption_diesel | EU_consumption_heEUing_oil | EU_consumption_fuel_oil_1 | EU_consumption_fuel_oil_2 | EU_consumption_LPG | CTR | EUR_consumption_euro95 | EUR_consumption_diesel | EUR_consumption_heEURing_oil | EUR_consumption_fuel_oil_1 | EUR_consumption_fuel_oil_2 | EUR_consumption_LPG | CTR | AT_consumption_euro95 | AT_consumption_diesel | AT_consumption_heating_oil | AT_consumption_fuel_oil_1 | AT_consumption_fuel_oil_2 | AT_consumption_LPG | CTR | BE_consumption_euro95 | BE_consumption_diesel | BE_consumption_heBEing_oil |
   1: Year |  | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel |  | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel |  | Euro-super 95 
@@ -20,7 +20,7 @@ Blatt „VAT“: 119 Zeilen
   1: CTR |  |  |  |  |  |  | 
   2:  | Since: | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel
   3:  |  | 1000 l | 1000 l | 1000 l | t | t | 1000 l
-Blatt „Excise duties“: 1189 Zeilen
+Blatt „Excise duties“: 1190 Zeilen
   0:  |  | Excises - in national currency per unit (L or t) |  |  |  |  | 
   1: CTR |  |  |  |  |  |  | 
   2:  | Since: | Euro-super 95  (I) | Gas oil automobile Automotive gas oil Dieselkraftstoff (I) |  Gas oil de chauffage Heating gas oil Heizöl (II) |  Fuel oil - Schweres Heizöl (III) Soufre  |  Fuel oil -Schweres Heizöl (III) Soufre > 1% Sulphur > 1% Schwefel > 1% | GPL pour moteur LPG motor fuel
@@ -39,7 +39,7 @@ Blatt „Other Indirect Taxes“: 1466 Zeilen
 Eurostat Erdgas: HTTP 200
   17 Halbjahre, letztes 2026-01-01 = 11.56
 
-Diesel: 156 Werte, letzter 2026-12-21 = 2.078
-Heizöl: 156 Werte, letzter 2026-12-21 = 158.04
-Autogas (LPG): 156 Werte, letzter 2026-12-21 = 1.159
+Diesel: 157 Werte, letzter 2026-12-28 = 2.086
+Heizöl: 157 Werte, letzter 2026-12-28 = 154.25
+Autogas (LPG): 157 Werte, letzter 2026-12-28 = 1.153
 Erdgas (Heizung): 17 Werte, letzter 2026-01-01 = 11.56
