@@ -36,7 +36,7 @@ if (TEST) {
     if (process.env.NUR_ADMIN === "1" && !(g.person && g.person.voll && !g.person.hof)) continue;
     const arten = Object.keys(ARTEN).filter(a => will(g, a)).map(a => NAMEN[a]);
     await senden(db, [g.token], "Maschinenpark: Test", arten.length ? `Benachrichtigungen funktionieren. Eingeschaltet: ${arten.join(", ")}.` : "Benachrichtigungen funktionieren, aber gerade ist keine Art eingeschaltet.", "test");
-    if (process.env.NUR_ADMIN === "1") await senden(db, [g.token], "Vergleich: Bautz-Symbol", "Schau oben in die Statusleiste: Das ist der Bautz als Symbol.", "test-bautz", undefined, "badge-bautz-96.png");
+    if (process.env.NUR_ADMIN === "1") await senden(db, [g.token], "Vergleich: Bautz-Symbol", "Schau oben in die Statusleiste: Das ist der Bautz als Symbol.", "test-bautz", undefined, "badge-bautz2-96.png");
   }
   process.exit(0);
 }
