@@ -74,13 +74,13 @@ export function will(g, art) {
 }
 export const darfArt = (g, art) => g.person ? darf(g.person, ARTEN[art].recht) : false;
 
-export async function senden(db, tokens, title, body, tag, link) {
+export async function senden(db, tokens, title, body, tag, link, badge) {
   tokens = [...new Set(tokens)];
   if (!tokens.length) { console.log(`[${tag}] niemand möchte diese Nachricht.`); return; }
   const APP_URL = process.env.APP_URL || "/";
   const res = await getMessaging().sendEachForMulticast({
     tokens, notification: { title, body },
-    webpush: { fcmOptions: { link: link || APP_URL }, notification: { icon: APP_URL + "icon-v6-192.png", badge: APP_URL + "badge-t-96.png", tag } },
+    webpush: { fcmOptions: { link: link || APP_URL }, notification: { icon: APP_URL + "icon-v6-192.png", badge: APP_URL + (badge || "badge-t-96.png"), tag } },
   });
   console.log(`[${tag}] ${res.successCount} ok, ${res.failureCount} fehlgeschlagen.\n${title}\n${body}`);
   const tot = ["messaging/registration-token-not-registered", "messaging/invalid-registration-token", "messaging/invalid-argument"];
