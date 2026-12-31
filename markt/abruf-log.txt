@@ -1,5 +1,5 @@
-/cereal/prices {"memberStateCodes":"DE","beginDate":"21/10/2026","endDate":"30/12/2026"} -> 123 Zeilen
-/oilseeds/prices {"memberStateCodes":"DE","beginDate":"21/10/2026","endDate":"30/12/2026"} -> 79 Zeilen
+/cereal/prices {"memberStateCodes":"DE","beginDate":"22/10/2026","endDate":"31/12/2026"} -> 123 Zeilen
+/oilseeds/prices {"memberStateCodes":"DE","beginDate":"22/10/2026","endDate":"31/12/2026"} -> 79 Zeilen
 /fertiliser/prices {"years":"2025,2026"} -> 69 Zeilen
 
 Kombinationen:
