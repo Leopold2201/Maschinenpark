@@ -33,6 +33,7 @@ const an = art => G.filter(g => will(g, art)).map(g => g.token);
 const NAMEN = { tuev: "TÜV", wartung: "Wartung", fristen: "Fristen", hof: "Hofarbeiten", kohl: "Kohl", wetter: "Wetter" };
 if (TEST) {
   for (const g of G) {
+    if (process.env.NUR_ADMIN === "1" && !(g.person && g.person.voll && !g.person.hof)) continue;
     const arten = Object.keys(ARTEN).filter(a => will(g, a)).map(a => NAMEN[a]);
     await senden(db, [g.token], "Maschinenpark: Test", arten.length ? `Benachrichtigungen funktionieren. Eingeschaltet: ${arten.join(", ")}.` : "Benachrichtigungen funktionieren, aber gerade ist keine Art eingeschaltet.", "test");
   }

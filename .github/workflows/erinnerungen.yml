@@ -9,6 +9,10 @@ on:
         description: "Testnachricht sofort an jedes Gerät senden"
         type: boolean
         default: true
+      nur_admin:
+        description: "Testnachricht nur an Admin-Geräte"
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -29,6 +33,7 @@ jobs:
           FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           APP_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
           TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.test && '1' || '0' }}
+          NUR_ADMIN: ${{ github.event_name == 'workflow_dispatch' && inputs.nur_admin && '1' || '0' }}
         run: node erinnerungen.mjs
       - name: Zeitplan aktiv halten
         if: always()
