@@ -39,7 +39,7 @@ Blatt „Other Indirect Taxes“: 1466 Zeilen
 Eurostat Erdgas: HTTP 200
   17 Halbjahre, letztes 2026-01-01 = 11.56
 
-Diesel: 157 Werte, letzter 2026-12-28 = 2.086
-Heizöl: 157 Werte, letzter 2026-12-28 = 154.25
-Autogas (LPG): 157 Werte, letzter 2026-12-28 = 1.153
+Diesel: 156 Werte, letzter 2026-12-28 = 2.086
+Heizöl: 156 Werte, letzter 2026-12-28 = 154.25
+Autogas (LPG): 156 Werte, letzter 2026-12-28 = 1.153
 Erdgas (Heizung): 17 Werte, letzter 2026-01-01 = 11.56
