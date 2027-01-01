@@ -545,6 +545,8 @@ const VIEW_KEY="mp_view",VIEWS=["maschinen","karte","lager","hof","kohl","wetter
 let VIEW_WUNSCH=(()=>{try{const v=localStorage.getItem(VIEW_KEY)||"";return VIEWS.includes(v)?v:""}catch(_){return ""}})();
 /* Schnellzugriff vom App-Symbol (Manifest-Shortcuts): ?v=kalender usw. */
 try{const q=new URLSearchParams(location.search).get("v");if(q&&VIEWS.includes(q)){VIEW_WUNSCH=q;try{localStorage.setItem(VIEW_KEY,q)}catch(_){}}if(q)history.replaceState(null,"",location.pathname+location.hash)}catch(_){}
+/* Seitenwechsel startet immer oben – Browser soll beim Zurück (Menü schließen) keine alte Scrollposition wiederherstellen */
+try{history.scrollRestoration="manual"}catch(_){}
 const merkeView=()=>{VIEW_WUNSCH="";try{localStorage.setItem(VIEW_KEY,VIEW)}catch(_){}};
 let VIEW=VIEW_WUNSCH||"maschinen",LTAB="alle";
 /* ── Rechte: jeder Bereich kein Zugriff / ansehen / bearbeiten; Admin und alter Hof-Login dürfen alles ── */
@@ -2005,7 +2007,7 @@ $("#mdrawer").addEventListener("click",e=>{if(e.target.closest("[data-mzu]")){me
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!$("#mdrawer").hidden){menuZu();e.stopImmediatePropagation()}},true);
 try{new IntersectionObserver(es=>document.body.classList.toggle("mbar-fest",!es[0].isIntersecting),{rootMargin:"0px"}).observe(document.querySelector("header.band h1"))}catch(_){}
 new MutationObserver(()=>mbarSync()).observe($("#app"),{attributes:true,attributeFilter:["hidden"]});
-document.querySelector(".viewnav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b||b.dataset.view===VIEW)return;document.body.classList.remove("kvoll-an");KVOLL=false;VIEW=b.dataset.view;merkeView();scrollTo(0,0);render();if(VIEW==="karte")karte(null,false)});
+document.querySelector(".viewnav").addEventListener("click",e=>{const b=e.target.closest("[data-view]");if(!b||b.dataset.view===VIEW)return;document.body.classList.remove("kvoll-an");KVOLL=false;VIEW=b.dataset.view;merkeView();scrollTo(0,0);render();requestAnimationFrame(()=>scrollTo(0,0));setTimeout(()=>scrollTo(0,0),120);if(VIEW==="karte")karte(null,false)});
 $("#kAlle").addEventListener("change",e=>{KALLE=e.target.checked;render()});
 $("#berseg").addEventListener("click",e=>{const b=e.target.closest("[data-ber]");if(!b)return;BER=b.dataset.ber;try{localStorage.setItem("mp_ber",BER)}catch(_){}render()});
 $("#hAlle").addEventListener("change",e=>{HALLE=e.target.checked;render()});
@@ -2540,6 +2542,7 @@ if("serviceWorker" in navigator){
 
 /* ── Versionen: X = großes Update, Y = neue Funktion, Z = Korrektur. Neueste zuerst. t = nur mit Recht sichtbar ── */
 const VERSIONEN=[
+ {v:"6.6.3",d:"01.01.2027",n:[["Beim Wechsel über das Menü startet die neue Seite jetzt immer oben"]]},
  {v:"6.6.2",d:"31.12.2026",n:[["Maschinen: Antippen eines Wartungspunkts öffnet direkt „Bearbeiten“ an dieser Stelle"]]},
  {v:"6.6.1",d:"31.12.2026",n:[["Waschen: ohne „Auf Lager“ und ohne Filter-Feld"]]},
  {v:"6.6.0",d:"31.12.2026",n:[["Wartung: neuer Punkt „Waschen“ bei allen Maschinen – zeigt, wann zuletzt gewaschen wurde"]]},
