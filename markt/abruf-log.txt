@@ -1,6 +1,6 @@
-/cereal/prices {"memberStateCodes":"DE","beginDate":"22/10/2026","endDate":"31/12/2026"} -> 123 Zeilen
-/oilseeds/prices {"memberStateCodes":"DE","beginDate":"22/10/2026","endDate":"31/12/2026"} -> 79 Zeilen
-/fertiliser/prices {"years":"2025,2026"} -> 69 Zeilen
+/cereal/prices {"memberStateCodes":"DE","beginDate":"23/10/2026","endDate":"01/01/2027"} -> 123 Zeilen
+/oilseeds/prices {"memberStateCodes":"DE","beginDate":"23/10/2026","endDate":"01/01/2027"} -> 79 Zeilen
+/fertiliser/prices {"years":"2026,2027"} -> 33 Zeilen
 
 Kombinationen:
 1	Feed barley|Bremen|Departure from silo - after some storage - on truck or other transport means
